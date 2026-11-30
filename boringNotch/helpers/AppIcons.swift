@@ -2704,8 +2704,29 @@ final class NotchTimerManager: ObservableObject {
 
     private static let alarmRingDuration: TimeInterval = 30
     private static let finishedAutoClearDelay: TimeInterval = 60
+    private static let expiredDuringRestartGrace: TimeInterval = 180
+    private static let persistedStateKey = "GravityNotch.persistedTimerState"
 
-    private init() {}
+    private struct PersistedState: Codable {
+        enum StoredPhase: String, Codable {
+            case running
+            case paused
+            case finished
+        }
+        let phase: StoredPhase
+        let duration: TimeInterval
+        let remaining: TimeInterval
+        let endDate: Date?
+        let finishedAt: Date?
+        let bootTime: TimeInterval
+    }
+
+    private init() {
+        restorePersistedState()
+    }
+
+    /// Triggered explicitly on app launch so an active timer resumes immediately even before any view mounts.
+    func ensureRestored() {}
 
     var isActive: Bool { phase != .idle }
 
@@ -2738,6 +2759,7 @@ final class NotchTimerManager: ObservableObject {
         endDate = Date().addingTimeInterval(newDuration)
         phase = .running
         startTicker()
+        persistState()
     }
 
     func togglePause() {
@@ -2754,6 +2776,7 @@ final class NotchTimerManager: ObservableObject {
         self.endDate = nil
         phase = .paused
         stopTicker()
+        persistState()
     }
 
     func resume() {
@@ -2761,6 +2784,7 @@ final class NotchTimerManager: ObservableObject {
         endDate = Date().addingTimeInterval(remaining)
         phase = .running
         startTicker()
+        persistState()
     }
 
     func add(minutes: Int) {
@@ -2770,9 +2794,11 @@ final class NotchTimerManager: ObservableObject {
             endDate = endDate?.addingTimeInterval(extra)
             duration += extra
             remaining += extra
+            persistState()
         case .paused:
             duration += extra
             remaining += extra
+            persistState()
         case .finished, .idle:
             start(duration: extra)
         }
@@ -2789,6 +2815,7 @@ final class NotchTimerManager: ObservableObject {
         remaining = 0
         duration = 0
         phase = .idle
+        clearPersistedState()
     }
 
     private func startTicker() {
@@ -2823,12 +2850,103 @@ final class NotchTimerManager: ObservableObject {
         endDate = nil
         remaining = 0
         phase = .finished
+        persistState(finishedAt: Date())
         startAlarm()
+        scheduleFinishedAutoClear(delay: Self.finishedAutoClearDelay)
+    }
+
+    private func scheduleFinishedAutoClear(delay: TimeInterval) {
         finishedClearTask?.cancel()
         finishedClearTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(Self.finishedAutoClearDelay))
+            try? await Task.sleep(for: .seconds(max(0.5, delay)))
             guard !Task.isCancelled, let self, self.phase == .finished else { return }
             self.cancel()
+        }
+    }
+
+    private func persistState(finishedAt: Date? = nil) {
+        let storedPhase: PersistedState.StoredPhase
+        switch phase {
+        case .running: storedPhase = .running
+        case .paused: storedPhase = .paused
+        case .finished: storedPhase = .finished
+        case .idle:
+            clearPersistedState()
+            return
+        }
+        let snapshot = PersistedState(
+            phase: storedPhase,
+            duration: duration,
+            remaining: remaining,
+            endDate: endDate,
+            finishedAt: finishedAt,
+            bootTime: CaffeineManager.currentSystemBootTime()
+        )
+        if let data = try? JSONEncoder().encode(snapshot) {
+            UserDefaults.standard.set(data, forKey: Self.persistedStateKey)
+        }
+    }
+
+    private func clearPersistedState() {
+        UserDefaults.standard.removeObject(forKey: Self.persistedStateKey)
+    }
+
+    private func restorePersistedState() {
+        guard Defaults[.showTimerButton] else {
+            clearPersistedState()
+            return
+        }
+        guard let data = UserDefaults.standard.data(forKey: Self.persistedStateKey),
+              let state = try? JSONDecoder().decode(PersistedState.self, from: data) else {
+            return
+        }
+        let currentBoot = CaffeineManager.currentSystemBootTime()
+        let sameBootSession = currentBoot > 0 && state.bootTime > 0 && abs(currentBoot - state.bootTime) < 5
+
+        switch state.phase {
+        case .running:
+            guard let targetEnd = state.endDate else {
+                clearPersistedState()
+                return
+            }
+            let left = targetEnd.timeIntervalSinceNow
+            if left > 0 {
+                duration = max(state.duration, left)
+                remaining = left
+                endDate = targetEnd
+                phase = .running
+                startTicker()
+            } else if -left <= Self.expiredDuringRestartGrace {
+                // Finished while GravityNotch was restarting/updating: ring right away so it is never missed
+                duration = max(state.duration, 1)
+                finish()
+            } else {
+                clearPersistedState()
+            }
+        case .paused:
+            guard sameBootSession, state.remaining > 0 else {
+                clearPersistedState()
+                return
+            }
+            duration = max(state.duration, state.remaining)
+            remaining = state.remaining
+            endDate = nil
+            phase = .paused
+        case .finished:
+            guard sameBootSession, let finishedAt = state.finishedAt else {
+                clearPersistedState()
+                return
+            }
+            let elapsedSinceFinish = Date().timeIntervalSince(finishedAt)
+            if elapsedSinceFinish >= 0 && elapsedSinceFinish < Self.finishedAutoClearDelay {
+                duration = state.duration
+                remaining = 0
+                endDate = nil
+                phase = .finished
+                scheduleFinishedAutoClear(delay: Self.finishedAutoClearDelay - elapsedSinceFinish)
+            } else {
+                clearPersistedState()
+            }
         }
     }
 
@@ -3532,8 +3650,42 @@ final class CaffeineManager: ObservableObject {
     private var assertionID: IOPMAssertionID = 0
     private var timer: Timer?
     private var expiryTimer: Timer?
+    private var wakeObserver: NSObjectProtocol?
 
-    private init() {}
+    private static let persistedStateKey = "GravityNotch.persistedCaffeineState"
+
+    private struct PersistedState: Codable {
+        let isActive: Bool
+        let expiresAt: Date?
+        /// System boot timestamp from `kern.boottime` so indefinite Caffeine survives app restarts &
+        /// Sparkle updates in the same macOS boot session, without keeping the Mac awake after a reboot.
+        let bootTime: TimeInterval
+    }
+
+    private init() {
+        wakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.tick()
+            }
+        }
+        restorePersistedState()
+    }
+
+    /// Triggered explicitly on app launch so a previously active Caffeine assertion is re-acquired right away.
+    func ensureRestored() {}
+
+    /// Stable boot epoch seconds from the kernel (`kern.boottime`), constant across app restarts until reboot.
+    nonisolated static func currentSystemBootTime() -> TimeInterval {
+        var bootTime = timeval()
+        var size = MemoryLayout<timeval>.stride
+        var mib: [Int32] = [CTL_KERN, KERN_BOOTTIME]
+        guard sysctl(&mib, 2, &bootTime, &size, nil, 0) == 0 else { return 0 }
+        return TimeInterval(bootTime.tv_sec)
+    }
 
     func toggle(durationMinutes: Int? = nil) {
         if isActive && durationMinutes == nil {
@@ -3544,7 +3696,16 @@ final class CaffeineManager: ObservableObject {
     }
 
     func activate(durationMinutes: Int? = nil) {
-        deactivate()
+        let target: Date? = if let mins = durationMinutes, mins > 0 {
+            Date().addingTimeInterval(TimeInterval(mins * 60))
+        } else {
+            nil
+        }
+        activate(until: target)
+    }
+
+    private func activate(until target: Date?) {
+        releaseAssertionOnly()
         let reason = "BoringNotch Caffeine Mode (Prevent Sleep)" as CFString
         var id: IOPMAssertionID = 0
         let result = IOPMAssertionCreateWithName(
@@ -3556,8 +3717,11 @@ final class CaffeineManager: ObservableObject {
         if result == kIOReturnSuccess {
             assertionID = id
             isActive = true
-            if let mins = durationMinutes, mins > 0 {
-                let target = Date().addingTimeInterval(TimeInterval(mins * 60))
+            if let target {
+                guard target > Date() else {
+                    deactivate()
+                    return
+                }
                 expiresAt = target
                 updateRemainingText()
                 let refreshTimer = Timer(timeInterval: 15, repeats: true) { [weak self] _ in
@@ -3580,10 +3744,16 @@ final class CaffeineManager: ObservableObject {
                 expiresAt = nil
                 remainingText = "∞"
             }
+            persistState()
         }
     }
 
     func deactivate() {
+        releaseAssertionOnly()
+        clearPersistedState()
+    }
+
+    private func releaseAssertionOnly() {
         timer?.invalidate()
         timer = nil
         expiryTimer?.invalidate()
@@ -3595,6 +3765,47 @@ final class CaffeineManager: ObservableObject {
         isActive = false
         expiresAt = nil
         remainingText = ""
+    }
+
+    private func persistState() {
+        let state = PersistedState(
+            isActive: isActive,
+            expiresAt: expiresAt,
+            bootTime: Self.currentSystemBootTime()
+        )
+        if let data = try? JSONEncoder().encode(state) {
+            UserDefaults.standard.set(data, forKey: Self.persistedStateKey)
+        }
+    }
+
+    private func clearPersistedState() {
+        UserDefaults.standard.removeObject(forKey: Self.persistedStateKey)
+    }
+
+    private func restorePersistedState() {
+        guard Defaults[.showCaffeineButton] else {
+            clearPersistedState()
+            return
+        }
+        guard let data = UserDefaults.standard.data(forKey: Self.persistedStateKey),
+              let state = try? JSONDecoder().decode(PersistedState.self, from: data),
+              state.isActive else {
+            return
+        }
+        if let target = state.expiresAt {
+            if target > Date() {
+                activate(until: target)
+            } else {
+                clearPersistedState()
+            }
+        } else {
+            let currentBoot = Self.currentSystemBootTime()
+            if currentBoot > 0 && state.bootTime > 0 && abs(currentBoot - state.bootTime) < 5 {
+                activate(until: nil)
+            } else {
+                clearPersistedState()
+            }
+        }
     }
 
     private func tick() {
@@ -11747,6 +11958,7 @@ private struct LyricLineHeightsKey: PreferenceKey {
 /// distance to the active one.
 private struct LockScreenFullLyricsView: View {
     @ObservedObject private var musicManager = MusicManager.shared
+    @Default(.lyricsEstimateWordTiming) private var estimateWordTiming
     let lines: [FullScreenLyricLine]
     let isSynced: Bool
 
@@ -11806,7 +12018,10 @@ private struct LockScreenFullLyricsView: View {
 
     private func activateLine(_ next: Int, at now: Date) {
         let previous = activeLineIndex
-        if isSynced, lines.indices.contains(previous), !lines[previous].isInterlude, abs(next - previous) <= 3 {
+        let previousUsesKaraoke = lines.indices.contains(previous)
+            && !lines[previous].isInterlude
+            && (!lines[previous].words.isEmpty || estimateWordTiming)
+        if isSynced, previousUsesKaraoke, abs(next - previous) <= 3 {
             settlingLines = settlingLines.filter { now.timeIntervalSince($0.value) < 3.0 }
             settlingLines[previous] = now
         } else {
@@ -11906,8 +12121,9 @@ private struct LockScreenFullLyricsView: View {
         let restOpacity = isHovered ? 0.75 : inactiveOpacity(distance)
         let deactivatedAt = isActive ? nil : settlingLines[line.id]
         // Keep the same view identity across all visible synced lines so transitioning into or out of
-        // the active slot never destroys/recreates the underlying layer mid-spring.
-        let usesKaraoke = isVisible && isSynced && line.time != nil
+        // the active slot never destroys/recreates the underlying layer mid-spring. Only use the word-by-word
+        // renderer when the line has real word/syllable timings, or when the user opted in to estimation.
+        let usesKaraoke = isVisible && isSynced && line.time != nil && (!line.words.isEmpty || estimateWordTiming)
         let text = line.text.isEmpty ? "♪" : line.text
 
         Group {
@@ -14261,6 +14477,7 @@ final class UpdateReadyManager: NSObject, ObservableObject, SPUUpdaterDelegate {
     }
 
     func installNow() {
+        UserDefaults.standard.synchronize()
         installHandler?()
     }
 

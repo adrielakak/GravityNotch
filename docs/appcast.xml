@@ -6,6 +6,16 @@
         <description>Latest releases of GravityNotch for macOS.</description>
         <language>en</language>
         <item>
+            <title>GravityNotch 1.6.2</title>
+            <link>https://github.com/adrielakak/GravityNotch/releases/tag/gravitynotch-v1.6.2</link>
+            <sparkle:version>296</sparkle:version>
+            <sparkle:shortVersionString>1.6.2</sparkle:shortVersionString>
+            <sparkle:releaseNotesLink>https://github.com/adrielakak/GravityNotch/releases/tag/gravitynotch-v1.6.2</sparkle:releaseNotesLink>
+            <pubDate>Mon, 30 Nov 2026 11:39:27 GMT</pubDate>
+            <enclosure url="https://github.com/adrielakak/GravityNotch/releases/download/gravitynotch-v1.6.2/GravityNotch.dmg" length="10543397" type="application/octet-stream" sparkle:edSignature="5bDQ33AjFA0mH4xFu0yty5nB2r273U7nNF6kHIkRrn/SbDi57wtDa7U80OmhN5UH0jDNYQh6Pp5dosTQLxFeCg==" />
+            <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+        </item>
+        <item>
             <title>GravityNotch 1.6.1</title>
             <link>https://github.com/adrielakak/GravityNotch/releases/tag/gravitynotch-v1.6.1</link>
             <sparkle:version>295</sparkle:version>

@@ -400,6 +400,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         resetStaleAccessibilityGrantAfterUpdate()
+        // Restore active runtime states (Caffeine assertion & countdown timer) immediately across restarts/updates
+        CaffeineManager.shared.ensureRestored()
+        NotchTimerManager.shared.ensureRestored()
 
         NotificationCenter.default.addObserver(
             self,

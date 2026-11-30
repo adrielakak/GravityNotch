@@ -201,6 +201,8 @@ extension Defaults.Keys {
     static let showAutoMixIndicator = Key<Bool>("showAutoMixIndicator", default: true)
     /// LRCLIB for everyone by default; Apple Music (word timing, needs the user signed in) falls back to LRCLIB
     static let lyricsSource = Key<LyricsSource>("lyricsSource", default: .lrclib)
+    /// Off by default: tracks without real word/syllable sync render cleanly line-by-line unless opted in
+    static let lyricsEstimateWordTiming = Key<Bool>("lyricsEstimateWordTiming", default: false)
     static let musicControlSlots = Key<[MusicControlButton]>(
         "musicControlSlots",
         default: MusicControlButton.defaultLayout
