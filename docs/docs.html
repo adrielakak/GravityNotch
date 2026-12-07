@@ -63,7 +63,7 @@
         <div class="horizon"></div>
       </div>
       <div class="hero-copy">
-        <p class="eyebrow"><span class="dot"></span> <span data-i18n="docs.eyebrow">Documentation · version 1.6</span></p>
+        <p class="eyebrow"><span class="dot"></span> <span data-i18n="docs.eyebrow">Documentation · version 1.7</span></p>
         <h1 class="display" data-i18n="docs.title"><span class="soft">Tout savoir</span> sur GravityNotch</h1>
         <p class="lede" data-i18n="docs.lede">L'installation, les autorisations, chaque fonction et chaque réglage, ce qui reste sur votre Mac et ce qui passe par Internet. Pour les curieux, en clair.</p>
         <div class="docs-quick">
@@ -122,6 +122,7 @@
                 <div role="row"><b role="cell">Accessibilité</b><span role="cell">Afficher les HUD de volume, de luminosité et de rétroéclairage à la place des bulles de macOS. Sur macOS 27, Apple l'appelle <b>Contrôle de l'appareil et accès aux données</b>.</span></div>
                 <div role="row"><b role="cell">Automatisation</b><span role="cell">Lire et piloter Musique ou Spotify. macOS la demande la première fois que GravityNotch leur parle.</span></div>
                 <div role="row"><b role="cell">Enregistrement de l'écran</b><span role="cell">La capture de texte (OCR) et les captures envoyées dans le Shelf.</span></div>
+                <div role="row"><b role="cell">Audio du système</b><span role="cell">Le spectrogramme en temps réel du visualiseur, seulement si vous l'activez. macOS l'appelle <b>Enregistrement de l'audio du système uniquement</b>.</span></div>
                 <div role="row"><b role="cell">Calendrier et Rappels</b><span role="cell">Vos prochains événements et rappels dans l'onglet Home.</span></div>
                 <div role="row"><b role="cell">Caméra</b><span role="cell">Le miroir de l'onglet Home, seulement si vous l'activez.</span></div>
               </div>
@@ -152,6 +153,7 @@
                 <div role="row"><b role="cell">Accessibility</b><span role="cell">Show the volume, brightness and keyboard backlight HUDs instead of the macOS bubbles. On macOS 27, Apple calls it <b>Device Control and Data Access</b>.</span></div>
                 <div role="row"><b role="cell">Automation</b><span role="cell">Read and control Music or Spotify. macOS asks the first time GravityNotch talks to them.</span></div>
                 <div role="row"><b role="cell">Screen Recording</b><span role="cell">Text capture (OCR) and the screenshots sent to the Shelf.</span></div>
+                <div role="row"><b role="cell">System audio</b><span role="cell">The visualizer's real-time spectrogram, only if you turn it on. macOS calls it <b>System Audio Recording Only</b>.</span></div>
                 <div role="row"><b role="cell">Calendar and Reminders</b><span role="cell">Your upcoming events and reminders in the Home tab.</span></div>
                 <div role="row"><b role="cell">Camera</b><span role="cell">The mirror in the Home tab, only if you turn it on.</span></div>
               </div>
@@ -275,6 +277,11 @@
               <p>Quand l'AutoMix d'Apple Music enchaîne deux morceaux, l'encoche le montre au rythme du vrai mixage : deux anneaux entrelacés remplacent le visualiseur dans l'encoche fermée, un badge « Mixage… » apparaît sous la barre de progression du lecteur et de l'écran verrouillé, et la pochette passe en fondu à la suivante. À régler dans <span class="path">Réglages › Média › Contrôles des médias</span>, avec un bouton pour prévisualiser l'animation.</p>
               <p>Musique annonce chaque mixage au début du morceau ; si GravityNotch démarre en cours de morceau, il retrouve l'annonce dans les 10 dernières minutes du journal. La détection lit le journal système de Musique, ce qui demande un compte administrateur.</p>
             </div>
+            <div class="doc-card">
+              <h3>Spectrogramme en temps réel</h3>
+              <p>Le petit visualiseur de l'encoche fermée peut suivre le vrai son du Mac : les basses à gauche, les aigus à droite, quelle que soit l'app qui joue. Sans ce réglage, il garde son animation habituelle.</p>
+              <p>À activer dans <span class="path">Réglages › Média</span> ou <span class="path">Réglages › Apparence › Spectrogramme audio en temps réel</span> (macOS 14.2 ou plus récent). macOS demande alors l'autorisation <b>Enregistrement de l'audio du système uniquement</b> : aucun accès à l'écran. Le son est analysé sur place, jamais enregistré ni envoyé. Si vous refusez, le visualiseur revient simplement à l'animation habituelle.</p>
+            </div>
           </div>
 
           <div data-lang="en" lang="en">
@@ -315,6 +322,11 @@
               <h3>AutoMix transitions</h3>
               <p>When Apple Music AutoMix blends two songs, the notch shows it in time with the real mix: two interlocking rings replace the visualizer in the closed notch, a "Mixing…" badge shows under the progress bar of the player and the lock screen, and the cover fades into the next one. Set it in <span class="path">Settings › Media › Media controls</span>, with a button to preview the animation.</p>
               <p>Music announces each mix when a song starts; if GravityNotch launches mid-song, it finds that announcement in the last 10 minutes of the log. Detection reads the Music app's system log, which needs an administrator account.</p>
+            </div>
+            <div class="doc-card">
+              <h3>Real-time spectrogram</h3>
+              <p>The small visualizer in the closed notch can follow the Mac's real sound: bass on the left, treble on the right, whatever app is playing. Without this setting it keeps its usual animation.</p>
+              <p>Turn it on in <span class="path">Settings › Media</span> or <span class="path">Settings › Appearance › Real-time audio spectrogram</span> (macOS 14.2 or later). macOS then asks for the <b>System Audio Recording Only</b> permission: no screen access. The sound is analyzed on the spot, never recorded or sent. If you refuse, the visualizer simply goes back to its usual animation.</p>
             </div>
           </div>
         </section>
@@ -567,7 +579,7 @@
               </div>
               <div class="doc-card">
                 <h3>Quand il a besoin de vous</h3>
-                <p>Une bulle apparaît quand un agent termine ou attend une réponse ; un clic ramène l'app où il tourne, sur la fenêtre déjà ouverte du projet (jamais une nouvelle fenêtre sur un sous-dossier comme <code>backend/</code>). Si un agent s'arrête sur une erreur (plus de crédits, quota atteint), l'anneau s'arrête aussitôt, sans coche verte.</p>
+                <p>Une bulle apparaît quand un agent termine ou attend une réponse ; un clic ramène l'app où il tourne, sur la fenêtre déjà ouverte du projet (jamais une nouvelle fenêtre sur un sous-dossier comme <code>backend/</code>). Si vous arrêtez un agent (bouton Stop d'Antigravity, Échap dans Claude Code, interruption dans Codex) ou s'il s'arrête sur une erreur (plus de crédits, quota atteint), l'anneau s'arrête aussitôt, sans coche verte.</p>
               </div>
             </div>
             <div class="doc-card">
@@ -591,7 +603,7 @@
               </div>
               <div class="doc-card">
                 <h3>When it needs you</h3>
-                <p>A bubble shows up when an agent finishes or waits for an answer; one click brings back the app it runs in, on the project window already open (never a new window on a subfolder like <code>backend/</code>). If an agent stops on an error (no credits left, quota reached), the ring stops at once, without the green check.</p>
+                <p>A bubble shows up when an agent finishes or waits for an answer; one click brings back the app it runs in, on the project window already open (never a new window on a subfolder like <code>backend/</code>). If you stop an agent (Antigravity's Stop button, Esc in Claude Code, an interrupt in Codex) or it stops on an error (no credits left, quota reached), the ring stops at once, without the green check.</p>
               </div>
             </div>
             <div class="doc-card">
@@ -708,7 +720,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=14"></script>
+  <script src="i18n.js?v=15"></script>
   <script src="script.js?v=13"></script>
   <script>
     (() => {
