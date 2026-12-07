@@ -18,20 +18,28 @@ import SwiftUI
 private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     static let shared = SystemAudioSpectrumAnalyzer()
 
-    private let stateLock = NSLock()
+    /// Leaf lock protecting ONLY `consumers`. Never hold across CoreAudio HAL calls or queue syncs.
+    private let consumersLock = NSLock()
     private var consumers: [UUID: ([CGFloat]?) -> Void] = [:]
+
+    /// Serial queue owning all CoreAudio tap / aggregate-device / IOProc lifecycle off the main thread.
+    private let controlQueue = DispatchQueue(
+        label: "theboringteam.boringnotch.audioSpectrum.control",
+        qos: .userInitiated
+    )
 
     private let processingQueue = DispatchQueue(
         label: "theboringteam.boringnotch.audioSpectrum",
         qos: .userInteractive
     )
 
-    // CoreAudio handles
+    // CoreAudio handles (accessed ONLY on controlQueue)
     private var tapID: AudioObjectID = kAudioObjectUnknown
     private var aggregateDeviceID: AudioObjectID = kAudioObjectUnknown
     private var ioProcID: AudioDeviceIOProcID?
     private var isRunning = false
-    private(set) var isUnavailable = false
+    private var isUnavailable = false
+    private var pendingStopWorkItem: DispatchWorkItem?
 
     // Audio format & FFT state (accessed only on processingQueue)
     private let fftSize = 2048
@@ -81,40 +89,94 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     }
 
     deinit {
-        stopCaptureLocked()
+        pendingStopWorkItem?.cancel()
+        stopCaptureOnControlQueue()
         if let setup = fftSetup {
             vDSP_destroy_fftsetup(setup)
         }
     }
 
-    /// Registers a visualizer consumer. Handler receives `nil` when system audio permission is denied
-    /// (continuous bitwise-zero buffers before any signal has ever been seen) so the view can fall back smoothly.
-    @discardableResult
-    func addConsumer(id: UUID, handler: @escaping ([CGFloat]?) -> Void) -> Bool {
-        stateLock.lock()
+    private func setConsumer(id: UUID, handler: @escaping ([CGFloat]?) -> Void) {
+        consumersLock.lock()
         consumers[id] = handler
-        if !isRunning && !isUnavailable {
-            startCaptureLocked()
+        consumersLock.unlock()
+    }
+
+    private func deleteConsumer(id: UUID) -> Bool {
+        consumersLock.lock()
+        consumers.removeValue(forKey: id)
+        let becameEmpty = consumers.isEmpty
+        consumersLock.unlock()
+        return becameEmpty
+    }
+
+    private func hasAnyConsumers() -> Bool {
+        consumersLock.lock()
+        let nonEmpty = !consumers.isEmpty
+        consumersLock.unlock()
+        return nonEmpty
+    }
+
+    private func snapshotHandlers() -> [([CGFloat]?) -> Void] {
+        consumersLock.lock()
+        let activeHandlers = Array(consumers.values)
+        consumersLock.unlock()
+        return activeHandlers
+    }
+
+    private func notifyFallbackToAllConsumers() {
+        let activeHandlers = snapshotHandlers()
+        guard !activeHandlers.isEmpty else { return }
+        DispatchQueue.main.async {
+            for handler in activeHandlers {
+                handler(nil)
+            }
         }
-        let available = isRunning && !isUnavailable
-        stateLock.unlock()
-        return available
+    }
+
+    /// Registers a visualizer consumer without blocking the calling (main) thread.
+    /// Handler receives `nil` if tap creation fails or system audio permission is denied.
+    func addConsumer(id: UUID, handler: @escaping ([CGFloat]?) -> Void) {
+        setConsumer(id: id, handler: handler)
+        controlQueue.async { [weak self] in
+            self?.ensureStartedOnControlQueue()
+        }
     }
 
     func removeConsumer(id: UUID) {
-        stateLock.lock()
-        consumers.removeValue(forKey: id)
-        if consumers.isEmpty {
-            if isRunning {
-                stopCaptureLocked()
-            }
-            // Allow retrying cleanly if the user toggles the setting off and back on
-            isUnavailable = false
+        let becameEmpty = deleteConsumer(id: id)
+        guard becameEmpty else { return }
+        controlQueue.async { [weak self] in
+            self?.scheduleStopIfIdleOnControlQueue()
         }
-        stateLock.unlock()
     }
 
-    private func startCaptureLocked() {
+    private func scheduleStopIfIdleOnControlQueue() {
+        pendingStopWorkItem?.cancel()
+        let workItem = DispatchWorkItem { [weak self] in
+            guard let self else { return }
+            self.pendingStopWorkItem = nil
+            guard !self.hasAnyConsumers() else { return }
+            self.stopCaptureOnControlQueue()
+            // Allow retrying cleanly if the user toggles the setting off and back on
+            self.isUnavailable = false
+        }
+        pendingStopWorkItem = workItem
+        // Debounce teardown by 1.0s so closed <-> open notch transitions keep the tap seamless
+        controlQueue.asyncAfter(deadline: .now() + 1.0, execute: workItem)
+    }
+
+    private func ensureStartedOnControlQueue() {
+        pendingStopWorkItem?.cancel()
+        pendingStopWorkItem = nil
+
+        guard hasAnyConsumers() else { return }
+        if isRunning { return }
+        if isUnavailable {
+            notifyFallbackToAllConsumers()
+            return
+        }
+
         let tapDescription = CATapDescription(monoGlobalTapButExcludeProcesses: [])
         tapDescription.name = "GravityNotch Audio Visualizer"
         tapDescription.isPrivate = true
@@ -124,11 +186,15 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         let tapStatus = AudioHardwareCreateProcessTap(tapDescription, &newTapID)
         guard tapStatus == noErr, newTapID != kAudioObjectUnknown else {
             isUnavailable = true
+            notifyFallbackToAllConsumers()
             return
         }
         tapID = newTapID
 
         // Query tap stream format for exact sample rate & channel layout
+        var detectedRate: Double = 48_000
+        var detectedChannels: Int = 1
+        var detectedNonInterleaved = false
         var asbd = AudioStreamBasicDescription()
         var propertySize = UInt32(MemoryLayout<AudioStreamBasicDescription>.size)
         var formatAddress = AudioObjectPropertyAddress(
@@ -138,10 +204,10 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         )
         if AudioObjectGetPropertyData(newTapID, &formatAddress, 0, nil, &propertySize, &asbd) == noErr {
             if asbd.mSampleRate > 0 {
-                sampleRate = asbd.mSampleRate
+                detectedRate = asbd.mSampleRate
             }
-            channelCount = max(1, Int(asbd.mChannelsPerFrame))
-            isNonInterleaved = (asbd.mFormatFlags & kAudioFormatFlagIsNonInterleaved) != 0
+            detectedChannels = max(1, Int(asbd.mChannelsPerFrame))
+            detectedNonInterleaved = (asbd.mFormatFlags & kAudioFormatFlagIsNonInterleaved) != 0
         }
 
         let aggregateUID = "theboringteam.boringnotch.audiotap.\(UUID().uuidString)"
@@ -165,12 +231,16 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             AudioHardwareDestroyProcessTap(newTapID)
             tapID = kAudioObjectUnknown
             isUnavailable = true
+            notifyFallbackToAllConsumers()
             return
         }
         aggregateDeviceID = newAggregateID
 
-        // Reset DSP buffers before starting I/O
+        // Reset DSP buffers on processingQueue BEFORE creating the IOProc (no HAL lock exists yet)
         processingQueue.sync {
+            sampleRate = detectedRate
+            channelCount = detectedChannels
+            isNonInterleaved = detectedNonInterleaved
             ringBuffer.withUnsafeMutableBufferPointer { $0.update(repeating: 0) }
             ringWriteIndex = 0
             samplesSinceLastFFT = 0
@@ -191,6 +261,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             aggregateDeviceID = kAudioObjectUnknown
             tapID = kAudioObjectUnknown
             isUnavailable = true
+            notifyFallbackToAllConsumers()
             return
         }
         ioProcID = validIOProcID
@@ -204,15 +275,18 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             aggregateDeviceID = kAudioObjectUnknown
             tapID = kAudioObjectUnknown
             isUnavailable = true
+            notifyFallbackToAllConsumers()
             return
         }
 
         isRunning = true
     }
 
-    private func stopCaptureLocked() {
+    private func stopCaptureOnControlQueue() {
         isRunning = false
 
+        // Called ONLY on controlQueue with ZERO locks held, so AudioDeviceStop can freely
+        // drain any in-flight IOProc callback on processingQueue without deadlocking.
         if let procID = ioProcID, aggregateDeviceID != kAudioObjectUnknown {
             AudioDeviceStop(aggregateDeviceID, procID)
             AudioDeviceDestroyIOProcID(aggregateDeviceID, procID)
@@ -323,14 +397,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             // After ~2.5s of strictly 0.0 buffers without ever seeing a single non-zero float
             // (typical when System Audio Recording permission was denied), signal fallback mode.
             if silentCallbacksBeforeFirstSignal >= 85 {
-                stateLock.lock()
-                let activeHandlers = Array(consumers.values)
-                stateLock.unlock()
-                if !activeHandlers.isEmpty {
-                    DispatchQueue.main.async {
-                        for handler in activeHandlers { handler(nil) }
-                    }
-                }
+                notifyFallbackToAllConsumers()
                 return
             }
         }
@@ -402,10 +469,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             outputBands[i] = CGFloat(next)
         }
 
-        stateLock.lock()
-        let activeHandlers = Array(consumers.values)
-        stateLock.unlock()
-
+        let activeHandlers = snapshotHandlers()
         guard !activeHandlers.isEmpty else { return }
 
         DispatchQueue.main.async {
@@ -512,25 +576,23 @@ class AudioSpectrum: NSView {
         guard isActive else { return }
 
         if Defaults[.realAudioSpectrogram], #available(macOS 14.2, *) {
-            let started = SystemAudioSpectrumAnalyzer.shared.addConsumer(id: consumerID) { [weak self] levels in
+            stopFallbackAnimation()
+            SystemAudioSpectrumAnalyzer.shared.addConsumer(id: consumerID) { [weak self] levels in
                 guard let self, self.isActive else { return }
                 if let levels {
                     self.stopFallbackAnimation()
                     self.applyLiveLevels(levels)
                 } else {
-                    // Permission denied / all-zero audio stream: keep bars alive until real audio arrives
+                    // Tap unavailable or permission denied (all-zero stream): keep bars alive
                     self.startFallbackAnimation()
                 }
             }
-            if started {
-                stopFallbackAnimation()
-                return
-            }
+            return
         } else if #available(macOS 14.2, *) {
             SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
         }
 
-        // Simulated mode (when setting is off, macOS < 14.2, or tap creation failed)
+        // Simulated mode (when setting is off or macOS < 14.2)
         startFallbackAnimation()
     }
 
