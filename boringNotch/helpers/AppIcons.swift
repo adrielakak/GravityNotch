@@ -6598,11 +6598,14 @@ final class AntigravityAgentMonitor: ObservableObject {
         let snapshot: AgentSessionSnapshot
         let rawPhase: AgentWorkPhase
         let turnComplete: Bool
+        var turnAborted: Bool = false
         var hasPendingTool: Bool = true
         var diff: AgentDiffTally? = nil
         /// The transcript ends on a prompt the model never answered (no record after the USER_INPUT)
         var awaitingFirstResponse: Bool = false
         var firstEventDate: Date = .distantPast
+        /// Timestamp from the last transcript JSON record (`created_at`), unaffected by file mtime touches on revert.
+        var lastStepDate: Date = .distantPast
     }
 
     private struct ISODateParser {
@@ -7121,6 +7124,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             var firstEventDate: Date? = nil
             var lastRecordType = ""
             var lastTurnComplete = false
+            var lastTurnAborted = false
             var pendingToolCalls = 0
             var activeBatch: [ParsedBatchTool] = []
             var activeBatchDone = 0
@@ -7184,6 +7188,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                         activeBatchDone = 0
                     }
                     lastTurnComplete = false
+                    lastTurnAborted = false
                     pendingToolCalls = toolCalls.count
                     for tc in toolCalls {
                         let name = (tc["name"] as? String) ?? "tool"
@@ -7248,9 +7253,16 @@ final class AntigravityAgentMonitor: ObservableObject {
                         activeBatchDone = 0
                     }
                     pendingToolCalls = 0
-                    lastTurnComplete = (recordStatus == "DONE")
-                    if !lastTurnComplete && latestPhase == .waiting {
-                        latestPhase = .thinking
+                    if recordStatus == "CANCELED" || recordStatus == "CANCELLED" || recordStatus == "ERROR" {
+                        lastTurnComplete = true
+                        lastTurnAborted = true
+                        latestPhase = .waiting
+                    } else {
+                        lastTurnComplete = (recordStatus == "DONE")
+                        lastTurnAborted = false
+                        if !lastTurnComplete && latestPhase == .waiting {
+                            latestPhase = .thinking
+                        }
                     }
                 } else if recordType == "USER_INPUT" {
                     if !activeBatch.isEmpty {
@@ -7259,12 +7271,15 @@ final class AntigravityAgentMonitor: ObservableObject {
                         activeBatchDone = 0
                     }
                     lastTurnComplete = false
+                    lastTurnAborted = false
                     pendingToolCalls = 0
                     latestPhase = .thinking
                     latestTitle = String(localized: "Processing prompt")
                     latestDetail = String(localized: "Analyzing context…")
                 } else if !recordType.isEmpty {
+                    let wasAwaitingToolResult = pendingToolCalls > 0
                     lastTurnComplete = false
+                    lastTurnAborted = false
                     if recordType == "SYSTEM_MESSAGE" {
                         if !activeBatch.isEmpty {
                             emitBatch(upTo: activeBatch.count)
@@ -7285,15 +7300,25 @@ final class AntigravityAgentMonitor: ObservableObject {
                             activeBatch.removeAll(keepingCapacity: true)
                             activeBatchDone = 0
                         }
+                        if recordType == "ERROR_MESSAGE" && !wasAwaitingToolResult {
+                            lastTurnComplete = true
+                            lastTurnAborted = true
+                            latestPhase = .waiting
+                        }
                     } else if pendingToolCalls > 0 {
                         pendingToolCalls -= 1
                     }
-                    if pendingToolCalls == 0 && (latestPhase == .waiting || latestPhase == .editing) {
+                    if !lastTurnAborted && pendingToolCalls == 0 && (latestPhase == .waiting || latestPhase == .editing) {
                         latestPhase = .thinking
                     }
                 }
 
-                if recordStatus != "DONE" {
+                if recordStatus == "CANCELED" || recordStatus == "CANCELLED" {
+                    lastTurnComplete = true
+                    lastTurnAborted = true
+                    pendingToolCalls = 0
+                    latestPhase = .waiting
+                } else if recordStatus != "DONE" && !lastTurnAborted {
                     lastTurnComplete = false
                     if latestPhase == .waiting {
                         latestPhase = .thinking
@@ -7373,26 +7398,41 @@ final class AntigravityAgentMonitor: ObservableObject {
                 snapshot: baseSnapshot,
                 rawPhase: latestPhase,
                 turnComplete: lastTurnComplete,
+                turnAborted: lastTurnAborted,
                 hasPendingTool: pendingToolCalls > 0,
                 diff: tally,
                 awaitingFirstResponse: lastRecordType == "USER_INPUT",
-                firstEventDate: firstEventDate ?? candidate.modDate
+                firstEventDate: firstEventDate ?? candidate.modDate,
+                lastStepDate: lastStepDate
             )
             cache[key] = entry
             entries.append(entry)
         }
 
-        // A run killed by an error (no credits left, quota, network) writes nothing more to its
-        // transcript, which then looks mid-turn for 10 minutes; the error only lands in the agent's log.
-        let executorError = entries.contains { !$0.turnComplete }
-            ? latestAntigravityExecutorError(home: home, now: now)
-            : nil
+        // A run killed by the user's Stop button (`CancelCascadeInvocation` / `RevertToCascadeStep`) or
+        // by an executor error writes nothing more to its transcript, which would otherwise look mid-turn
+        // for up to 10 minutes; those events only land in Antigravity's `cli-*.log`.
+        let aborts = entries.contains { !$0.turnComplete }
+            ? latestAntigravityAbortEvents(home: home, now: now)
+            : AntigravityAbortEvents()
 
         return entries.map { entry in
             let superseded = entry.awaitingFirstResponse && entries.contains {
                 $0.snapshot.id != entry.snapshot.id && $0.firstEventDate > entry.lastEventDate
             }
-            let aborted = !entry.turnComplete && (executorError.map { $0 > entry.lastEventDate } ?? false)
+            let cascadeID = String(entry.snapshot.id.dropFirst(3))
+            let canceledInLog: Bool = {
+                guard let cancelDate = aborts.perCascadeCancel[cascadeID] else { return false }
+                if let startDate = aborts.perCascadeStart[cascadeID], startDate > cancelDate {
+                    return false
+                }
+                // `created_at` in transcript.jsonl has 1s precision and a canceled tool may flush
+                // up to ~2.5s after CancelCascadeInvocation is logged.
+                let grace: TimeInterval = entry.awaitingFirstResponse ? 1.0 : 2.5
+                return cancelDate.addingTimeInterval(grace) >= entry.lastStepDate
+            }()
+            let failedInLog = aborts.globalError.map { $0 > entry.lastEventDate } ?? false
+            let aborted = entry.turnAborted || (!entry.turnComplete && (canceledInLog || failedInLog))
             return resolveSnapshot(from: entry, now: now, promptSuperseded: superseded, turnAborted: aborted)
         }
     }
@@ -7555,43 +7595,106 @@ final class AntigravityAgentMonitor: ObservableObject {
         return nil
     }
 
-    /// Time of the last fatal "agent executor error" in the Antigravity agent logs written in the last
-    /// 15 minutes. Lines are glog formatted: "E1125 01:44:02.942183   86195 errorreport.go:282] agent executor error: ..."
-    private nonisolated static func latestAntigravityExecutorError(home: String, now: Date) -> Date? {
+    private struct AntigravityAbortEvents {
+        var globalError: Date? = nil
+        var perCascadeCancel: [String: Date] = [:]
+        var perCascadeStart: [String: Date] = [:]
+    }
+
+    private nonisolated static func parseGlogTimestamp(
+        _ line: String,
+        year: Int,
+        now: Date,
+        calendar: Calendar
+    ) -> Date? {
+        // glog format: "I1207 10:17:16.989577" or "E1125 01:44:02.942183"
+        let chars = Array(line.prefix(21))
+        guard chars.count == 21,
+              let month = Int(String(chars[1...2])), let day = Int(String(chars[3...4])),
+              let hour = Int(String(chars[6...7])), let minute = Int(String(chars[9...10])),
+              let second = Double(String(chars[12...20])) else { return nil }
+        var parts = DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)
+        parts.second = Int(second)
+        parts.nanosecond = Int((second - Double(Int(second))) * 1_000_000_000)
+        guard var date = calendar.date(from: parts) else { return nil }
+        // The log carries no year: a date ahead of now belongs to last year (31 Dec -> 1 Jan)
+        if date > now.addingTimeInterval(86_400), let previous = calendar.date(byAdding: .year, value: -1, to: date) {
+            date = previous
+        }
+        return date
+    }
+
+    private nonisolated static func extractAntigravityCascadeID(from line: String) -> String? {
+        if let range = line.range(of: "cascade_id=\"") {
+            let tail = line[range.upperBound...]
+            if let endQuote = tail.firstIndex(of: "\"") {
+                let id = String(tail[..<endQuote])
+                return id.isEmpty ? nil : id
+            }
+        }
+        if let range = line.range(of: "cascade_id:") {
+            let tail = line[range.upperBound...]
+            let id = String(tail.prefix { $0 != " " && $0 != "]" && $0 != "," && $0 != "\"" })
+            return id.isEmpty ? nil : id
+        }
+        if let range = line.range(of: "Cancel requested for cascade ") {
+            let tail = line[range.upperBound...]
+            let id = String(tail.prefix { $0 != " " && $0 != "(" && $0 != "\r" && $0 != "\n" })
+            return id.isEmpty ? nil : id
+        }
+        return nil
+    }
+
+    /// Scans Antigravity `cli-*.log` files written in the last 15 minutes for:
+    /// - per-conversation user stops (`CancelCascadeInvocation`, `Cancel requested for cascade`, `RevertToCascadeStep`),
+    /// - per-conversation new turn starts (`SEND_USER_CASCADE_MESSAGE_LATENCY`) to clear prior cancels,
+    /// - fatal executor errors (`E... agent executor error`).
+    private nonisolated static func latestAntigravityAbortEvents(home: String, now: Date) -> AntigravityAbortEvents {
         let logDir = URL(fileURLWithPath: home).appendingPathComponent(".gemini/antigravity/log")
         guard let files = try? FileManager.default.contentsOfDirectory(
             at: logDir,
             includingPropertiesForKeys: [.contentModificationDateKey],
             options: [.skipsHiddenFiles]
-        ) else { return nil }
+        ) else { return AntigravityAbortEvents() }
 
         let calendar = Calendar.current
         let year = calendar.component(.year, from: now)
-        var latest: Date?
+        var result = AntigravityAbortEvents()
+
         for file in files where file.lastPathComponent.hasPrefix("cli-") && file.pathExtension == "log" {
             guard let mod = (try? file.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate,
                   now.timeIntervalSince(mod) < 900 else { continue }
-            for line in readTailLines(from: file, maxBytes: 32_768).reversed()
-            where line.hasPrefix("E") && line.contains("agent executor error") {
-                // "E1125 01:44:02.942183": month, day, then the local time
-                let chars = Array(line.prefix(21))
-                guard chars.count == 21,
-                      let month = Int(String(chars[1...2])), let day = Int(String(chars[3...4])),
-                      let hour = Int(String(chars[6...7])), let minute = Int(String(chars[9...10])),
-                      let second = Double(String(chars[12...20])) else { break }
-                var parts = DateComponents(year: year, month: month, day: day, hour: hour, minute: minute)
-                parts.second = Int(second)
-                parts.nanosecond = Int((second - Double(Int(second))) * 1_000_000_000)
-                guard var date = calendar.date(from: parts) else { break }
-                // The log carries no year: a date ahead of now belongs to last year (31 Dec -> 1 Jan)
-                if date > now.addingTimeInterval(86_400), let previous = calendar.date(byAdding: .year, value: -1, to: date) {
-                    date = previous
+            for line in readTailLines(from: file, maxBytes: 131_072) {
+                if line.hasPrefix("E") && line.contains("agent executor error") {
+                    if let date = parseGlogTimestamp(line, year: year, now: now, calendar: calendar) {
+                        if result.globalError == nil || date > result.globalError! {
+                            result.globalError = date
+                        }
+                    }
+                } else if line.contains("CancelCascadeInvocation requested:")
+                            || line.contains("Cancel requested for cascade ")
+                            || line.contains("RevertToCascadeStep requested:") {
+                    if let cascadeID = extractAntigravityCascadeID(from: line),
+                       let date = parseGlogTimestamp(line, year: year, now: now, calendar: calendar) {
+                        if let existing = result.perCascadeCancel[cascadeID] {
+                            if date > existing { result.perCascadeCancel[cascadeID] = date }
+                        } else {
+                            result.perCascadeCancel[cascadeID] = date
+                        }
+                    }
+                } else if line.contains("SEND_USER_CASCADE_MESSAGE_LATENCY") {
+                    if let cascadeID = extractAntigravityCascadeID(from: line),
+                       let date = parseGlogTimestamp(line, year: year, now: now, calendar: calendar) {
+                        if let existing = result.perCascadeStart[cascadeID] {
+                            if date > existing { result.perCascadeStart[cascadeID] = date }
+                        } else {
+                            result.perCascadeStart[cascadeID] = date
+                        }
+                    }
                 }
-                if latest == nil || date > latest! { latest = date }
-                break
             }
         }
-        return latest
+        return result
     }
 
     private nonisolated static func parseClaudeSessions(
@@ -7683,7 +7786,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             if let cached = cache[key],
                cached.modDate == candidate.modDate,
                cached.fileSize == candidate.fileSize {
-                snapshots.append(resolveSnapshot(from: cached, now: now, processRunning: processRunning))
+                snapshots.append(resolveSnapshot(from: cached, now: now, processRunning: processRunning, turnAborted: cached.turnAborted))
                 continue
             }
 
@@ -7711,6 +7814,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             var pendingToolIDs: Set<String> = []
             var lastEventDate: Date = .distantPast
             var lastTurnComplete = false
+            var lastTurnAborted = false
             var justSawCompactBoundary = false
             var deletion: AgentDeletionParser.Deletion? = nil
             var deletionSerial = 0
@@ -7777,12 +7881,33 @@ final class AntigravityAgentMonitor: ObservableObject {
                             if let d = parsedTimestamp, d > lastEventDate {
                                 lastEventDate = d
                             }
+                            var toolInterruptedByUser = false
                             let finishedIDs = (contentItems ?? []).compactMap { item -> String? in
                                 guard (item["type"] as? String) == "tool_result" else { return nil }
+                                if (item["is_error"] as? Bool) == true {
+                                    let text: String = {
+                                        if let s = item["content"] as? String { return s }
+                                        if let parts = item["content"] as? [[String: Any]] {
+                                            return parts.compactMap { $0["text"] as? String }.joined(separator: "\n")
+                                        }
+                                        return ""
+                                    }()
+                                    if text.contains("[Request interrupted by user")
+                                        || text.contains("The user doesn't want to proceed with this tool use") {
+                                        toolInterruptedByUser = true
+                                    }
+                                }
                                 return item["tool_use_id"] as? String
                             }
                             for tid in finishedIDs {
                                 pendingToolIDs.remove(tid)
+                            }
+                            if !isSubagent && toolInterruptedByUser {
+                                pendingToolIDs.removeAll()
+                                lastTurnComplete = true
+                                lastTurnAborted = true
+                                latestPhase = .waiting
+                                continue
                             }
 
                             if let tur = obj["toolUseResult"] as? [String: Any] {
@@ -7853,11 +7978,18 @@ final class AntigravityAgentMonitor: ObservableObject {
                             lastEventDate = d
                         }
                         pendingToolIDs.removeAll()
-                        if userText.hasPrefix("[Request interrupted by user") {
+                        let interruptedByUser = userText.hasPrefix("[Request interrupted by user")
+                            || (contentItems?.contains(where: {
+                                (($0["text"] as? String) ?? "").hasPrefix("[Request interrupted by user")
+                            }) == true)
+                        if interruptedByUser {
                             lastTurnComplete = true
+                            lastTurnAborted = true
+                            latestPhase = .waiting
                             continue
                         }
                         lastTurnComplete = false
+                        lastTurnAborted = false
                         latestPhase = .thinking
                         latestTitle = String(localized: "Thinking")
                         latestDetail = sessionTitle.isEmpty ? String(localized: "Analyzing context…") : sessionTitle
@@ -7875,6 +8007,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                     let eventTime = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
                     if !isSubagent {
                         lastTurnComplete = false
+                        lastTurnAborted = false
                     }
                     stepCounter += 1
 
@@ -8053,11 +8186,12 @@ final class AntigravityAgentMonitor: ObservableObject {
                 snapshot: baseSnapshot,
                 rawPhase: latestPhase,
                 turnComplete: lastTurnComplete,
+                turnAborted: lastTurnAborted,
                 hasPendingTool: hasPendingTool,
                 diff: tally
             )
             cache[key] = entry
-            snapshots.append(resolveSnapshot(from: entry, now: now, processRunning: processRunning))
+            snapshots.append(resolveSnapshot(from: entry, now: now, processRunning: processRunning, turnAborted: entry.turnAborted))
         }
         return snapshots
     }
@@ -8120,7 +8254,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             if let cached = cache[key],
                cached.modDate == candidate.modDate,
                cached.fileSize == candidate.fileSize {
-                snapshots.append(resolveSnapshot(from: cached, now: now, processRunning: processRunning))
+                snapshots.append(resolveSnapshot(from: cached, now: now, processRunning: processRunning, turnAborted: cached.turnAborted))
                 continue
             }
 
@@ -8141,6 +8275,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             var events: [AgentToolEvent] = []
             var lastEventDate: Date = .distantPast
             var taskComplete = false
+            var turnAborted = false
             var hasPendingTool = false
 
             for line in lines.suffix(150) {
@@ -8160,6 +8295,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                     if pType == "task_started" {
                         if let d = parsedTimestamp, d > lastEventDate { lastEventDate = d }
                         taskComplete = false
+                        turnAborted = false
                         hasPendingTool = false
                         if let win = payload["model_context_window"] as? Int, win > 0 {
                             windowSize = Double(win)
@@ -8168,6 +8304,14 @@ final class AntigravityAgentMonitor: ObservableObject {
                     } else if pType == "task_complete" {
                         if let d = parsedTimestamp, d > lastEventDate { lastEventDate = d }
                         taskComplete = true
+                        turnAborted = false
+                        hasPendingTool = false
+                        latestPhase = .waiting
+                    } else if pType == "turn_aborted" || pType == "task_aborted"
+                                || pType == "turn_cancelled" || pType == "task_cancelled" {
+                        if let d = parsedTimestamp, d > lastEventDate { lastEventDate = d }
+                        taskComplete = true
+                        turnAborted = true
                         hasPendingTool = false
                         latestPhase = .waiting
                     } else if pType == "item_completed" {
@@ -8201,6 +8345,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                         lastEventDate = d
                     }
                     if pType == "function_call" || pType == "custom_tool_call" {
+                        turnAborted = false
                         hasPendingTool = true
                         stepCounter += 1
                         let name = (payload["name"] as? String) ?? "tool"
@@ -8261,10 +8406,11 @@ final class AntigravityAgentMonitor: ObservableObject {
                 snapshot: baseSnapshot,
                 rawPhase: latestPhase,
                 turnComplete: taskComplete,
+                turnAborted: turnAborted,
                 hasPendingTool: hasPendingTool
             )
             cache[key] = entry
-            snapshots.append(resolveSnapshot(from: entry, now: now, processRunning: processRunning))
+            snapshots.append(resolveSnapshot(from: entry, now: now, processRunning: processRunning, turnAborted: entry.turnAborted))
         }
         return snapshots
     }
