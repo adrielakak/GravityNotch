@@ -897,6 +897,15 @@ struct Media: View {
                     "Show music live activity",
                     isOn: $coordinator.musicLiveActivityEnabled.animation()
                 )
+                Defaults.Toggle(key: .realAudioSpectrogram) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Real-time audio spectrogram")
+                        Text("Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!coordinator.musicLiveActivityEnabled)
                 Toggle("Show sneak peek on playback changes", isOn: $enableSneakPeek)
                 Picker("Sneak Peek Style", selection: $sneakPeekStyles) {
                     ForEach(SneakPeekStyle.allCases) { style in
@@ -1667,6 +1676,14 @@ struct Appearance: View {
             Section {
                 Defaults.Toggle(key: .coloredSpectrogram) {
                     Text("Colored spectrogram")
+                }
+                Defaults.Toggle(key: .realAudioSpectrogram) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Real-time audio spectrogram")
+                        Text("Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
                 }
                 Defaults
                     .Toggle("Player tinting", key: .playerColorTinting)

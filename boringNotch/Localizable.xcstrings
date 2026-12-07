@@ -6350,6 +6350,38 @@
         }
       }
     },
+    "Real-time audio spectrogram" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real-time audio spectrogram"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectrogramme audio en temps réel"
+          }
+        }
+      }
+    },
+    "Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anime les basses à gauche et les aigus à droite à partir du son réel du Mac (enregistrement de l’audio du système uniquement, aucun accès à l’écran)."
+          }
+        }
+      }
+    },
     "Colored spectrogram" : {
       "localizations" : {
         "ar" : {
