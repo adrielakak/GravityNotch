@@ -92,15 +92,7 @@ struct BoringHeader: View {
                             Button(action: {
                                 vm.toggleCameraPreview()
                             }) {
-                                Capsule()
-                                    .fill(.black)
-                                    .frame(width: 30, height: 30)
-                                    .overlay {
-                                        Image(systemName: "web.camera")
-                                            .foregroundColor(.white)
-                                            .padding()
-                                            .imageScale(.medium)
-                                    }
+                                headerIconSlot("web.camera", color: .white)
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
@@ -108,15 +100,7 @@ struct BoringHeader: View {
                             vm.close()
                             ScreenCaptureOCRService.shared.capture(mode: .ocrText)
                         }) {
-                            Capsule()
-                                .fill(.black)
-                                .frame(width: 30, height: 30)
-                                .overlay {
-                                    Image(systemName: "text.viewfinder")
-                                        .foregroundColor(.white)
-                                        .padding()
-                                        .imageScale(.medium)
-                                }
+                            headerIconSlot("text.viewfinder", color: .white)
                         }
                         .buttonStyle(PlainButtonStyle())
                         .help("Text Capture (OCR) - Right-click for Element / Area Capture & Audio Output")
@@ -145,15 +129,10 @@ struct BoringHeader: View {
                             Button(action: {
                                 toggleView(.caffeine)
                             }) {
-                                Capsule()
-                                    .fill(.black)
-                                    .frame(width: 30, height: 30)
-                                    .overlay {
-                                        Image(systemName: caffeine.isActive ? "cup.and.saucer.fill" : "cup.and.saucer")
-                                            .foregroundColor(caffeine.isActive || coordinator.currentView == .caffeine ? CaffeinePickerView.accent : .white)
-                                            .padding()
-                                            .imageScale(.medium)
-                                    }
+                                headerIconSlot(
+                                    caffeine.isActive ? "cup.and.saucer.fill" : "cup.and.saucer",
+                                    color: caffeine.isActive || coordinator.currentView == .caffeine ? CaffeinePickerView.accent : .white
+                                )
                             }
                             .buttonStyle(PlainButtonStyle())
                             .help(String(localized: "Keep Mac Awake (Caffeine)"))
@@ -162,15 +141,10 @@ struct BoringHeader: View {
                             Button(action: {
                                 toggleView(.timer)
                             }) {
-                                Capsule()
-                                    .fill(.black)
-                                    .frame(width: 30, height: 30)
-                                    .overlay {
-                                        Image(systemName: notchTimer.isActive ? "timer.circle.fill" : "timer")
-                                            .foregroundColor(notchTimer.isActive || coordinator.currentView == .timer ? NotchTimerManager.accent : .white)
-                                            .padding()
-                                            .imageScale(.medium)
-                                    }
+                                headerIconSlot(
+                                    notchTimer.isActive ? "timer.circle.fill" : "timer",
+                                    color: notchTimer.isActive || coordinator.currentView == .timer ? NotchTimerManager.accent : .white
+                                )
                             }
                             .buttonStyle(PlainButtonStyle())
                             .help(
@@ -189,23 +163,14 @@ struct BoringHeader: View {
                                 DispatchQueue.main.async {
                                     SettingsWindowController.shared.showWindow()
                                 }
-                                
                             }) {
-                                Capsule()
-                                    .fill(.black)
-                                    .frame(width: 30, height: 30)
-                                    .overlay {
-                                        Image(systemName: "gear")
-                                            .foregroundColor(.white)
-                                            .padding()
-                                            .imageScale(.medium)
-                                    }
+                                headerIconSlot("gear", color: .white)
                             }
                             .buttonStyle(PlainButtonStyle())
                         }
                         if showBatteryIndicator {
                             BoringBatteryView(
-                                batteryWidth: 30,
+                                batteryWidth: 28,
                                 isCharging: batteryModel.isCharging,
                                 isInLowPowerMode: batteryModel.isInLowPowerMode,
                                 isPluggedIn: batteryModel.isPluggedIn,
@@ -214,6 +179,8 @@ struct BoringHeader: View {
                                 timeToFullCharge: batteryModel.timeToFullCharge,
                                 isForNotification: false
                             )
+                            .frame(height: 26)
+                            .padding(.leading, 6)
                         }
                     }
                 }
@@ -226,6 +193,15 @@ struct BoringHeader: View {
         }
         .foregroundColor(.gray)
         .environmentObject(vm)
+    }
+
+    @ViewBuilder
+    private func headerIconSlot(_ systemName: String, color: Color) -> some View {
+        Image(systemName: systemName)
+            .font(.system(size: 13.5, weight: .medium))
+            .foregroundColor(color)
+            .frame(width: 28, height: 26)
+            .contentShape(Capsule())
     }
 
     private func toggleView(_ view: NotchViews) {

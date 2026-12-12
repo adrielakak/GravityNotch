@@ -66,14 +66,16 @@ All releases are available on the [Releases](https://github.com/adrielakak/Gravi
 - **Full screen lyrics layout** (new in 1.3): the player on the left and the lyrics on the right, like Apple Music. The active line lights up word by word, the other lines blur with their distance, the list scrolls like a wave, and animated dots fill the instrumental breaks. Without lyrics the player moves to the center; a button hides or shows the lyrics. Each layout keeps its own position settings.
 - **Choice of lyrics source** (new in 1.3): LRCLIB, free and open source, for everyone (the default), or **Apple Music**, which gives the exact lyrics and timing of the Music app, syllable by syllable. Apple Music needs a subscription and a one-time sign in, falls back to LRCLIB for songs outside its catalog, and relies on the Apple Music web player, so it may stop working if Apple changes it.
 - **Animated artwork wallpaper (Apple Music only)**: when a track has Apple Music motion artwork, it fills the lock screen automatically on lock (cached locally per album to avoid flicker across tracks). Static artwork enlarges cleanly inside the player on tap.
+- **AutoMix transitions & Real-time audio spectrogram**: detects Apple Music AutoMix blends (interlocking rings + centered `Mixing…` badge + crossfading cover), and includes an optional real-time 4-band FFT audio visualizer (bass left to treble right) powered by CoreAudio Process Tap (`macOS 14.2+`, System Audio Recording Only permission, zero screen access).
 - **Smart idle hiding**: automatically stays hidden when no music is loaded or the player app has quit, while remaining visible whenever a track is paused.
 - Optional ambient glow and per-feature toggles in Preferences.
 
 ### 2. 🎵 Playing Next (Interactive Queue)
 - **`music.note.list`** button built directly into the music player controls.
 - Seamless toggle in the **Home** tab between your **Calendar** and the **Playing Next** queue.
+- **Miniature album artwork** prefetched in the background for every upcoming track, plus automatic background opening of Apple Music's queue panel when hidden (with a fallback **Show in Music** button).
 - Click any upcoming track to play it immediately, or use **`arrow.up.to.line`** to promote it to the top of the queue.
-- Also works when streaming from the Apple Music catalog (reads the album tracklist) and warns when Shuffle hides the actual order.
+- Also works when streaming from the Apple Music catalog and warns when Shuffle hides the actual order.
 
 ### 3. 🔆 System HUDs for macOS Tahoe & Golden Gate
 - Replaces the macOS system HUDs (Volume, Display Brightness, Keyboard Backlight, and **Caps Lock HUD**) with smooth animations inside the notch.
@@ -89,17 +91,19 @@ All releases are available on the [Releases](https://github.com/adrielakak/Gravi
 - Instant search, pinning, one-click copy, and send-to-Shelf actions.
 
 ### 6. ✨ `Agents` Tab (Claude Code, Codex CLI & Antigravity Live Tracking)
-- Real-time local monitoring of AI coding agent sessions from their transcripts (`~/.claude/projects`, `~/.codex/sessions`, Antigravity):
+- Real-time local monitoring of AI coding agent sessions from their transcripts (`~/.claude/projects`, `~/.codex/sessions`, `~/.gemini/antigravity`):
   - **Context / Quota** gauge (`input_tokens + cache_read_tokens`), **Cache Hit %**, generated tokens (`output_tokens`), and step counter (`Step #`).
-  - **Progress checklist**, edited file pills with diff counts, and **Live Tool Feed**.
+  - **Live timeline with real durations**: the running step (`▶`) ticks live every second (`0s, 1s, 2s…`), completed steps (`✓`) freeze at their actual execution duration (`<1s`, `35s`…), and consecutive identical calls collapse cleanly with a `×N` badge.
+  - **Clickable files & live diffs**: per-file green/red line diff bar (for Claude Code, subagents, Bash edits, and Antigravity) plus terminal deletion alerts; click any file in the timeline or focus card to open it straight in your IDE (Antigravity IDE, VS Code, Cursor, Windsurf, Xcode) or default viewer, or `⌥`-click to reveal it in Finder.
   - **Animated pixel mascots** reflecting each agent's live state (working, waiting, idle).
-- Keeps sessions active during long-running commands or silent thinking (up to 10 min mid-turn) and returns to the live session automatically 2 min after manual selection.
-- **Live Activity** on the closed notch plus a status popover when an agent finishes or needs input.
+- **Instant stop & abort detection**: clears the notch ring immediately when you stop an agent or hit an error/quota limit, keeps sessions active during long-running commands (up to 10 min mid-turn), and returns to the live session automatically 2 min after manual selection.
+- **Live Activity** on the closed notch plus a status bubble that raises the exact open project window on click.
 
-### 7. ☕ Caffeine, 🎧 Audio Output & ⚡ Shelf Quick Actions
-- **Caffeine (`IOKit` Power Assertion)**: keep your Mac awake (indefinitely, 15 min, 30 min, 1 h, or 2 h) directly from the notch header.
-- **Audio Output Switcher (`CoreAudio`)**: switch between MacBook speakers, AirPods, or external displays in one click.
+### 7. ☕ Caffeine, ⏱️ Timer, 🎧 AirPods & ⚡ Shelf Quick Actions
+- **Timer & Caffeine**: sliding-ruler countdown timer with pause/stop/alarm, and **Caffeine (`IOKit` Power Assertion)** from 5 min to 8 h or indefinitely directly from the balanced notch header.
+- **AirPods Live Activity & System Notifications**: AirPods battery ring with left/right/case hover detail, one-click **Audio Output Switcher (`CoreAudio`)**, and Dynamic Island banners for Focus modes, Universal Clipboard, keyboard layout changes, and low AirPods battery.
 - **Shelf Quick Actions**: **OCR** on dropped images, **ZIP** compression, **PNG** conversion, background removal (**BG** via `VNGenerateForegroundInstanceMaskRequest`), and instant file sharing via **`0x0.st`**.
+- **Scroll-safe gestures**: scrolling inside Playing Next, Clips, Agents, or Shelf never accidentally triggers trackpad close-notch gestures.
 
 ---
 

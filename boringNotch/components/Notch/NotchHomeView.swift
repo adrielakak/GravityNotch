@@ -554,15 +554,18 @@ struct MusicSliderView: View {
             )
             .frame(height: 10, alignment: .center)
 
-            HStack {
-                Text(timeString(from: sliderValue))
-                Spacer()
+            ZStack {
+                HStack {
+                    Text(timeString(from: sliderValue))
+                        .monospacedDigit()
+                    Spacer()
+                    Text(timeString(from: safeDuration))
+                        .monospacedDigit()
+                }
                 if isAutoMixing {
                     AutoMixBadgeView(accent: tintColor, compact: true)
                         .transition(.opacity.combined(with: .scale(scale: 0.92)))
-                    Spacer()
                 }
-                Text(timeString(from: safeDuration))
             }
             .animation(.spring(response: 0.38, dampingFraction: 0.94), value: isAutoMixing)
             .fontWeight(.medium)

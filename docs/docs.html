@@ -13,7 +13,7 @@
   <meta property="og:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script>document.documentElement.classList.add("js", "at-hero");</script>
 </head>
 <body class="docs-page">
@@ -176,7 +176,7 @@
                 <h3>Ouvrir et fermer</h3>
                 <ul>
                   <li>Survolez l'encoche (<span class="path">Réglages › Général › Ouvrir l'encoche au survol</span>) ou cliquez dessus.</li>
-                  <li>Au trackpad, glissez deux doigts vers le bas sur l'encoche pour l'ouvrir, vers le haut pour la fermer.</li>
+                  <li>Au trackpad, glissez deux doigts vers le bas sur l'encoche pour l'ouvrir, vers le haut pour la fermer. Faire défiler une liste interne (À suivre, Clips, Agents, Shelf) ne ferme jamais l'encoche par erreur.</li>
                   <li>Au clavier : <kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd>. L'aperçu rapide (sneak peek) : <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd>. Les deux se changent dans <span class="path">Réglages › Raccourcis</span>.</li>
                 </ul>
               </div>
@@ -188,7 +188,7 @@
                   <li><b>Clips</b> : l'historique du presse-papiers.</li>
                   <li><b>Agents</b> : vos agents IA en direct.</li>
                 </ul>
-                <p>Choisissez ceux qui s'affichent dans <span class="path">Réglages › Apparence › Onglets de l'encoche</span>.</p>
+                <p>Choisissez ceux qui s'affichent dans <span class="path">Réglages › Apparence › Onglets de l'encoche</span> : les espacements s'adaptent automatiquement quel que soit le nombre d'onglets actifs.</p>
               </div>
               <div class="doc-card">
                 <h3>L'en-tête</h3>
@@ -208,7 +208,7 @@
                 <h3>Open and close</h3>
                 <ul>
                   <li>Hover the notch (<span class="path">Settings › General › Open notch on hover</span>) or click it.</li>
-                  <li>On a trackpad, swipe down with two fingers on the notch to open it, up to close it.</li>
+                  <li>On a trackpad, swipe down with two fingers on the notch to open it, up to close it. Scrolling inside a list (Playing Next, Clips, Agents, Shelf) never closes the notch by mistake.</li>
                   <li>From the keyboard: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd>. The sneak peek: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd>. Change both in <span class="path">Settings › Shortcuts</span>.</li>
                 </ul>
               </div>
@@ -220,7 +220,7 @@
                   <li><b>Clips</b>: your clipboard history.</li>
                   <li><b>Agents</b>: your AI agents, live.</li>
                 </ul>
-                <p>Pick the ones you want in <span class="path">Settings › Appearance › Notch Tabs</span>.</p>
+                <p>Pick the ones you want in <span class="path">Settings › Appearance › Notch Tabs</span>: the header spacing stays balanced no matter which tabs are enabled.</p>
               </div>
               <div class="doc-card">
                 <h3>The header</h3>
@@ -261,7 +261,7 @@
               </div>
               <div class="doc-card">
                 <h3>À suivre</h3>
-                <p>La file d'attente des prochains morceaux. Avec Apple Music, la lecture automatique n'est lisible que si la file d'attente est affichée dans l'app Musique : macOS ne la donne pas autrement.</p>
+                <p>La file d'attente des prochains morceaux, avec la miniature de pochette de chaque titre (préchargée en arrière-plan). Cliquez un titre pour le lancer immédiatement. Avec Apple Music, GravityNotch ouvre automatiquement le panneau À suivre en arrière-plan s'il était fermé, et propose un bouton « Afficher dans Musique » en secours.</p>
               </div>
               <div class="doc-card">
                 <h3>Gestes et aperçus</h3>
@@ -274,7 +274,7 @@
             </div>
             <div class="doc-card">
               <h3>Transitions AutoMix</h3>
-              <p>Quand l'AutoMix d'Apple Music enchaîne deux morceaux, l'encoche le montre au rythme du vrai mixage : deux anneaux entrelacés remplacent le visualiseur dans l'encoche fermée, un badge « Mixage… » apparaît sous la barre de progression du lecteur et de l'écran verrouillé, et la pochette passe en fondu à la suivante. À régler dans <span class="path">Réglages › Média › Contrôles des médias</span>, avec un bouton pour prévisualiser l'animation.</p>
+              <p>Quand l'AutoMix d'Apple Music enchaîne deux morceaux, l'encoche le montre au rythme du vrai mixage : deux anneaux entrelacés remplacent le visualiseur dans l'encoche fermée, un badge « Mixage… » reste centré sous la barre de progression du lecteur et de l'écran verrouillé, et la pochette passe en fondu à la suivante sans jamais afficher l'ancienne pochette au changement d'album. À régler dans <span class="path">Réglages › Média › Contrôles des médias</span>, avec un bouton pour prévisualiser l'animation.</p>
               <p>Musique annonce chaque mixage au début du morceau ; si GravityNotch démarre en cours de morceau, il retrouve l'annonce dans les 10 dernières minutes du journal. La détection lit le journal système de Musique, ce qui demande un compte administrateur.</p>
             </div>
             <div class="doc-card">
@@ -307,7 +307,7 @@
               </div>
               <div class="doc-card">
                 <h3>Playing Next</h3>
-                <p>The queue of upcoming tracks. With Apple Music, Autoplay can only be read while the queue is shown in the Music app: macOS does not expose it otherwise.</p>
+                <p>The queue of upcoming tracks, complete with miniature album covers prefetched in the background. Click any song to play it right away. With Apple Music, GravityNotch automatically opens the queue panel in the background when needed, with a fallback "Show in Music" button.</p>
               </div>
               <div class="doc-card">
                 <h3>Gestures and previews</h3>
@@ -320,7 +320,7 @@
             </div>
             <div class="doc-card">
               <h3>AutoMix transitions</h3>
-              <p>When Apple Music AutoMix blends two songs, the notch shows it in time with the real mix: two interlocking rings replace the visualizer in the closed notch, a "Mixing…" badge shows under the progress bar of the player and the lock screen, and the cover fades into the next one. Set it in <span class="path">Settings › Media › Media controls</span>, with a button to preview the animation.</p>
+              <p>When Apple Music AutoMix blends two songs, the notch shows it in time with the real mix: two interlocking rings replace the visualizer in the closed notch, a "Mixing…" badge stays centered under the progress bar of the player and the lock screen, and the cover fades cleanly into the next album without flashing the previous one. Set it in <span class="path">Settings › Media › Media controls</span>, with a button to preview the animation.</p>
               <p>Music announces each mix when a song starts; if GravityNotch launches mid-song, it finds that announcement in the last 10 minutes of the log. Detection reads the Music app's system log, which needs an administrator account.</p>
             </div>
             <div class="doc-card">
@@ -572,7 +572,8 @@
                 <h3>Ce que vous voyez</h3>
                 <ul>
                   <li>Dans l'encoche fermée : un anneau aux couleurs de l'agent tant qu'il travaille, puis une coche verte quand il a fini.</li>
-                  <li>Dans l'onglet Agents : le projet, l'étape en cours, le contexte utilisé, les outils appelés.</li>
+                  <li>Dans l'onglet Agents : le projet, l'étape en cours avec son chrono en direct (<code>0s, 1s, 2s…</code>), les durées d'exécution figées pour chaque étape terminée (<code>&lt;1s</code>, <code>35s</code>…), les appels identiques regroupés (<code>×N</code>), le contexte utilisé et les outils appelés.</li>
+                  <li><b>Fichiers cliquables</b> : cliquez sur un fichier dans la timeline ou sur le nom du fichier à droite pour l'ouvrir directement dans votre IDE (Antigravity IDE, VS Code, Cursor, Windsurf, Xcode) ou son lecteur macOS par défaut (ex. Aperçu pour un PDF) ; faites <kbd>⌥</kbd>-clic pour le révéler dans le Finder.</li>
                   <li>Le fichier en train d'être modifié, avec sa barre verte et rouge de lignes ajoutées et supprimées. Les modifications faites par un script ou par un sous-agent de Claude Code comptent aussi, et avec Antigravity le total repart de zéro à chaque nouvelle demande.</li>
                   <li>Ce que l'agent supprime depuis son terminal (<code>rm</code>, <code>git rm</code>…), avec une corbeille rouge et le nombre d'éléments.</li>
                 </ul>
@@ -596,7 +597,8 @@
                 <h3>What you see</h3>
                 <ul>
                   <li>In the closed notch: a ring in the agent's colors while it works, then a green check when it's done.</li>
-                  <li>In the Agents tab: the project, the current step, the context used, the tools called.</li>
+                  <li>In the Agents tab: the project, the active step with a live timer (<code>0s, 1s, 2s…</code>), frozen execution durations for completed steps (<code>&lt;1s</code>, <code>35s</code>…), grouped identical calls (<code>×N</code>), context usage and tools called.</li>
+                  <li><b>Clickable files</b>: click any file in the timeline or the focus card header on the right to open it straight in your IDE (Antigravity IDE, VS Code, Cursor, Windsurf, Xcode) or its default macOS app (e.g. Preview for PDFs); <kbd>⌥</kbd>-click to reveal it in Finder.</li>
                   <li>The file being edited, with its green and red bar of added and removed lines. Edits made by a script or by a Claude Code subagent count too, and with Antigravity the total starts over with each new request.</li>
                   <li>What the agent deletes from its terminal (<code>rm</code>, <code>git rm</code>…), with a red trash can and the number of items.</li>
                 </ul>
@@ -625,7 +627,7 @@
               <div class="doc-table" role="table">
                 <div role="row"><b role="cell">LRCLIB</b><span role="cell">Le titre, l'artiste, l'album et la durée du morceau, pour trouver ses paroles.</span></div>
                 <div role="row"><b role="cell">Apple</b><span role="cell">Les paroles Apple Music si vous avez choisi cette source, et les pochettes animées des albums Apple Music.</span></div>
-                <div role="row"><b role="cell">Pochettes</b><span role="cell">Les images de pochette que Spotify et YouTube Music indiquent.</span></div>
+                <div role="row"><b role="cell">Pochettes</b><span role="cell">Les images de pochette que Spotify et YouTube Music indiquent, ainsi que les miniatures publiques du catalogue Apple Music pour la file À suivre et les changements rapides de morceau.</span></div>
                 <div role="row"><b role="cell">Mises à jour</b><span role="cell">Une vérification par heure sur ce site, puis le téléchargement depuis GitHub.</span></div>
                 <div role="row"><b role="cell">0x0.st</b><span role="cell">Uniquement le fichier que vous partagez avec le Partage rapide.</span></div>
               </div>
@@ -640,7 +642,7 @@
               <div class="doc-table" role="table">
                 <div role="row"><b role="cell">LRCLIB</b><span role="cell">The song's title, artist, album and length, to find its lyrics.</span></div>
                 <div role="row"><b role="cell">Apple</b><span role="cell">Apple Music lyrics if you picked that source, and the animated covers of Apple Music albums.</span></div>
-                <div role="row"><b role="cell">Covers</b><span role="cell">The cover images Spotify and YouTube Music point to.</span></div>
+                <div role="row"><b role="cell">Covers</b><span role="cell">The cover images Spotify and YouTube Music point to, plus public Apple Music catalog thumbnails for the Playing Next queue and rapid track skips.</span></div>
                 <div role="row"><b role="cell">Updates</b><span role="cell">One check per hour on this website, then the download from GitHub.</span></div>
                 <div role="row"><b role="cell">0x0.st</b><span role="cell">Only the file you share with Quick Share.</span></div>
               </div>
@@ -720,7 +722,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=15"></script>
+  <script src="i18n.js?v=16"></script>
   <script src="script.js?v=13"></script>
   <script>
     (() => {

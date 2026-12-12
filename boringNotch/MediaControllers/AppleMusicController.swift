@@ -343,10 +343,33 @@ class AppleMusicController: MediaControllerProtocol {
         let sameTrack = updatedState.title == self.playbackState.title
             && updatedState.artist == self.playbackState.artist
             && updatedState.album == self.playbackState.album
+        let previousArtwork = self.playbackState.artwork
+        let albumChanged = !updatedState.album.isEmpty && updatedState.album != self.playbackState.album
+        var staleFromPreviousAlbum = false
         if let artwork = descriptor.atIndex(10)?.data, !artwork.isEmpty {
             if let corrected = correctedArtwork, corrected.title == updatedState.title,
                corrected.album == updatedState.album, corrected.wrong == artwork {
                 updatedState.artwork = corrected.right
+            } else if !sameTrack && albumChanged && artwork == previousArtwork {
+                // AppleScript returned the previous album's bytes right after a skip: avoid flashing the wrong cover.
+                // Check MediaRemote and the in-memory catalog cache immediately; otherwise defer to fast retry.
+                staleFromPreviousAlbum = true
+                if let instantMR = await Self.fetchArtworkFromMediaRemote(title: updatedState.title, album: updatedState.album),
+                   !Self.looksAlike(artwork, instantMR) {
+                    self.correctedArtwork = (updatedState.title, updatedState.album, artwork, instantMR)
+                    updatedState.artwork = instantMR
+                    staleFromPreviousAlbum = false
+                } else if let instantCached = await AppleMusicWebCatalog.shared.cachedArtworkData(
+                    title: updatedState.title,
+                    artist: updatedState.artist,
+                    album: updatedState.album
+                ), !Self.looksAlike(artwork, instantCached) {
+                    self.correctedArtwork = (updatedState.title, updatedState.album, artwork, instantCached)
+                    updatedState.artwork = instantCached
+                    staleFromPreviousAlbum = false
+                } else {
+                    updatedState.artwork = nil
+                }
             } else {
                 updatedState.artwork = artwork
             }
@@ -371,7 +394,7 @@ class AppleMusicController: MediaControllerProtocol {
             && updatedState.artwork != correctedArtwork?.right
         self.playbackState = updatedState
         if newMusicArtwork {
-            scheduleArtworkCheck()
+            scheduleArtworkCheck(staleFromPreviousAlbum: staleFromPreviousAlbum)
         }
 
         if needsPositionResync {
@@ -379,7 +402,7 @@ class AppleMusicController: MediaControllerProtocol {
         }
         if updatedState.artwork == nil {
             if !sameTrack || artworkRetryTask == nil {
-                scheduleArtworkRetry()
+                scheduleArtworkRetry(avoidingStale: staleFromPreviousAlbum ? previousArtwork : nil)
             }
         } else {
             artworkRetryTask?.cancel()
@@ -391,13 +414,18 @@ class AppleMusicController: MediaControllerProtocol {
     // it arrives. Ask again for a while until the artwork shows up. For some catalog tracks AppleScript
     // never exposes any artwork at all, while MediaRemote does have it, so ask both.
     @MainActor
-    private func scheduleArtworkRetry() {
+    private func scheduleArtworkRetry(avoidingStale staleArtwork: Data? = nil) {
         artworkRetryTask?.cancel()
         let title = playbackState.title
         let artist = playbackState.artist
+        let album = playbackState.album
 
         artworkRetryTask = Task { [weak self] in
-            for delay in [0.3, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 12.0] {
+            var triedCatalog = false
+            let delays: [Double] = staleArtwork != nil
+                ? [0.15, 0.35, 0.7, 1.2, 2.0, 3.5, 6.0]
+                : [0.3, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 12.0]
+            for (attempt, delay) in delays.enumerated() {
                 try? await Task.sleep(for: .seconds(delay))
                 guard !Task.isCancelled, let self else { return }
                 guard self.playbackState.title == title, self.playbackState.artist == artist,
@@ -405,20 +433,36 @@ class AppleMusicController: MediaControllerProtocol {
                 guard self.isActive() else { continue }
 
                 var artwork = await self.fetchArtworkFromMusic(title: title)
+                if let staleArtwork, let candidate = artwork, candidate == staleArtwork {
+                    artwork = nil
+                }
                 let fromMusic = artwork != nil
                 if artwork == nil {
-                    artwork = await Self.fetchArtworkFromMediaRemote(title: title)
+                    if let mr = await Self.fetchArtworkFromMediaRemote(title: title, album: album) {
+                        if let staleArtwork, Self.looksAlike(staleArtwork, mr) {
+                            // MediaRemote hasn't updated past the previous track's cover yet
+                        } else {
+                            artwork = mr
+                        }
+                    }
+                }
+                if artwork == nil, !triedCatalog, (staleArtwork != nil ? attempt >= 1 : attempt >= 2) {
+                    triedCatalog = true
+                    artwork = await AppleMusicWebCatalog.shared.artworkData(title: title, artist: artist, album: album)
                 }
                 guard let artwork else { continue }
                 guard !Task.isCancelled, self.playbackState.title == title,
                       self.playbackState.artwork == nil else { return }
 
+                if let staleArtwork, !fromMusic {
+                    self.correctedArtwork = (title, album, staleArtwork, artwork)
+                }
                 var updated = self.playbackState
                 updated.artwork = artwork
                 self.playbackState = updated
                 self.artworkRetryTask = nil
                 if fromMusic {
-                    self.scheduleArtworkCheck()
+                    self.scheduleArtworkCheck(staleFromPreviousAlbum: false)
                 }
                 return
             }
@@ -426,23 +470,44 @@ class AppleMusicController: MediaControllerProtocol {
         }
     }
 
-    // Cross-checks the cover Music gave against the one MediaRemote publishes for the same track. They
-    // differ in size and format even when right, so they are compared as tiny thumbnails.
+    // Cross-checks the cover Music gave against MediaRemote (and falls back to the Apple Music catalog when
+    // MediaRemote is owned by another app such as Safari/Netflix). They differ in size/format, so they are
+    // compared as tiny thumbnails.
     @MainActor
-    private func scheduleArtworkCheck() {
+    private func scheduleArtworkCheck(staleFromPreviousAlbum: Bool = false) {
         artworkCheckTask?.cancel()
         let title = playbackState.title
+        let artist = playbackState.artist
         let album = playbackState.album
 
         artworkCheckTask = Task { [weak self] in
-            for delay in [0.4, 0.6, 1.0, 1.5, 2.0, 3.0, 5.0] {
+            var triedCatalog = false
+            let delays: [Double] = staleFromPreviousAlbum
+                ? [0.25, 0.5, 0.9, 1.5, 2.5, 4.0]
+                : [0.4, 0.6, 1.0, 1.5, 2.0, 3.0, 5.0]
+            for (attempt, delay) in delays.enumerated() {
                 try? await Task.sleep(for: .seconds(delay))
                 guard !Task.isCancelled, let self else { return }
                 guard self.playbackState.title == title, self.playbackState.album == album,
                       let shown = self.playbackState.artwork else { return }
-                guard self.isActive(),
-                      let reference = await Self.fetchArtworkFromMediaRemote(title: title, album: album)
-                else { continue }
+                guard self.isActive() else { continue }
+
+                var reference = await Self.fetchArtworkFromMediaRemote(title: title, album: album)
+                // If AppleScript handed us the previous album's cover, Music may finish downloading
+                // the real one a second later — re-check AppleScript too.
+                if reference == nil, staleFromPreviousAlbum,
+                   let fresh = await self.fetchArtworkFromMusic(title: title),
+                   fresh != shown {
+                    reference = fresh
+                }
+                // If MediaRemote is occupied by another app (e.g. Safari/Netflix), cross-check via
+                // the Apple Music catalog so a stale cover is still detected and replaced.
+                if reference == nil, !triedCatalog, (staleFromPreviousAlbum || attempt >= 1) {
+                    triedCatalog = true
+                    reference = await AppleMusicWebCatalog.shared.artworkData(title: title, artist: artist, album: album)
+                }
+                guard let reference else { continue }
+
                 let alike = await Task.detached(priority: .utility) {
                     Self.looksAlike(shown, reference)
                 }.value

@@ -23504,6 +23504,38 @@
         }
       }
     },
+    "Click to open file · ⌥-click to reveal in Finder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to open file · ⌥-click to reveal in Finder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquer pour ouvrir · ⌥-clic pour afficher dans le Finder"
+          }
+        }
+      }
+    },
+    "Show in Music" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans Musique"
+          }
+        }
+      }
+    },
     "Show the queue in Music to see Autoplay tracks" : {
       "localizations" : {
         "en" : {

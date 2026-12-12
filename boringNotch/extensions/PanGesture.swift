@@ -71,6 +71,7 @@ private struct ScrollMonitor: NSViewRepresentable {
         private var monitor: Any?
         private var accumulated: CGFloat = 0
         private var active = false
+        private var ignoreCurrentScrollSequence = false
         private var endTask: Task<Void, Never>?
         private let noiseThreshold: CGFloat = 0.2
 
@@ -106,6 +107,7 @@ private struct ScrollMonitor: NSViewRepresentable {
                 }
                 self.active = false
                 self.accumulated = 0
+                self.ignoreCurrentScrollSequence = false
             }
         }
 
@@ -125,19 +127,64 @@ private struct ScrollMonitor: NSViewRepresentable {
             }
             accumulated = 0
             active = false
+            ignoreCurrentScrollSequence = false
             endTask?.cancel()
             endTask = nil
         }
 
-        private func handleScroll(_ event: NSEvent) {
-            if event.phase == .ended || event.phase == .cancelled || event.momentumPhase == .ended || event.momentumPhase == .cancelled {
-                endTask?.cancel()
-                endTask = nil
-                if active {
-                    action(accumulated.magnitude, .ended)
+        private func isInsideScrollableContainer(for event: NSEvent) -> Bool {
+            guard let contentView = event.window?.contentView,
+                  let hitView = contentView.hitTest(event.locationInWindow) else {
+                return false
+            }
+            var current: NSView? = hitView
+            while let node = current {
+                if let scrollView = node as? NSScrollView,
+                   let documentView = scrollView.documentView {
+                    let visibleSize = scrollView.contentView.bounds.size
+                    let documentSize = documentView.bounds.size
+                    let canScrollVertically = documentSize.height > visibleSize.height + 1
+                    let canScrollHorizontally = documentSize.width > visibleSize.width + 1
+                    if direction.isHorizontal {
+                        if canScrollHorizontally { return true }
+                    } else if canScrollVertically || (!canScrollHorizontally && scrollView.verticalScrollElasticity != .none) {
+                        return true
+                    }
                 }
-                active = false
-                accumulated = 0
+                current = node.superview
+            }
+            return false
+        }
+
+        private func resetGestureState(notifyEnd: Bool) {
+            endTask?.cancel()
+            endTask = nil
+            if notifyEnd && active {
+                action(accumulated.magnitude, .ended)
+            }
+            active = false
+            accumulated = 0
+        }
+
+        private func handleScroll(_ event: NSEvent) {
+            if event.phase == .ended || event.phase == .cancelled
+                || event.momentumPhase == .ended || event.momentumPhase == .cancelled {
+                resetGestureState(notifyEnd: true)
+                ignoreCurrentScrollSequence = false
+                return
+            }
+
+            // Never let residual trackpad scroll momentum (after lifting fingers) open or close the notch.
+            if !event.momentumPhase.isEmpty {
+                return
+            }
+
+            if event.phase == .began {
+                ignoreCurrentScrollSequence = isInsideScrollableContainer(for: event)
+            }
+
+            if ignoreCurrentScrollSequence || isInsideScrollableContainer(for: event) {
+                resetGestureState(notifyEnd: true)
                 return
             }
 

@@ -4221,7 +4221,7 @@ final class ClipboardHistoryManager: ObservableObject {
             if Defaults[.showClipboardTab] {
                 insertItem(kind: kind, content: raw, fileURL: nil, bundleID: frontBundle)
             }
-            return
+             return
         }
 
         if isRemote, let types = pb.types, (types.contains(.tiff) || types.contains(.png)) {
@@ -4763,6 +4763,7 @@ enum MusicQueuePanelReader {
     struct Track {
         let title: String
         let artist: String
+        var album: String = ""
     }
 
     enum Result {
@@ -4809,6 +4810,50 @@ enum MusicQueuePanelReader {
         return reader.failed ? .failed : .panelHidden
     }
 
+    /// Quietly opens Music's Queue panel in the background without bringing Music to the front.
+    /// Handles both the Now Playing / MiniPlayer view (`Music.nowPlaying.footerButton.queue`)
+    /// and the main Music window (`View -> Show Playing Next`, Option+Cmd+U, language-independent).
+    @discardableResult
+    static func openQueuePanelIfHidden() -> Bool {
+        guard AXIsProcessTrusted(),
+              let music = NSRunningApplication.runningApplications(withBundleIdentifier: "com.apple.Music").first
+        else { return false }
+        let app = AXUIElementCreateApplication(music.processIdentifier)
+        AXUIElementSetMessagingTimeout(app, 1.0)
+        var reader = Walker()
+
+        // 1. Now Playing / MiniPlayer footer toggle button (when menu item Option+Cmd+U is disabled)
+        if let windows = reader.attribute(app, kAXWindowsAttribute) as? [AXUIElement] {
+            for window in windows {
+                if let button = reader.findQueueFooterButton(in: window) {
+                    let isOn = (reader.attribute(button, kAXValueAttribute) as? Int) == 1
+                    guard !isOn else { return false }
+                    return AXUIElementPerformAction(button, kAXPressAction as CFString) == .success
+                }
+            }
+        }
+
+        // 2. Standard Music main window menu item: Option+Command+U (`cmdChar = "U"`, `mods = 2`)
+        guard let menuBarObj = reader.attribute(app, kAXMenuBarAttribute),
+              CFGetTypeID(menuBarObj) == AXUIElementGetTypeID()
+        else { return false }
+        let menuBar = unsafeBitCast(menuBarObj, to: AXUIElement.self)
+        for barItem in reader.children(menuBar) {
+            for subMenu in reader.children(barItem) {
+                for entry in reader.children(subMenu) {
+                    guard (reader.attribute(entry, kAXMenuItemCmdCharAttribute) as? String) == "U",
+                          (reader.attribute(entry, kAXMenuItemCmdModifiersAttribute) as? Int) == 2,
+                          (reader.attribute(entry, kAXEnabledAttribute) as? Bool) == true
+                    else { continue }
+                    let mark = reader.attribute(entry, kAXMenuItemMarkCharAttribute) as? String ?? ""
+                    guard mark.isEmpty else { return false }
+                    return AXUIElementPerformAction(entry, kAXPressAction as CFString) == .success
+                }
+            }
+        }
+        return false
+    }
+
     private struct Walker {
         var failed = false
 
@@ -4842,6 +4887,25 @@ enum MusicQueuePanelReader {
                     if elementRole == kAXTableRole {
                         if rows(element).prefix(3).contains(where: { parseRow($0).isHeader }) { return element }
                     } else if !skippedRoles.contains(elementRole) {
+                        next.append(contentsOf: children(element))
+                    }
+                }
+                level = next
+            }
+            return nil
+        }
+
+        mutating func findQueueFooterButton(in window: AXUIElement) -> AXUIElement? {
+            var level = children(window)
+            for _ in 0..<8 where !level.isEmpty && !failed {
+                var next: [AXUIElement] = []
+                for element in level {
+                    let elementRole = role(element)
+                    if elementRole == kAXCheckBoxRole || elementRole == kAXButtonRole {
+                        if (attribute(element, kAXIdentifierAttribute) as? String) == "Music.nowPlaying.footerButton.queue" {
+                            return element
+                        }
+                    } else if !skippedRoles.contains(elementRole) && elementRole != kAXTableRole {
                         next.append(contentsOf: children(element))
                     }
                 }
@@ -4910,8 +4974,10 @@ enum MusicQueuePanelReader {
             let title = texts[0]
             // Subtitle reads "Artist <em dash> Album"
             let subtitle = texts[1]
-            let artist = subtitle.components(separatedBy: " \u{2014} ").first ?? subtitle
-            return Track(title: title, artist: artist)
+            let parts = subtitle.components(separatedBy: " \u{2014} ")
+            let artist = parts.first ?? subtitle
+            let album = parts.count > 1 ? parts.dropFirst().joined(separator: " \u{2014} ") : ""
+            return Track(title: title, artist: artist, album: album)
         }
 
         private mutating func parseFromBottom(_ all: [AXUIElement], limit: Int) -> [Track] {
@@ -4944,6 +5010,7 @@ struct UpNextTrackItem: Identifiable, Equatable {
     let playlistIndex: Int
     let title: String
     let artist: String
+    var album: String = ""
     let duration: Double
 
     var formattedDuration: String {
@@ -5018,8 +5085,12 @@ final class PlayingNextManager: ObservableObject {
             if showQueueInHome { AudioOutputRoutingMenu.shared.showPanelInHome = false }
         }
         if showQueueInHome {
-            Task { await refreshQueue() }
+            Task { await refreshQueue(autoOpenPanel: true) }
         }
+    }
+
+    func revealQueueInMusicAndRefresh() {
+        Task { await refreshQueue(autoOpenPanel: true) }
     }
 
     func playTrack(_ item: UpNextTrackItem) {
@@ -5070,7 +5141,8 @@ final class PlayingNextManager: ObservableObject {
     }
 
     /// `liveOnly`: only apply a successful read of Music's queue panel, never the AppleScript fallback
-    func refreshQueue(liveOnly: Bool = false) async {
+    /// `autoOpenPanel`: silently open Music's Queue panel in the background if hidden when the user opens the queue view
+    func refreshQueue(liveOnly: Bool = false, autoOpenPanel: Bool = false) async {
         refreshGeneration += 1
         let generation = refreshGeneration
         isLoading = true
@@ -5080,6 +5152,21 @@ final class PlayingNextManager: ObservableObject {
             var result = await Task.detached(priority: .utility) {
                 MusicQueuePanelReader.upcomingTracks()
             }.value
+            if case .panelHidden = result, autoOpenPanel {
+                let opened = await Task.detached(priority: .userInitiated) {
+                    MusicQueuePanelReader.openQueuePanelIfHidden()
+                }.value
+                if opened {
+                    for delay in [0.45, 0.75] {
+                        try? await Task.sleep(for: .seconds(delay))
+                        guard generation == refreshGeneration else { return }
+                        result = await Task.detached(priority: .utility) {
+                            MusicQueuePanelReader.upcomingTracks()
+                        }.value
+                        if case .queue(let live) = result, !live.isEmpty { break }
+                    }
+                }
+            }
             // Music rebuilds the queue table on each track change: a hidden panel right after a live read
             // is usually that rebuild, not the user closing the panel
             var shouldRetry: Bool {
@@ -5111,10 +5198,14 @@ final class PlayingNextManager: ObservableObject {
                         playlistIndex: -(offset + 1),
                         title: track.title,
                         artist: track.artist,
+                        album: track.album,
                         duration: 0
                     )
                 }
-                if items != tracks { tracks = items }
+                if items != tracks {
+                    tracks = items
+                    PlayingNextArtworkCache.shared.prefetch(items)
+                }
                 return
             case .failed where isLiveMusicQueue:
                 // Music is still busy: keep the live list rather than fall back to a guessed album order
@@ -5175,8 +5266,9 @@ final class PlayingNextManager: ObservableObject {
                     let parts = line.components(separatedBy: "|")
                     if parts.first == "CATALOG", parts.count >= 4 {
                         // Streaming from the Apple Music catalog: Music exposes no playlist, read the album page instead
+                        let albumName = parts[3...].joined(separator: "|")
                         let upcoming = await AppleMusicWebCatalog.shared.upcomingTracks(
-                            title: parts[1], artist: parts[2], album: parts[3...].joined(separator: "|")
+                            title: parts[1], artist: parts[2], album: albumName
                         )
                         for (offset, track) in upcoming.enumerated() {
                             items.append(UpNextTrackItem(
@@ -5184,6 +5276,7 @@ final class PlayingNextManager: ObservableObject {
                                 playlistIndex: -(offset + 1),
                                 title: track.title,
                                 artist: track.artist,
+                                album: albumName,
                                 duration: track.duration
                             ))
                         }
@@ -5205,6 +5298,7 @@ final class PlayingNextManager: ObservableObject {
         guard generation == refreshGeneration else { return }
         self.isShuffleOn = shuffleOn
         self.tracks = fetched
+        PlayingNextArtworkCache.shared.prefetch(fetched)
     }
 }
 
@@ -5379,7 +5473,7 @@ struct PlayingNextView: View {
                     .foregroundStyle(.white)
                 Spacer()
                 Button {
-                    Task { await manager.refreshQueue() }
+                    Task { await manager.refreshQueue(autoOpenPanel: true) }
                 } label: {
                     Image(systemName: "arrow.clockwise")
                         .font(.system(size: 10, weight: .medium))
@@ -5449,18 +5543,29 @@ struct PlayingNextView: View {
                         .font(.system(size: 9))
                         .foregroundStyle(.gray.opacity(0.7))
                         .multilineTextAlignment(.center)
+                    if manager.musicQueuePanelHidden && !manager.isLoading {
+                        Button {
+                            manager.revealQueueInMusicAndRefresh()
+                        } label: {
+                            Text("Show in Music")
+                                .font(.system(size: 9, weight: .semibold))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 3)
+                                .background(Capsule().fill(Color.white.opacity(0.14)))
+                        }
+                        .buttonStyle(.plain)
+                        .padding(.top, 2)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 Spacer()
             } else {
                 ScrollView(.vertical, showsIndicators: false) {
                     VStack(spacing: 4) {
-                        ForEach(Array(manager.tracks.enumerated()), id: \.element.id) { index, track in
-                            HStack(spacing: 6) {
-                                Text(manager.isShuffleOn ? "·" : "\(index + 1)")
-                                    .font(.system(size: 9, weight: .bold, design: .monospaced))
-                                    .foregroundStyle(.gray)
-                                    .frame(width: 14, alignment: .leading)
+                        ForEach(Array(manager.tracks.enumerated()), id: \.element.id) { _, track in
+                            HStack(spacing: 7) {
+                                PlayingNextTrackArtwork(track: track)
 
                                 VStack(alignment: .leading, spacing: 1) {
                                     Text(track.title)
@@ -5505,6 +5610,101 @@ struct PlayingNextView: View {
                 )
         )
         .task { await manager.watchMusicQueueWhileVisible() }
+    }
+}
+
+@MainActor
+private final class PlayingNextArtworkCache: ObservableObject {
+    static let shared = PlayingNextArtworkCache()
+
+    @Published private(set) var images: [String: NSImage] = [:]
+    private var inFlight: Set<String> = []
+    private var pendingQueue: [UpNextTrackItem] = []
+    private var activeWorkers = 0
+    private let maxConcurrent = 3
+
+    static func key(for track: UpNextTrackItem) -> String {
+        "\(track.title.lowercased())|\(track.artist.lowercased())|\(track.album.lowercased())"
+    }
+
+    func prefetch(_ tracks: [UpNextTrackItem]) {
+        for track in tracks {
+            let k = Self.key(for: track)
+            guard images[k] == nil, !inFlight.contains(k),
+                  !pendingQueue.contains(where: { Self.key(for: $0) == k }) else { continue }
+            pendingQueue.append(track)
+        }
+        drainQueue()
+    }
+
+    private func drainQueue() {
+        while activeWorkers < maxConcurrent, !pendingQueue.isEmpty {
+            let track = pendingQueue.removeFirst()
+            let k = Self.key(for: track)
+            guard images[k] == nil, !inFlight.contains(k) else { continue }
+            inFlight.insert(k)
+            activeWorkers += 1
+
+            Task { [weak self] in
+                let data = await AppleMusicWebCatalog.shared.artworkData(
+                    title: track.title,
+                    artist: track.artist,
+                    album: track.album,
+                    pixelSize: 100
+                )
+                let decoded: NSImage? = if let data {
+                    await Task.detached(priority: .utility) { NSImage(data: data) }.value
+                } else {
+                    nil
+                }
+                await MainActor.run {
+                    guard let self else { return }
+                    self.inFlight.remove(k)
+                    self.activeWorkers = max(0, self.activeWorkers - 1)
+                    if let decoded {
+                        if self.images.count > 80 {
+                            self.images.removeAll(keepingCapacity: true)
+                        }
+                        self.images[k] = decoded
+                    }
+                    self.drainQueue()
+                }
+            }
+        }
+    }
+}
+
+private struct PlayingNextTrackArtwork: View {
+    let track: UpNextTrackItem
+    @ObservedObject private var cache = PlayingNextArtworkCache.shared
+
+    private var cacheKey: String { PlayingNextArtworkCache.key(for: track) }
+
+    var body: some View {
+        ZStack {
+            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                .fill(Color.white.opacity(0.08))
+            if let img = cache.images[cacheKey] {
+                Image(nsImage: img)
+                    .resizable()
+                    .scaledToFill()
+                    .transition(.opacity)
+            } else {
+                Image(systemName: "music.note")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(.white.opacity(0.38))
+            }
+        }
+        .animation(.easeInOut(duration: 0.18), value: cache.images[cacheKey] != nil)
+        .frame(width: 22, height: 22)
+        .clipShape(RoundedRectangle(cornerRadius: 4.5, style: .continuous))
+        .overlay(
+            RoundedRectangle(cornerRadius: 4.5, style: .continuous)
+                .strokeBorder(Color.white.opacity(0.10), lineWidth: 0.5)
+        )
+        .onAppear {
+            cache.prefetch([track])
+        }
     }
 }
 
@@ -5844,7 +6044,14 @@ struct AgentToolEvent: Identifiable, Equatable {
     let phase: AgentWorkPhase
     let summary: String
     let targetFile: String?
+    var targetFilePath: String? = nil
     let timestamp: Date
+    var completedAt: Date? = nil
+
+    var duration: TimeInterval? {
+        guard let completedAt else { return nil }
+        return max(0, completedAt.timeIntervalSince(timestamp))
+    }
 
     var iconName: String {
         phase == .thinking || phase == .waiting || phase == .idle ? "cpu.fill" : phase.iconName
@@ -6526,6 +6733,7 @@ struct AgentSessionSnapshot: Identifiable, Equatable {
     let linesAdded: Int
     let linesRemoved: Int
     let currentFile: String?
+    var currentFilePath: String? = nil
     let currentActionTitle: String
     let currentActionDetail: String
     let recentEvents: [AgentToolEvent]
@@ -6951,6 +7159,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             linesAdded: s.linesAdded,
             linesRemoved: s.linesRemoved,
             currentFile: s.currentFile,
+            currentFilePath: s.currentFilePath,
             currentActionTitle: s.currentActionTitle,
             currentActionDetail: s.currentActionDetail,
             recentEvents: s.recentEvents,
@@ -7104,8 +7313,28 @@ final class AntigravityAgentMonitor: ObservableObject {
                 let phase: AgentWorkPhase
                 let detail: String
                 let targetFile: String?
+                let targetFilePath: String?
                 let stepIdx: Int
-                var date: Date
+                var startedAt: Date
+                var completedAt: Date?
+            }
+
+            func parseAntigravityToolTimestamps(from content: String?) -> (created: Date?, completed: Date?) {
+                guard let content, !content.isEmpty else { return (nil, nil) }
+                var created: Date? = nil
+                var completed: Date? = nil
+                for rawLine in content.split(separator: "\n", maxSplits: 4, omittingEmptySubsequences: false).prefix(4) {
+                    let trimmed = rawLine.trimmingCharacters(in: .whitespacesAndNewlines)
+                    if created == nil, trimmed.hasPrefix("Created At:") {
+                        let value = trimmed.dropFirst("Created At:".count).trimmingCharacters(in: .whitespaces)
+                        created = dateParser.parse(value)
+                    } else if completed == nil, trimmed.hasPrefix("Completed At:") {
+                        let value = trimmed.dropFirst("Completed At:".count).trimmingCharacters(in: .whitespaces)
+                        completed = dateParser.parse(value)
+                    }
+                    if created != nil && completed != nil { break }
+                }
+                return (created, completed)
             }
 
             var lastStep = 0
@@ -7117,6 +7346,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             var latestDetail = String(localized: "Session active")
             var latestPhase: AgentWorkPhase = .waiting
             var latestFile: String? = nil
+            var filePathsByName: [String: String] = [:]
             var inferredProject = meta?.workspaceName ?? "Antigravity"
             var inferredProjectPath = meta?.workspacePath
             var events: [AgentToolEvent] = []
@@ -7131,7 +7361,13 @@ final class AntigravityAgentMonitor: ObservableObject {
             var deletion: AgentDeletionParser.Deletion? = nil
             var deletionSerial = 0
 
-            func emitBatch(upTo count: Int) {
+            func closePendingEvents(at endDate: Date) {
+                for idx in events.indices where events[idx].completedAt == nil {
+                    events[idx].completedAt = max(events[idx].timestamp, endDate)
+                }
+            }
+
+            func emitBatch(upTo count: Int, fallbackCompletedAt: Date? = nil) {
                 guard !activeBatch.isEmpty else { return }
                 let limit = min(count, activeBatch.count)
                 for i in 0..<limit {
@@ -7140,7 +7376,14 @@ final class AntigravityAgentMonitor: ObservableObject {
                     latestTitle = tool.name
                     latestDetail = tool.detail
                     latestPhase = tool.phase
-                    if let targetFile = tool.targetFile { latestFile = targetFile }
+                    if let targetFile = tool.targetFile {
+                        latestFile = targetFile
+                        if let fullPath = tool.targetFilePath {
+                            filePathsByName[targetFile] = fullPath
+                        }
+                    }
+                    let resolvedCompletedAt: Date? = tool.completedAt
+                        ?? fallbackCompletedAt.map { max(tool.startedAt, $0) }
                     events.append(
                         AgentToolEvent(
                             id: "ag-\(candidate.id.prefix(6))-\(tool.stepIdx)-\(events.count)",
@@ -7149,7 +7392,9 @@ final class AntigravityAgentMonitor: ObservableObject {
                             phase: tool.phase,
                             summary: tool.detail,
                             targetFile: tool.targetFile,
-                            timestamp: tool.date
+                            targetFilePath: tool.targetFilePath,
+                            timestamp: tool.startedAt,
+                            completedAt: resolvedCompletedAt
                         )
                     )
                 }
@@ -7183,7 +7428,7 @@ final class AntigravityAgentMonitor: ObservableObject {
 
                 if let toolCalls = obj["tool_calls"] as? [[String: Any]], !toolCalls.isEmpty {
                     if !activeBatch.isEmpty {
-                        emitBatch(upTo: activeBatch.count)
+                        emitBatch(upTo: activeBatch.count, fallbackCompletedAt: lastStepDate)
                         activeBatch.removeAll(keepingCapacity: true)
                         activeBatchDone = 0
                     }
@@ -7205,12 +7450,18 @@ final class AntigravityAgentMonitor: ObservableObject {
                         }
 
                         var targetFile: String? = nil
+                        var targetFilePath: String? = nil
                         if let path = (args["Path"] as? String)
                             ?? (args["TargetFile"] as? String)
                             ?? (args["AbsolutePath"] as? String)
                             ?? (args["file_path"] as? String) {
-                            let clean = path.replacingOccurrences(of: "\"", with: "")
+                            let clean = Self.decodeAntigravityArgument(path)
+                                .trimmingCharacters(in: CharacterSet(charactersIn: "\""))
+                            targetFilePath = clean
                             targetFile = URL(fileURLWithPath: clean).lastPathComponent
+                            if let tf = targetFile, !tf.isEmpty {
+                                filePathsByName[tf] = clean
+                            }
                             let isWorkspacePath = clean.contains("Développement")
                                 || clean.localizedCaseInsensitiveContains("/projects/")
                                 || clean.localizedCaseInsensitiveContains("/repos/")
@@ -7241,19 +7492,22 @@ final class AntigravityAgentMonitor: ObservableObject {
                                 phase: phase,
                                 detail: detail,
                                 targetFile: targetFile,
+                                targetFilePath: targetFilePath,
                                 stepIdx: stepIdx,
-                                date: lastStepDate
+                                startedAt: lastStepDate,
+                                completedAt: nil
                             )
                         )
                     }
                 } else if recordType == "PLANNER_RESPONSE" {
                     if !activeBatch.isEmpty {
-                        emitBatch(upTo: activeBatch.count)
+                        emitBatch(upTo: activeBatch.count, fallbackCompletedAt: lastStepDate)
                         activeBatch.removeAll(keepingCapacity: true)
                         activeBatchDone = 0
                     }
                     pendingToolCalls = 0
                     if recordStatus == "CANCELED" || recordStatus == "CANCELLED" || recordStatus == "ERROR" {
+                        closePendingEvents(at: lastStepDate)
                         lastTurnComplete = true
                         lastTurnAborted = true
                         latestPhase = .waiting
@@ -7266,10 +7520,11 @@ final class AntigravityAgentMonitor: ObservableObject {
                     }
                 } else if recordType == "USER_INPUT" {
                     if !activeBatch.isEmpty {
-                        emitBatch(upTo: activeBatch.count)
+                        emitBatch(upTo: activeBatch.count, fallbackCompletedAt: lastStepDate)
                         activeBatch.removeAll(keepingCapacity: true)
                         activeBatchDone = 0
                     }
+                    closePendingEvents(at: lastStepDate)
                     lastTurnComplete = false
                     lastTurnAborted = false
                     pendingToolCalls = 0
@@ -7282,14 +7537,29 @@ final class AntigravityAgentMonitor: ObservableObject {
                     lastTurnAborted = false
                     if recordType == "SYSTEM_MESSAGE" {
                         if !activeBatch.isEmpty {
-                            emitBatch(upTo: activeBatch.count)
+                            emitBatch(upTo: activeBatch.count, fallbackCompletedAt: lastStepDate)
                             activeBatch.removeAll(keepingCapacity: true)
                             activeBatchDone = 0
                         }
+                        closePendingEvents(at: lastStepDate)
                         pendingToolCalls = 0
                     } else if recordType == "GENERIC" || recordType == "ERROR_MESSAGE" {
                         if activeBatchDone < activeBatch.count {
-                            activeBatch[activeBatchDone].date = lastStepDate
+                            let (toolCreated, toolCompleted) = parseAntigravityToolTimestamps(from: obj["content"] as? String)
+                            if let toolCreated {
+                                activeBatch[activeBatchDone].startedAt = toolCreated
+                            } else {
+                                activeBatch[activeBatchDone].startedAt = min(activeBatch[activeBatchDone].startedAt, lastStepDate)
+                            }
+                            if let toolCompleted {
+                                activeBatch[activeBatchDone].completedAt = max(activeBatch[activeBatchDone].startedAt, toolCompleted)
+                            } else if recordStatus != "RUNNING" {
+                                activeBatch[activeBatchDone].completedAt = max(activeBatch[activeBatchDone].startedAt, lastStepDate)
+                            } else {
+                                // Background command (`status == "RUNNING"`): keep completedAt nil until SYSTEM_MESSAGE arrives
+                                activeBatch[activeBatchDone].startedAt = toolCreated ?? lastStepDate
+                                activeBatch[activeBatchDone].completedAt = nil
+                            }
                             activeBatchDone += 1
                         }
                         if pendingToolCalls > 0 {
@@ -7301,6 +7571,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                             activeBatchDone = 0
                         }
                         if recordType == "ERROR_MESSAGE" && !wasAwaitingToolResult {
+                            closePendingEvents(at: lastStepDate)
                             lastTurnComplete = true
                             lastTurnAborted = true
                             latestPhase = .waiting
@@ -7314,6 +7585,12 @@ final class AntigravityAgentMonitor: ObservableObject {
                 }
 
                 if recordStatus == "CANCELED" || recordStatus == "CANCELLED" {
+                    if !activeBatch.isEmpty {
+                        emitBatch(upTo: activeBatch.count, fallbackCompletedAt: lastStepDate)
+                        activeBatch.removeAll(keepingCapacity: true)
+                        activeBatchDone = 0
+                    }
+                    closePendingEvents(at: lastStepDate)
                     lastTurnComplete = true
                     lastTurnAborted = true
                     pendingToolCalls = 0
@@ -7380,9 +7657,10 @@ final class AntigravityAgentMonitor: ObservableObject {
                 linesAdded: liveAdded,
                 linesRemoved: liveRemoved,
                 currentFile: focusFile,
+                currentFilePath: focusFile.flatMap { filePathsByName[$0] },
                 currentActionTitle: latestTitle,
                 currentActionDetail: latestDetail,
-                recentEvents: Array(events.suffix(12).reversed()),
+                recentEvents: Array(events.suffix(20).reversed()),
                 fileLinesAdded: fileDiff?.added ?? 0,
                 fileLinesRemoved: fileDiff?.removed ?? 0,
                 editSerial: tally.liveEditSerial,
@@ -7809,6 +8087,7 @@ final class AntigravityAgentMonitor: ObservableObject {
             var latestPhase: AgentWorkPhase = .waiting
             var latestFile: String? = nil
             var latestEditedFile: String? = nil
+            var filePathsByName: [String: String] = [:]
             var events: [AgentToolEvent] = []
             var toolUseEventIndices: [String: Int] = [:]
             var pendingToolIDs: Set<String> = []
@@ -7818,6 +8097,15 @@ final class AntigravityAgentMonitor: ObservableObject {
             var justSawCompactBoundary = false
             var deletion: AgentDeletionParser.Deletion? = nil
             var deletionSerial = 0
+
+            func closePendingClaudeTools(at endDate: Date) {
+                for tid in pendingToolIDs {
+                    if let evIdx = toolUseEventIndices[tid], evIdx < events.count, events[evIdx].completedAt == nil {
+                        events[evIdx].completedAt = max(events[evIdx].timestamp, endDate)
+                    }
+                }
+                pendingToolIDs.removeAll()
+            }
 
             func processClaudeTranscriptLines(_ sourceLines: ArraySlice<String>, isSubagent: Bool) {
                 for line in sourceLines {
@@ -7851,14 +8139,16 @@ final class AntigravityAgentMonitor: ObservableObject {
                         if subtype == "compact_boundary" {
                             justSawCompactBoundary = true
                             lastTurnComplete = true
-                            pendingToolIDs.removeAll()
+                            let endDate = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                            closePendingClaudeTools(at: endDate)
                         } else if subtype == "turn_duration" || subtype == "stop_hook_summary" {
                             justSawCompactBoundary = false
                             lastTurnComplete = true
-                            pendingToolIDs.removeAll()
                             if let d = parsedTimestamp, d > lastEventDate {
                                 lastEventDate = d
                             }
+                            let endDate = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                            closePendingClaudeTools(at: endDate)
                         }
                         continue
                     }
@@ -7899,11 +8189,15 @@ final class AntigravityAgentMonitor: ObservableObject {
                                 }
                                 return item["tool_use_id"] as? String
                             }
+                            let resultTime = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
                             for tid in finishedIDs {
                                 pendingToolIDs.remove(tid)
+                                if let evIdx = toolUseEventIndices[tid], evIdx < events.count {
+                                    events[evIdx].completedAt = max(events[evIdx].timestamp, resultTime)
+                                }
                             }
                             if !isSubagent && toolInterruptedByUser {
-                                pendingToolIDs.removeAll()
+                                closePendingClaudeTools(at: resultTime)
                                 lastTurnComplete = true
                                 lastTurnAborted = true
                                 latestPhase = .waiting
@@ -7912,18 +8206,27 @@ final class AntigravityAgentMonitor: ObservableObject {
 
                             if let tur = obj["toolUseResult"] as? [String: Any] {
                                 var editedNames: [String] = []
+                                var editedPaths: [String: String] = [:]
                                 if let fp = tur["filePath"] as? String, !fp.isEmpty,
                                    (tur["structuredPatch"] != nil || (tur["type"] as? String) == "create") {
                                     let name = URL(fileURLWithPath: fp).lastPathComponent
-                                    if !name.isEmpty { editedNames.append(name) }
+                                    if !name.isEmpty {
+                                        editedNames.append(name)
+                                        editedPaths[name] = fp
+                                        filePathsByName[name] = fp
+                                    }
                                 }
                                 if let bashDiff = tur["bashEditDiff"] as? [String: Any],
                                    let files = bashDiff["files"] as? [[String: Any]] {
                                     for entry in files {
                                         if let fp = entry["filePath"] as? String, !fp.isEmpty {
                                             let name = URL(fileURLWithPath: fp).lastPathComponent
-                                            if !name.isEmpty && !editedNames.contains(name) {
-                                                editedNames.append(name)
+                                            if !name.isEmpty {
+                                                editedPaths[name] = fp
+                                                filePathsByName[name] = fp
+                                                if !editedNames.contains(name) {
+                                                    editedNames.append(name)
+                                                }
                                             }
                                         }
                                     }
@@ -7949,7 +8252,9 @@ final class AntigravityAgentMonitor: ObservableObject {
                                                 phase: .editing,
                                                 summary: summaryText,
                                                 targetFile: lastEdited,
-                                                timestamp: old.timestamp
+                                                targetFilePath: editedPaths[lastEdited] ?? old.targetFilePath,
+                                                timestamp: old.timestamp,
+                                                completedAt: old.completedAt ?? max(old.timestamp, resultTime)
                                             )
                                         }
                                     }
@@ -7977,7 +8282,8 @@ final class AntigravityAgentMonitor: ObservableObject {
                         if let d = parsedTimestamp, d > lastEventDate {
                             lastEventDate = d
                         }
-                        pendingToolIDs.removeAll()
+                        let userTime = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                        closePendingClaudeTools(at: userTime)
                         let interruptedByUser = userText.hasPrefix("[Request interrupted by user")
                             || (contentItems?.contains(where: {
                                 (($0["text"] as? String) ?? "").hasPrefix("[Request interrupted by user")
@@ -8060,12 +8366,17 @@ final class AntigravityAgentMonitor: ObservableObject {
                                 }
 
                                 var targetFile: String? = nil
+                                var targetFilePath: String? = nil
                                 if let fp = (input["file_path"] as? String)
                                     ?? (input["notebook_path"] as? String)
                                     ?? (input["path"] as? String)
                                     ?? (input["TargetFile"] as? String),
                                    !fp.isEmpty {
+                                    targetFilePath = fp
                                     targetFile = URL(fileURLWithPath: fp).lastPathComponent
+                                    if let tf = targetFile, !tf.isEmpty {
+                                        filePathsByName[tf] = fp
+                                    }
                                 }
 
                                 let detail: String
@@ -8103,6 +8414,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                                         phase: phase,
                                         summary: detail,
                                         targetFile: targetFile,
+                                        targetFilePath: targetFilePath,
                                         timestamp: eventTime
                                     )
                                 )
@@ -8168,9 +8480,10 @@ final class AntigravityAgentMonitor: ObservableObject {
                 linesAdded: liveAdded,
                 linesRemoved: liveRemoved,
                 currentFile: focusFile,
+                currentFilePath: focusFile.flatMap { filePathsByName[$0] },
                 currentActionTitle: latestTitle,
                 currentActionDetail: latestDetail,
-                recentEvents: Array(events.suffix(12).reversed()),
+                recentEvents: Array(events.suffix(20).reversed()),
                 fileLinesAdded: fileDiff?.added ?? 0,
                 fileLinesRemoved: fileDiff?.removed ?? 0,
                 editSerial: tally.liveEditSerial,
@@ -8273,10 +8586,20 @@ final class AntigravityAgentMonitor: ObservableObject {
             var latestDetail = String(localized: "Session active")
             var latestPhase: AgentWorkPhase = .waiting
             var events: [AgentToolEvent] = []
+            var pendingToolEventIndices: [String: Int] = [:]
+            var lastPendingToolIndex: Int? = nil
             var lastEventDate: Date = .distantPast
             var taskComplete = false
             var turnAborted = false
             var hasPendingTool = false
+
+            func closePendingCodexTools(at endDate: Date) {
+                for idx in events.indices where events[idx].completedAt == nil {
+                    events[idx].completedAt = max(events[idx].timestamp, endDate)
+                }
+                pendingToolEventIndices.removeAll()
+                lastPendingToolIndex = nil
+            }
 
             for line in lines.suffix(150) {
                 guard let lineData = line.data(using: .utf8),
@@ -8303,6 +8626,8 @@ final class AntigravityAgentMonitor: ObservableObject {
                         latestPhase = .thinking
                     } else if pType == "task_complete" {
                         if let d = parsedTimestamp, d > lastEventDate { lastEventDate = d }
+                        let endDate = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                        closePendingCodexTools(at: endDate)
                         taskComplete = true
                         turnAborted = false
                         hasPendingTool = false
@@ -8310,6 +8635,8 @@ final class AntigravityAgentMonitor: ObservableObject {
                     } else if pType == "turn_aborted" || pType == "task_aborted"
                                 || pType == "turn_cancelled" || pType == "task_cancelled" {
                         if let d = parsedTimestamp, d > lastEventDate { lastEventDate = d }
+                        let endDate = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                        closePendingCodexTools(at: endDate)
                         taskComplete = true
                         turnAborted = true
                         hasPendingTool = false
@@ -8355,19 +8682,34 @@ final class AntigravityAgentMonitor: ObservableObject {
                         latestDetail = projectName
                         latestPhase = phase
                         let eventTime = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                        let evIdx = events.count
+                        if let callID = payload["call_id"] as? String, !callID.isEmpty {
+                            pendingToolEventIndices[callID] = evIdx
+                        }
+                        lastPendingToolIndex = evIdx
                         events.append(
                             AgentToolEvent(
-                                id: "cx-\(candidate.id.prefix(6))-\(stepCounter)-\(events.count)",
+                                id: "cx-\(candidate.id.prefix(6))-\(stepCounter)-\(evIdx)",
                                 stepIndex: stepCounter,
                                 toolName: name,
                                 phase: phase,
                                 summary: name,
                                 targetFile: nil,
-                                timestamp: eventTime
+                                timestamp: eventTime,
+                                completedAt: nil
                             )
                         )
                     } else if pType == "function_call_output" || pType == "custom_tool_call_output" {
-                        hasPendingTool = false
+                        let doneTime = parsedTimestamp ?? (lastEventDate == .distantPast ? candidate.modDate : lastEventDate)
+                        if let callID = payload["call_id"] as? String,
+                           let evIdx = pendingToolEventIndices.removeValue(forKey: callID),
+                           evIdx < events.count {
+                            events[evIdx].completedAt = max(events[evIdx].timestamp, doneTime)
+                        } else if let evIdx = lastPendingToolIndex, evIdx < events.count, events[evIdx].completedAt == nil {
+                            events[evIdx].completedAt = max(events[evIdx].timestamp, doneTime)
+                            lastPendingToolIndex = nil
+                        }
+                        hasPendingTool = !pendingToolEventIndices.isEmpty
                         if latestPhase == .editing || latestPhase == .waiting {
                             latestPhase = .thinking
                         }
@@ -8396,7 +8738,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                 currentFile: nil,
                 currentActionTitle: latestTitle,
                 currentActionDetail: latestDetail,
-                recentEvents: Array(events.suffix(12).reversed()),
+                recentEvents: Array(events.suffix(20).reversed()),
                 projectPath: projectPath
             )
             let entry = CachedSessionEntry(
@@ -8950,6 +9292,7 @@ private struct AgentSessionSwitcherBar: View {
 
 private struct AgentTimelineColumn: View {
     let session: AgentSessionSnapshot
+    @State private var hoveredEventID: String? = nil
 
     private var accent: Color { session.kind.accentColor }
 
@@ -9004,16 +9347,16 @@ private struct AgentTimelineColumn: View {
                     .foregroundStyle(.white.opacity(0.4))
                     .padding(.leading, 2)
             } else {
+                let rows = collapsedEvents
+                let hasLiveRow = session.isWorkingNow && (rows.first?.hasRunningItem == true)
                 ScrollView(.vertical, showsIndicators: false) {
-                    VStack(alignment: .leading, spacing: 6) {
-                        ForEach(Array(session.recentEvents.enumerated()), id: \.element.id) { index, ev in
-                            eventRow(ev, isCurrent: index == 0 && session.isWorkingNow)
-                                .opacity(max(0.4, 1 - Double(index) * 0.14))
-                                .transition(.move(edge: .top).combined(with: .opacity))
+                    if hasLiveRow {
+                        TimelineView(.periodic(from: .now, by: 1.0)) { context in
+                            timelineRows(rows, now: context.date)
                         }
+                    } else {
+                        timelineRows(rows, now: session.lastUpdated)
                     }
-                    .padding(.leading, 2)
-                    .animation(.spring(response: 0.32, dampingFraction: 0.86), value: session.recentEvents.first?.id)
                 }
                 .mask(
                     LinearGradient(
@@ -9030,42 +9373,186 @@ private struct AgentTimelineColumn: View {
         }
     }
 
-    private func eventRow(_ ev: AgentToolEvent, isCurrent: Bool) -> some View {
-        let detail = ev.targetFile ?? (ev.summary != ev.toolName ? ev.summary : "")
-        return HStack(spacing: 8) {
-            AgentStepMarker(isCurrent: isCurrent, color: accent)
-                .frame(width: 12)
+    @ViewBuilder
+    private func timelineRows(_ rows: [CollapsedEvent], now: Date) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            ForEach(Array(rows.enumerated()), id: \.element.id) { index, row in
+                let isCurrent = index == 0 && session.isWorkingNow && row.hasRunningItem
+                let fallbackEnd: Date = index > 0 ? rows[index - 1].earliestStart : session.lastUpdated
+                eventRow(row, isCurrent: isCurrent, now: now, fallbackEnd: fallbackEnd)
+                    .opacity(max(0.4, 1 - Double(index) * 0.14))
+                    .transition(.move(edge: .top).combined(with: .opacity))
+            }
+        }
+        .padding(.leading, 2)
+        .animation(.spring(response: 0.32, dampingFraction: 0.86), value: rows.first?.id)
+    }
 
-            (Text(ev.toolName).foregroundColor(.white)
-                + Text(detail.isEmpty ? "" : "  \(detail)").foregroundColor(.white.opacity(0.5)))
-                .font(.system(size: 11.5, weight: .medium))
-                .lineLimit(1)
-                .truncationMode(.tail)
+    private struct CollapsedEvent: Identifiable {
+        let event: AgentToolEvent
+        let detail: String
+        let events: [AgentToolEvent]
+        var id: String { event.id }
+        var count: Int { events.count }
 
-            Spacer(minLength: 6)
+        var hasRunningItem: Bool {
+            events.contains { $0.completedAt == nil }
+        }
 
-            Text(relativeAgeText(ev.timestamp))
-                .font(.system(size: 10, weight: .medium).monospacedDigit())
-                .foregroundStyle(.white.opacity(0.3))
+        var earliestStart: Date {
+            events.map(\.timestamp).min() ?? event.timestamp
+        }
+
+        /// Live start time for an actively executing row (uses the currently running event's start).
+        var runningStartDate: Date {
+            events.first(where: { $0.completedAt == nil })?.timestamp ?? event.timestamp
+        }
+
+        /// Frozen execution duration for completed rows: merges parallel calls from the same step into a
+        /// single wall-clock span and sums sequential steps so idle model-thinking gaps aren't counted.
+        func frozenDuration(fallbackEnd: Date) -> TimeInterval {
+            var spansByStep: [Int: (start: Date, end: Date)] = [:]
+            for ev in events {
+                let end = max(ev.timestamp, ev.completedAt ?? fallbackEnd)
+                if let existing = spansByStep[ev.stepIndex] {
+                    spansByStep[ev.stepIndex] = (
+                        start: min(existing.start, ev.timestamp),
+                        end: max(existing.end, end)
+                    )
+                } else {
+                    spansByStep[ev.stepIndex] = (start: ev.timestamp, end: end)
+                }
+            }
+            return spansByStep.values.reduce(0.0) { partial, span in
+                partial + max(0, span.end.timeIntervalSince(span.start))
+            }
         }
     }
 
-    private func relativeAgeText(_ date: Date) -> String {
-        let secs = max(0, Int(Date().timeIntervalSince(date)))
+    /// Merges consecutive identical `(toolName, detail)` rows (e.g. parallel `read_file AppIcons.swift` calls)
+    /// into a single row keeping the newest event and a subtle `×N` badge.
+    private var collapsedEvents: [CollapsedEvent] {
+        var groups: [CollapsedEvent] = []
+        for ev in session.recentEvents {
+            let detail = ev.targetFile ?? (ev.summary != ev.toolName ? ev.summary : "")
+            if let last = groups.last, last.event.toolName == ev.toolName, last.detail == detail {
+                groups[groups.count - 1] = CollapsedEvent(
+                    event: last.event,
+                    detail: last.detail,
+                    events: last.events + [ev]
+                )
+            } else {
+                groups.append(CollapsedEvent(event: ev, detail: detail, events: [ev]))
+            }
+        }
+        return groups
+    }
+
+    private func eventRow(_ row: CollapsedEvent, isCurrent: Bool, now: Date, fallbackEnd: Date) -> some View {
+        let ev = row.event
+        let detail = row.detail
+        let isClickableFile = ev.targetFile != nil || ev.targetFilePath != nil
+        let isHovered = isClickableFile && hoveredEventID == row.id
+        let durationLabel: String = {
+            if isCurrent {
+                let elapsed = max(0, now.timeIntervalSince(row.runningStartDate))
+                return formatDuration(elapsed, isLive: true)
+            }
+            return formatDuration(row.frozenDuration(fallbackEnd: fallbackEnd), isLive: false)
+        }()
+        let rowContent = HStack(spacing: 8) {
+            AgentStepMarker(isCurrent: isCurrent, color: accent)
+                .frame(width: 12)
+
+            HStack(spacing: 5) {
+                (Text(ev.toolName).foregroundColor(.white)
+                    + Text(detail.isEmpty ? "" : "  \(detail)")
+                        .foregroundColor(.white.opacity(isHovered ? 0.85 : 0.5))
+                        .underline(isHovered, color: .white.opacity(0.6)))
+                    .font(.system(size: 11.5, weight: .medium))
+                    .lineLimit(1)
+                    .truncationMode(.tail)
+
+                if row.count > 1 {
+                    Text("×\(row.count)")
+                        .font(.system(size: 9.5, weight: .semibold).monospacedDigit())
+                        .foregroundStyle(.white.opacity(0.45))
+                        .padding(.horizontal, 4.5)
+                        .padding(.vertical, 1)
+                        .background(Capsule().fill(Color.white.opacity(0.08)))
+                        .fixedSize()
+                }
+            }
+
+            Spacer(minLength: 6)
+
+            Text(durationLabel)
+                .font(.system(size: 10, weight: .medium).monospacedDigit())
+                .foregroundStyle(.white.opacity(isCurrent ? 0.65 : 0.32))
+                .fixedSize()
+        }
+        return Group {
+            if isClickableFile {
+                Button {
+                    let mods = NSEvent.modifierFlags
+                    let reveal = mods.contains(.option) || mods.contains(.command)
+                    AgentHostAppLauncher.openFile(
+                        path: ev.targetFilePath,
+                        fileName: ev.targetFile,
+                        projectPath: session.projectPath,
+                        kind: session.kind,
+                        sessionID: session.id,
+                        revealInFinder: reveal
+                    )
+                } label: {
+                    rowContent
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .onHover { hovering in
+                    if hovering {
+                        hoveredEventID = row.id
+                    } else if hoveredEventID == row.id {
+                        hoveredEventID = nil
+                    }
+                }
+                .help(String(localized: "Click to open file · ⌥-click to reveal in Finder"))
+            } else {
+                rowContent
+            }
+        }
+    }
+
+    private func formatDuration(_ seconds: TimeInterval, isLive: Bool) -> String {
+        let clamped = max(0, seconds)
+        if !isLive && clamped < 1.0 {
+            return "<1s"
+        }
+        let secs = Int(clamped.rounded(.down))
         if secs < 60 { return "\(secs)s" }
         let mins = secs / 60
-        if mins < 60 { return "\(mins)m" }
-        return "\(mins / 60)h"
+        let remSecs = secs % 60
+        if mins < 60 {
+            return remSecs == 0 ? "\(mins)m" : String(format: "%dm%02ds", mins, remSecs)
+        }
+        let hours = mins / 60
+        let remMins = mins % 60
+        return remMins == 0 ? "\(hours)h" : String(format: "%dh%02dm", hours, remMins)
     }
 }
 
 private struct AgentFocusColumn: View {
     let session: AgentSessionSnapshot
+    @State private var isHoveringFile = false
 
     private var accent: Color { session.kind.accentColor }
 
     /// A deletion is shown until the agent edits a file again (the parsers clear it then)
     private var isDeletion: Bool { session.deletedName != nil }
+
+    private var canOpenFocusFile: Bool {
+        !isDeletion && (session.currentFile != nil || session.currentFilePath != nil)
+    }
 
     private var focusTitle: String { session.deletedName ?? session.currentFile ?? session.currentActionTitle }
 
@@ -9085,17 +9572,51 @@ private struct AgentFocusColumn: View {
         VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 7) {
                 HStack(spacing: 6) {
-                    Image(systemName: isDeletion ? "trash.fill" : (session.currentFile != nil ? "doc.text.fill" : session.phase.iconName))
-                        .font(.system(size: 11, weight: .semibold))
-                        .foregroundStyle(isDeletion ? deletionRed : accent)
-                        .contentTransition(.symbolEffect(.replace))
-                    Text(focusTitle)
-                        .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .foregroundStyle(isDeletion ? deletionRed : accent)
-                        .lineLimit(1)
-                        .truncationMode(.middle)
-                        .contentTransition(.opacity)
-                        .animation(.easeInOut(duration: 0.2), value: focusTitle)
+                    if canOpenFocusFile {
+                        Button {
+                            let mods = NSEvent.modifierFlags
+                            let reveal = mods.contains(.option) || mods.contains(.command)
+                            AgentHostAppLauncher.openFile(
+                                path: session.currentFilePath,
+                                fileName: session.currentFile,
+                                projectPath: session.projectPath,
+                                kind: session.kind,
+                                sessionID: session.id,
+                                revealInFinder: reveal
+                            )
+                        } label: {
+                            HStack(spacing: 6) {
+                                Image(systemName: "doc.text.fill")
+                                    .font(.system(size: 11, weight: .semibold))
+                                    .foregroundStyle(accent)
+                                    .contentTransition(.symbolEffect(.replace))
+                                Text(focusTitle)
+                                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                                    .foregroundStyle(accent)
+                                    .underline(isHoveringFile, color: accent.opacity(0.75))
+                                    .lineLimit(1)
+                                    .truncationMode(.middle)
+                                    .contentTransition(.opacity)
+                                    .animation(.easeInOut(duration: 0.2), value: focusTitle)
+                            }
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .onHover { isHoveringFile = $0 }
+                        .help(String(localized: "Click to open file · ⌥-click to reveal in Finder"))
+                    } else {
+                        Image(systemName: isDeletion ? "trash.fill" : session.phase.iconName)
+                            .font(.system(size: 11, weight: .semibold))
+                            .foregroundStyle(isDeletion ? deletionRed : accent)
+                            .contentTransition(.symbolEffect(.replace))
+                        Text(focusTitle)
+                            .font(.system(size: 12, weight: .bold, design: .monospaced))
+                            .foregroundStyle(isDeletion ? deletionRed : accent)
+                            .lineLimit(1)
+                            .truncationMode(.middle)
+                            .contentTransition(.opacity)
+                            .animation(.easeInOut(duration: 0.2), value: focusTitle)
+                    }
                     Spacer(minLength: 4)
                     if isDeletion {
                         Text(String(localized: "\(max(1, session.deletedCount)) deleted"))
@@ -13904,6 +14425,134 @@ enum AgentHostAppLauncher {
         }
     }
 
+    /// File extensions better opened in their native macOS viewer (Preview, QuickTime, Office, etc.)
+    /// rather than forced into a code IDE tab.
+    private nonisolated static let nativeViewerExtensions: Set<String> = [
+        "pdf", "png", "jpg", "jpeg", "gif", "webp", "heic", "heif", "tiff", "tif", "bmp", "icns",
+        "mp4", "mov", "m4v", "mkv", "avi", "mp3", "wav", "m4a", "aac", "flac",
+        "zip", "tar", "gz", "dmg", "pkg",
+        "docx", "doc", "xlsx", "xls", "pptx", "ppt", "pages", "numbers", "key"
+    ]
+
+    /// Opens an agent's edited/read file directly in its host IDE (when supported) or default macOS editor,
+    /// or reveals it in Finder when Option/Command is held.
+    static func openFile(
+        path: String?,
+        fileName: String?,
+        projectPath: String?,
+        kind: AgentKind,
+        sessionID: String? = nil,
+        revealInFinder: Bool = false
+    ) {
+        Task.detached(priority: .userInitiated) {
+            guard let fileURL = resolveFileURL(path: path, fileName: fileName, projectPath: projectPath) else {
+                return
+            }
+            if revealInFinder {
+                await MainActor.run {
+                    NSWorkspace.shared.activateFileViewerSelecting([fileURL])
+                }
+                return
+            }
+
+            let ext = fileURL.pathExtension.lowercased()
+            let preferNativeViewer = nativeViewerExtensions.contains(ext)
+
+            if !preferNativeViewer {
+                let hostBundle = kind == .antigravity
+                    ? antigravityHostBundlePath(sessionID: sessionID)
+                    : hostBundlePath(kind: kind, projectPath: projectPath)
+                if let hostBundle {
+                    let appURL = URL(fileURLWithPath: hostBundle)
+                    let bid = (Bundle(url: appURL)?.bundleIdentifier ?? "").lowercased()
+                    if ideStorageFolderByBundleID[bid] != nil
+                        || bid == "com.google.antigravity"
+                        || bid == "com.apple.dt.xcode" {
+                        // Electron IDEs (Antigravity IDE, VS Code, Cursor, Windsurf) often ignore
+                        // `NSWorkspace.open(_:withApplicationAt:)` when already running; `/usr/bin/open -a`
+                        // delivers the AppleEvent reliably, reuses the existing workspace window, and activates it.
+                        if runOpenCLI(arguments: ["-a", hostBundle, fileURL.path]) {
+                            return
+                        }
+                    }
+                }
+            }
+
+            if runOpenCLI(arguments: [fileURL.path]) {
+                return
+            }
+            await MainActor.run {
+                _ = NSWorkspace.shared.open(fileURL)
+            }
+        }
+    }
+
+    private nonisolated static func runOpenCLI(arguments: [String]) -> Bool {
+        let proc = Process()
+        proc.executableURL = URL(fileURLWithPath: "/usr/bin/open")
+        proc.arguments = arguments
+        proc.standardOutput = FileHandle.nullDevice
+        proc.standardError = FileHandle.nullDevice
+        do {
+            try proc.run()
+            proc.waitUntilExit()
+            return proc.terminationStatus == 0
+        } catch {
+            return false
+        }
+    }
+
+    private nonisolated static func resolveFileURL(
+        path: String?,
+        fileName: String?,
+        projectPath: String?
+    ) -> URL? {
+        let fm = FileManager.default
+        if let raw = path?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+            let expanded = (raw as NSString).expandingTildeInPath
+            if fm.fileExists(atPath: expanded) {
+                return URL(fileURLWithPath: expanded)
+            }
+            if !expanded.hasPrefix("/"), let projectPath {
+                let joined = URL(fileURLWithPath: projectPath).appendingPathComponent(expanded)
+                if fm.fileExists(atPath: joined.path) {
+                    return joined
+                }
+            }
+        }
+        guard let fileName, !fileName.isEmpty, let projectPath, !projectPath.isEmpty else { return nil }
+        let rootURL = URL(fileURLWithPath: projectPath, isDirectory: true)
+        let direct = rootURL.appendingPathComponent(fileName)
+        if fm.fileExists(atPath: direct.path) {
+            return direct
+        }
+        let skippedDirs: Set<String> = [
+            ".git", "node_modules", "build", ".build", "DerivedData", "Pods", ".next", "dist", "target", "__pycache__"
+        ]
+        var queue: [(url: URL, depth: Int)] = [(rootURL, 0)]
+        var visited = 0
+        while !queue.isEmpty && visited < 600 {
+            let (dir, depth) = queue.removeFirst()
+            guard depth < 6,
+                  let entries = try? fm.contentsOfDirectory(
+                      at: dir,
+                      includingPropertiesForKeys: [.isDirectoryKey],
+                      options: [.skipsHiddenFiles]
+                  ) else { continue }
+            for entry in entries {
+                visited += 1
+                if entry.lastPathComponent == fileName {
+                    return entry
+                }
+                let isDir = (try? entry.resourceValues(forKeys: [.isDirectoryKey]).isDirectory) ?? false
+                if isDir && !skippedDirs.contains(entry.lastPathComponent) {
+                    queue.append((entry, depth + 1))
+                }
+            }
+        }
+        return nil
+    }
+
     @MainActor private static func activate(
         bundlePath: String?,
         kind: AgentKind,
@@ -14450,6 +15099,121 @@ actor AppleMusicWebCatalog {
 
     private var cache: [String: Album] = [:]
     private var missed: Set<String> = []
+    private var artworkCache: [String: Data] = [:]
+    private var artworkMissed: Set<String> = []
+
+    /// Instant in-memory cache hit for cover art already fetched.
+    func cachedArtworkData(title: String, artist: String, album: String, pixelSize: Int = 600) -> Data? {
+        let key = "\(Self.simplified(title))|\(Self.simplified(artist))|\(Self.simplified(album))|\(pixelSize)"
+        if let exact = artworkCache[key] { return exact }
+        let prefix = "\(Self.simplified(title))|\(Self.simplified(artist))|"
+        let suffix = "|\(pixelSize)"
+        return artworkCache.first(where: { $0.key.hasPrefix(prefix) && $0.key.hasSuffix(suffix) })?.value
+    }
+
+    private var artworkURLCache: [String: String] = [:]
+
+    /// Fetches authoritative cover art for a catalog track (iTunes Search API first, then public Apple Music album page).
+    /// Pass `pixelSize: 100` (~8 KB) for small queue thumbnails or `600` for full player covers.
+    func artworkData(title: String, artist: String, album: String, pixelSize: Int = 600) async -> Data? {
+        let wantedTitle = Self.simplified(title)
+        let wantedArtist = Self.simplified(artist)
+        let wantedAlbum = Self.simplified(album)
+        guard !wantedTitle.isEmpty else { return nil }
+
+        let baseKey = "\(wantedTitle)|\(wantedArtist)|\(wantedAlbum)"
+        let dataKey = "\(baseKey)|\(pixelSize)"
+        if let cached = artworkCache[dataKey] { return cached }
+        guard !artworkMissed.contains(baseKey) else { return nil }
+
+        var rawArtworkURL: String? = artworkURLCache[baseKey]
+        var hadNetworkFailure = false
+
+        // 1. Fast iTunes Search API lookup (skipped if URL already resolved for another size)
+        if rawArtworkURL == nil {
+            let country = Locale.current.region?.identifier.lowercased() ?? "us"
+            var comps = URLComponents(string: "https://itunes.apple.com/search")
+            let queryTerm = [title, artist.components(separatedBy: ",").first ?? artist]
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+            comps?.queryItems = [
+                URLQueryItem(name: "term", value: queryTerm),
+                URLQueryItem(name: "media", value: "music"),
+                URLQueryItem(name: "entity", value: "song"),
+                URLQueryItem(name: "country", value: country),
+                URLQueryItem(name: "limit", value: "8")
+            ]
+            if let url = comps?.url {
+                var req = URLRequest(url: url, timeoutInterval: 15)
+                req.setValue("GravityNotch/1.7", forHTTPHeaderField: "User-Agent")
+                if let (data, resp) = try? await URLSession.shared.data(for: req),
+                   (resp as? HTTPURLResponse)?.statusCode == 200,
+                   let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+                   let results = json["results"] as? [[String: Any]] {
+                    var bestURL: String? = nil
+                    var bestScore = 0
+                    for item in results {
+                        guard let art100 = item["artworkUrl100"] as? String, !art100.isEmpty else { continue }
+                        let rTitle = Self.simplified(item["trackName"] as? String ?? "")
+                        let rArtist = Self.simplified(item["artistName"] as? String ?? "")
+                        let rAlbum = Self.simplified(item["collectionName"] as? String ?? "")
+                        let titleMatch = (rTitle == wantedTitle) || rTitle.contains(wantedTitle) || wantedTitle.contains(rTitle)
+                        guard titleMatch else { continue }
+                        var score = (rTitle == wantedTitle) ? 4 : 2
+                        if !wantedAlbum.isEmpty && (rAlbum == wantedAlbum || rAlbum.contains(wantedAlbum) || wantedAlbum.contains(rAlbum)) {
+                            score += 4
+                        }
+                        if !wantedArtist.isEmpty && (rArtist == wantedArtist || rArtist.contains(wantedArtist) || wantedArtist.contains(rArtist)) {
+                            score += 3
+                        }
+                        if score > bestScore {
+                            bestScore = score
+                            bestURL = art100
+                        }
+                    }
+                    if bestScore >= 5, let bestURL {
+                        rawArtworkURL = bestURL
+                    }
+                } else {
+                    hadNetworkFailure = true
+                }
+            }
+        }
+
+        // 2. Fallback to Apple Music web catalog page if iTunes Search didn't match
+        if rawArtworkURL == nil, !wantedAlbum.isEmpty {
+            if let foundAlbum = await self.album(title: title, album: album),
+               let pageArt = foundAlbum.artworkURL {
+                rawArtworkURL = pageArt.absoluteString
+            }
+        }
+
+        guard let rawArtworkURL else {
+            if !hadNetworkFailure { artworkMissed.insert(baseKey) }
+            return nil
+        }
+
+        if artworkURLCache.count > 80 { artworkURLCache.removeAll(keepingCapacity: true) }
+        artworkURLCache[baseKey] = rawArtworkURL
+
+        let sizedString = rawArtworkURL.replacingOccurrences(
+            of: #"/\d+x\d+[a-z]*\.(jpg|png)$"#,
+            with: "/\(pixelSize)x\(pixelSize)bb.jpg",
+            options: .regularExpression
+        )
+        guard let artworkURL = URL(string: sizedString) ?? URL(string: rawArtworkURL) else { return nil }
+
+        var imgReq = URLRequest(url: artworkURL, timeoutInterval: 15)
+        imgReq.setValue("GravityNotch/1.7", forHTTPHeaderField: "User-Agent")
+        guard let (imgData, imgResp) = try? await URLSession.shared.data(for: imgReq),
+              (imgResp as? HTTPURLResponse)?.statusCode == 200,
+              !imgData.isEmpty
+        else { return nil }
+
+        if artworkCache.count > 80 { artworkCache.removeAll(keepingCapacity: true) }
+        artworkCache[dataKey] = imgData
+        return imgData
+    }
 
     func album(title: String, album: String) async -> Album? {
         let wantedAlbum = Self.simplified(album)

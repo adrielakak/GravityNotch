@@ -47,25 +47,24 @@ struct TabSelectionView: View {
     }
 
     var body: some View {
-        HStack(spacing: 0) {
+        HStack(spacing: 4) {
             ForEach(visibleTabs) { tab in
-                    TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
-                        withAnimation(.smooth) {
-                            coordinator.currentView = tab.view
-                        }
+                TabButton(label: tab.label, icon: tab.icon, selected: coordinator.currentView == tab.view) {
+                    withAnimation(.smooth) {
+                        coordinator.currentView = tab.view
                     }
-                    .frame(height: 26)
-                    .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
-                    .background {
-                        if tab.view == coordinator.currentView {
-                            Capsule()
-                                .fill(Color(nsColor: .secondarySystemFill))
-                                .matchedGeometryEffect(id: "capsule", in: animation)
-                        }
+                }
+                .foregroundStyle(tab.view == coordinator.currentView ? .white : .gray)
+                .background {
+                    if tab.view == coordinator.currentView {
+                        Capsule()
+                            .fill(Color(nsColor: .secondarySystemFill))
+                            .matchedGeometryEffect(id: "capsule", in: animation)
                     }
+                }
             }
         }
-        .clipShape(Capsule())
+        .animation(.smooth(duration: 0.2), value: visibleTabs.map(\.view))
         .onChange(of: boringShelf) { _, enabled in
             if !enabled && coordinator.currentView == .shelf {
                 coordinator.currentView = .home

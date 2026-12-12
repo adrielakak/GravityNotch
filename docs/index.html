@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=14">
+  <link rel="stylesheet" href="styles.css?v=15">
   <script>document.documentElement.classList.add("js", "at-hero");</script>
 </head>
 <body>
@@ -157,79 +157,96 @@
     <section class="section" id="features">
       <div class="wrap">
         <h2 class="headline reveal" data-i18n="feat.title">Et ce n'est <span class="soft">que le début</span></h2>
-        <p class="sub reveal" data-i18n="feat.sub">Natif, écrit en Swift et SwiftUI. Il se fait oublier jusqu'au moment où vous en avez besoin.</p>
+        <p class="sub reveal" data-i18n="feat.sub">Natif, écrit en Swift et SwiftUI. Quatre piliers au cœur de l'encoche, et tout ce qu'il faut autour.</p>
 
-        <div class="grid">
-          <div class="tile tile-wide reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5V17.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 9h10M7 12.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-            <div class="tile-body">
-              <h3><span data-i18n="tile.l.t">Paroles plein écran</span> <span class="tile-new" data-i18n="tile.new">Nouveau</span></h3>
-              <p data-i18n="tile.l.d">Sur l'écran verrouillé, le lecteur à gauche et les paroles à droite, comme dans Apple Music : mot par mot, en vague, avec les points des pauses. Paroles de LRCLIB pour tous, mot par mot quand le morceau existe en version synchronisée au mot, ou d'Apple Music avec un abonnement, au timing exact.</p>
+        <div class="bento-core">
+          <article class="bento-card reveal">
+            <div class="bento-top">
+              <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5V17.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 9h10M7 12.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <span class="bento-kicker" data-i18n="bento.1.k">Musique</span>
             </div>
-          </div>
-          <div class="tile tile-wide reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9.5l2.5 2.5L7 14.5M12 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            <div class="tile-body">
-              <h3><span data-i18n="tile.a.t">Agents IA</span> <span class="tile-new" data-i18n="tile.new">Nouveau</span></h3>
-              <p data-i18n="tile.a.d">Suivez Claude Code et Antigravity en direct dans l'onglet Agents : l'étape en cours, le contexte et les outils, avec le fichier en train d'être modifié et sa barre verte et rouge de lignes ajoutées et supprimées, désormais aussi pour Antigravity. Arrêtez un agent et l'encoche le montre aussitôt.</p>
+            <h3 data-i18n="bento.1.t">Écran verrouillé, paroles &amp; À suivre</h3>
+            <p data-i18n="bento.1.d">Lecteur sur l'écran verrouillé en carte ou en plein écran façon Apple Music, paroles synchronisées mot par mot (LRCLIB ou Apple Music), pochettes animées, transitions AutoMix et file À suivre avec miniatures qui s'ouvre automatiquement dans Musique.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-top">
+              <div class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9.5l2.5 2.5L7 14.5M12 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <span class="bento-kicker" data-i18n="bento.2.k">Agents IA</span>
             </div>
-          </div>
-          <div class="tile tile-wide reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13.5V9.5M10 3h4M18.5 6.5l1.5-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-            <div class="tile-body">
-              <h3><span data-i18n="tile.t.t">Minuteur</span> <span class="tile-new" data-i18n="tile.new">Nouveau</span></h3>
-              <p data-i18n="tile.t.d">Choisissez une durée en faisant glisser une réglette, puis lancez. Le compte à rebours reste dans l'encoche, avec pause et arrêt à portée de clic, et sonne à la fin.</p>
+            <h3 data-i18n="bento.2.t">Claude Code, Codex &amp; Antigravity en direct</h3>
+            <p data-i18n="bento.2.d">Suivez localement l'étape active avec son chrono en direct, les durées figées de chaque action terminée, le contexte et la barre de diff par fichier. Cliquez un fichier pour l'ouvrir dans votre IDE (ou ⌥-clic pour le Finder) ; si vous stoppez l'agent, l'encoche s'arrête aussitôt.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-top">
+              <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M7.5 4a3.5 3.5 0 0 0-3.5 3.5V9a3.5 3.5 0 0 0 2 3.16V19a1.5 1.5 0 0 0 3 0V7.5A3.5 3.5 0 0 0 7.5 4zM16.5 4A3.5 3.5 0 0 1 20 7.5V9a3.5 3.5 0 0 1-2 3.16V19a1.5 1.5 0 0 1-3 0V7.5A3.5 3.5 0 0 1 16.5 4z" fill="currentColor"/></svg></div>
+              <span class="bento-kicker" data-i18n="bento.3.k">Système &amp; Audio</span>
             </div>
-          </div>
-          <div class="tile tile-wide reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M5 10v4M9.5 6v12M14 8.5v7M18.5 11v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
-            <div class="tile-body">
-              <h3><span data-i18n="tile.s.t">Spectrogramme en temps réel</span> <span class="tile-new" data-i18n="tile.new">Nouveau</span></h3>
-              <p data-i18n="tile.s.d">Le visualiseur de l'encoche suit le vrai son du Mac, les basses à gauche et les aigus à droite, quelle que soit l'app qui joue. Facultatif, avec la seule autorisation audio du système : aucun accès à l'écran, rien n'est enregistré.</p>
+            <h3 data-i18n="bento.3.t">HUD système, AirPods &amp; notifications</h3>
+            <p data-i18n="bento.3.d">Volume, luminosité, rétroéclairage clavier et Verr. Maj dans l'encoche (macOS 14 à macOS 27). Live Activity AirPods avec anneau de batterie au survol, bascule de sortie audio en un clic et alertes discrètes Concentration, Presse-papiers universel et clavier.</p>
+          </article>
+
+          <article class="bento-card reveal">
+            <div class="bento-top">
+              <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 6 5h12l2.5 4.5v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 10h5l1 2h5l1-2h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
+              <span class="bento-kicker" data-i18n="bento.4.k">Productivité</span>
             </div>
+            <h3 data-i18n="bento.4.t">Shelf, Clips &amp; capture OCR</h3>
+            <p data-i18n="bento.4.d">Glissez des fichiers dans le Shelf pour les compresser en ZIP, convertir en PNG, détourer le fond ou extraire leur texte. Capturez du texte partout à l'écran via Apple Vision, et retrouvez vos copies dans Clips avec recherche et épinglage.</p>
+          </article>
+        </div>
+
+        <div class="extras-block reveal">
+          <div class="extras-head">
+            <h3 class="extras-title" data-i18n="extras.title">Et aussi, les détails qui font la différence</h3>
+            <a class="extras-link" href="docs.html">
+              <span data-i18n="extras.docs">Lire toute la doc</span>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14m-6-6 6 6-6 6" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </a>
           </div>
-          <div class="tile tile-wide reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M7.5 4a3.5 3.5 0 0 0-3.5 3.5V9a3.5 3.5 0 0 0 2 3.16V19a1.5 1.5 0 0 0 3 0V7.5A3.5 3.5 0 0 0 7.5 4zM16.5 4A3.5 3.5 0 0 1 20 7.5V9a3.5 3.5 0 0 1-2 3.16V19a1.5 1.5 0 0 1-3 0V7.5A3.5 3.5 0 0 1 16.5 4z" fill="currentColor"/></svg></div>
-            <div class="tile-body">
-              <h3 data-i18n="tile.0.t">Live Activity AirPods</h3>
-              <p data-i18n="tile.0.d">Connectez vos AirPods ou un casque Bluetooth : l'encoche affiche le modèle et l'anneau de batterie, le détail gauche, droite et boîtier au survol, puis le HUD de volume suit automatiquement la sortie audio active.</p>
+          <div class="extras-grid">
+            <div class="extra-item">
+              <div class="extra-icon"><svg viewBox="0 0 24 24"><path d="M5 10v4M9.5 6v12M14 8.5v7M18.5 11v2" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></div>
+              <div class="extra-body">
+                <h4 data-i18n="extra.1.t">Spectrogramme réel</h4>
+                <p data-i18n="extra.1.d">Le visualiseur suit le vrai son du Mac, basses à gauche et aigus à droite, sans accès à l'écran.</p>
+              </div>
             </div>
-          </div>
-          <div class="tile reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><rect x="6" y="4" width="12" height="17" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M9 4.5h6v2.5H9z" fill="currentColor"/><path d="M9 11h6M9 14.5h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-            <h3 data-i18n="tile.1.t">Clips</h3>
-            <p data-i18n="tile.1.d">L'historique du presse-papiers : textes, liens, fichiers et couleurs, avec recherche et épinglage.</p>
-          </div>
-          <div class="tile reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 6 5h12l2.5 4.5v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 10h5l1 2h5l1-2h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
-            <h3 data-i18n="tile.2.t">Shelf</h3>
-            <p data-i18n="tile.2.d">Déposez un fichier dans l'encoche, puis OCR, ZIP, conversion PNG ou suppression du fond.</p>
-          </div>
-          <div class="tile reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" fill="currentColor"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8.5 3.5c0 1 1 1 1 2s-1 1-1 2M12 3.5c0 1 1 1 1 2s-1 1-1 2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
-            <h3 data-i18n="tile.3.t">Caffeine</h3>
-            <p data-i18n="tile.3.d">Empêchez la mise en veille de 5 min à 8 h avec la réglette, ou sans limite, depuis l'en-tête.</p>
-          </div>
-          <div class="tile reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div>
-            <h3 data-i18n="tile.4.t">Sortie audio</h3>
-            <p data-i18n="tile.4.d">Passez des haut-parleurs du MacBook aux AirPods ou à un écran externe en un clic.</p>
-          </div>
-          <div class="tile reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 15.5V9m0 0-3 3m3-3 3 3" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            <h3 data-i18n="tile.5.t">Verr. Maj</h3>
-            <p data-i18n="tile.5.d">Un indicateur discret dans l'encoche quand le verrouillage des majuscules s'active.</p>
-          </div>
-          <div class="tile reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-            <h3 data-i18n="tile.6.t">Calendrier</h3>
-            <p data-i18n="tile.6.d">Vos prochains événements dans l'onglet Home, à côté de la musique en cours.</p>
-          </div>
-          <div class="tile tile-wide reveal">
-            <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-3 8.2-7 9.5-4-1.3-7-5.1-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-            <div class="tile-body">
-              <h3 data-i18n="tile.r.t">Plus stable, plus léger</h3>
-              <p data-i18n="tile.r.d">Toute l'app a été passée au crible : la bonne pochette même quand vous changez vite de morceau, Spotify et YouTube Music plus fiables, des HUD et un écran verrouillé plus robustes, un Shelf et un OCR qui travaillent sans figer l'encoche, et moins de processeur utilisé en arrière-plan.</p>
+            <div class="extra-item">
+              <div class="extra-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13.5V9.5M10 3h4M18.5 6.5l1.5-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="extra-body">
+                <h4 data-i18n="extra.2.t">Minuteur</h4>
+                <p data-i18n="extra.2.d">Réglette glissante dans l'encoche, compte à rebours visible, pause, arrêt et sonnerie.</p>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon"><svg viewBox="0 0 24 24"><path d="M5 9h11v5a5 5 0 0 1-5 5h-1a5 5 0 0 1-5-5z" fill="currentColor"/><path d="M16 10.5h1.5a2.5 2.5 0 0 1 0 5H16" stroke="currentColor" stroke-width="1.8" fill="none"/><path d="M8.5 3.5c0 1 1 1 1 2s-1 1-1 2M12 3.5c0 1 1 1 1 2s-1 1-1 2" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+              <div class="extra-body">
+                <h4 data-i18n="extra.3.t">Caffeine</h4>
+                <p data-i18n="extra.3.d">Empêchez la mise en veille de 5 min à 8 h ou en continu depuis l'en-tête.</p>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M3.5 10h17M8 3v4M16 3v4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
+              <div class="extra-body">
+                <h4 data-i18n="extra.4.t">Calendrier &amp; Rappels</h4>
+                <p data-i18n="extra.4.d">Vos prochains événements dans Home, à côté de la musique ou de la file À suivre.</p>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linecap="round"/></svg></div>
+              <div class="extra-body">
+                <h4 data-i18n="extra.5.t">Sortie audio &amp; Verr. Maj</h4>
+                <p data-i18n="extra.5.d">Changez de sortie audio en un clic et gardez un repère discret pour Verr. Maj.</p>
+              </div>
+            </div>
+            <div class="extra-item">
+              <div class="extra-icon"><svg viewBox="0 0 24 24"><path d="M12 3l7 3v5.5c0 4.4-3 8.2-7 9.5-4-1.3-7-5.1-7-9.5V6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M8.8 12.2l2.2 2.2 4.2-4.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+              <div class="extra-body">
+                <h4 data-i18n="extra.6.t">Fluide &amp; léger</h4>
+                <p data-i18n="extra.6.d">Pochettes synchrones, défilement sans fermeture accidentelle, en-tête équilibré et faible CPU.</p>
+              </div>
             </div>
           </div>
         </div>
@@ -337,7 +354,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=15"></script>
+  <script src="i18n.js?v=16"></script>
   <script src="script.js?v=13"></script>
 </body>
 </html>
