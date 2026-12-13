@@ -5,6 +5,7 @@
 //  Created by Harsh Vardhan  Goswami  on 08/09/24.
 //
 
+import AppKit
 import Defaults
 import SwiftUI
 
@@ -19,92 +20,150 @@ struct Config: Equatable {
 }
 
 struct WheelPicker: View {
+    private static let cellWidth: CGFloat = 30
+    private static let cellHeight: CGFloat = 48
+
     @EnvironmentObject var vm: BoringViewModel
     @Binding var selectedDate: Date
-    @State private var scrollPosition: Int?
+    @State private var dragOffset: CGFloat = 0
     @State private var haptics: Bool = false
-    @State private var byClick: Bool = false
     let config: Config
 
     var body: some View {
-        ScrollView(.horizontal, showsIndicators: false) {
+        let dateCount = Self.totalDateItems(config: config)
+        let selectedIndex = Self.indexForDate(selectedDate, config: config)
+
+        GeometryReader { geo in
+            let viewportWidth = geo.size.width
+            let step = Self.cellWidth + config.spacing
+            let selectedCenterX = CGFloat(selectedIndex) * step + Self.cellWidth / 2
+            let restingOffset = (viewportWidth / 2) - selectedCenterX
+
             HStack(spacing: config.spacing) {
-                let spacerNum = config.offset
-                let dateCount = totalDateItems()
-                let totalItems = dateCount + 2 * spacerNum
-                ForEach(0..<totalItems, id: \.self) { index in
-                    if index < spacerNum || index >= spacerNum + dateCount {
-                        // Leading/trailing spacers sized to match a date cell
-                        Spacer()
-                            .frame(width: 24, height: 24)
-                            .id(index)
-                    } else {
-                        let date = dateForItemIndex(index: index, spacerNum: spacerNum)
-                        let isSelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
-                        dateButton(date: date, isSelected: isSelected, id: index) {
-                            selectedDate = date
-                            byClick = true
-                            withAnimation {
-                                scrollPosition = index
-                            }
-                            if Defaults[.enableHaptics] {
-                                haptics.toggle()
-                            }
-                        }
+                ForEach(0..<dateCount, id: \.self) { index in
+                    let date = Self.dateForItemIndex(index: index, config: config)
+                    let isSelected = index == selectedIndex
+                    let cellCenterX = restingOffset + dragOffset + CGFloat(index) * step + Self.cellWidth / 2
+                    let isWithinViewport = cellCenterX >= 0 && cellCenterX <= viewportWidth
+                    dateButton(date: date, isSelected: isSelected) {
+                        selectDate(date, animated: true)
+                    }
+                    .allowsHitTesting(isWithinViewport)
+                }
+            }
+            .fixedSize(horizontal: true, vertical: false)
+            .frame(height: 50)
+            .offset(x: restingOffset + dragOffset)
+            .animation(nil, value: viewportWidth)
+            .frame(width: viewportWidth, height: 50, alignment: .leading)
+            .clipped()
+            .contentShape(Rectangle())
+            .background(
+                CalendarHorizontalScrollMonitor(
+                    onScrollDelta: { delta in
+                        handleScrollDelta(delta, dateCount: dateCount)
+                    },
+                    onScrollEnd: {
+                        snapAfterScroll()
+                    }
+                )
+            )
+        }
+        .frame(height: 50)
+        .sensoryFeedback(.alignment, trigger: haptics)
+    }
+
+    private func selectDate(_ date: Date, animated: Bool) {
+        let alreadySelected = Calendar.current.isDate(date, inSameDayAs: selectedDate)
+        if animated {
+            withAnimation(.interactiveSpring(response: 0.26, dampingFraction: 0.90)) {
+                dragOffset = 0
+                if !alreadySelected {
+                    selectedDate = date
+                }
+            }
+        } else {
+            dragOffset = 0
+            if !alreadySelected {
+                selectedDate = date
+            }
+        }
+        if !alreadySelected && Defaults[.enableHaptics] {
+            haptics.toggle()
+        }
+    }
+
+    private func handleScrollDelta(_ delta: CGFloat, dateCount: Int) {
+        guard dateCount > 0 else { return }
+        let currentIndex = Self.indexForDate(selectedDate, config: config)
+        let step = Self.cellWidth + config.spacing
+
+        // Soft rubber-band resistance past the first/last day
+        let pullingPastLeading = currentIndex == 0 && (dragOffset + delta) > 0
+        let pullingPastTrailing = currentIndex == dateCount - 1 && (dragOffset + delta) < 0
+        let appliedDelta = (pullingPastLeading || pullingPastTrailing) ? delta * 0.25 : delta
+
+        var nextOffset = dragOffset + appliedDelta
+        if pullingPastLeading {
+            nextOffset = min(nextOffset, step * 0.45)
+        } else if pullingPastTrailing {
+            nextOffset = max(nextOffset, -step * 0.45)
+        }
+
+        // Step selectedDate seamlessly whenever the centered day crosses a cell midpoint
+        let rawStepShift = Int((-nextOffset / step).rounded())
+        let clampedNewIndex = max(0, min(currentIndex + rawStepShift, dateCount - 1))
+        let actualShift = clampedNewIndex - currentIndex
+
+        var transaction = Transaction()
+        transaction.disablesAnimations = true
+        withTransaction(transaction) {
+            if actualShift != 0 {
+                nextOffset += CGFloat(actualShift) * step
+                let newDate = Self.dateForItemIndex(index: clampedNewIndex, config: config)
+                if !Calendar.current.isDate(newDate, inSameDayAs: selectedDate) {
+                    selectedDate = newDate
+                    if Defaults[.enableHaptics] {
+                        haptics.toggle()
                     }
                 }
             }
-            .frame(height: 50)
-            .scrollTargetLayout()
+            dragOffset = nextOffset
         }
-        .scrollIndicators(.never)
-        .scrollPosition(id: $scrollPosition, anchor: .center)
-        .scrollTargetBehavior(.viewAligned)  // Ensures scroll view snaps the centered view
-        .safeAreaPadding(.horizontal)
-        .sensoryFeedback(.alignment, trigger: haptics)
-        .onChange(of: scrollPosition) { oldValue, newValue in
-            if !byClick {
-                handleScrollChange(newValue: newValue, config: config)
-            } else {
-                byClick = false
-            }
-        }
-        .onAppear {
-            scrollToToday(config: config)
-        }
-        // When parent updates the bound selectedDate (e.g., view reopen), center the wheel on it
-        .onChange(of: selectedDate) { _, newValue in
-            let targetIndex = indexForDate(newValue)
-            if scrollPosition != targetIndex {
-                byClick = true
-                withAnimation {
-                    scrollPosition = targetIndex
-                }
-            }
+    }
+
+    private func snapAfterScroll() {
+        guard dragOffset != 0 else { return }
+        withAnimation(.interactiveSpring(response: 0.24, dampingFraction: 0.90)) {
+            dragOffset = 0
         }
     }
 
     private func dateButton(
-        date: Date, isSelected: Bool, id: Int, onClick: @escaping () -> Void
+        date: Date, isSelected: Bool, onClick: @escaping () -> Void
     ) -> some View {
         let isToday = Calendar.current.isDateInToday(date)
         return Button(action: onClick) {
-            VStack(spacing: 8) {
-                dayText(date: dateToString(for: date), isToday: isToday, isSelected: isSelected)
-                dateCircle(date: date, isToday: isToday, isSelected: isSelected)
+            ZStack {
+                RoundedRectangle(cornerRadius: 8)
+                    .fill(isSelected ? Color.effectiveAccentBackground : Color.black.opacity(0.01))
+                VStack(spacing: 8) {
+                    dayText(date: dateToString(for: date), isToday: isToday, isSelected: isSelected)
+                    dateCircle(date: date, isToday: isToday, isSelected: isSelected)
+                }
             }
-            .padding(.vertical, 4)
-            .padding(.horizontal, 4)
-            .background(isSelected ? Color.effectiveAccentBackground : Color.clear)
-            .cornerRadius(8)
+            .frame(width: Self.cellWidth, height: Self.cellHeight)
+            .contentShape(Rectangle())
         }
         .buttonStyle(PlainButtonStyle())
-        .id(id)
+        .contentShape(Rectangle())
     }
 
     private func dayText(date: String, isToday: Bool, isSelected: Bool) -> some View {
         Text(date)
             .font(.caption)
+            .lineLimit(1)
+            .minimumScaleFactor(0.85)
             .foregroundColor(isSelected ? .white : Color(white: 0.65))
     }
 
@@ -120,21 +179,8 @@ struct WheelPicker: View {
             Text("\(date.date)")
                 .font(.body)
                 .fontWeight(.medium)
+                .monospacedDigit()
                 .foregroundColor(isSelected ? .white : Color(white: isToday ? 0.9 : 0.65))
-        }
-    }
-
-    func handleScrollChange(newValue: Int?, config: Config) {
-        guard let newIndex = newValue else { return }
-        let spacerNum = config.offset
-        let dateCount = totalDateItems()
-        guard (spacerNum..<(spacerNum + dateCount)).contains(newIndex) else { return }
-        let date = dateForItemIndex(index: newIndex, spacerNum: spacerNum)
-        if !Calendar.current.isDate(date, inSameDayAs: selectedDate) {
-            selectedDate = date
-            if Defaults[.enableHaptics] {
-                haptics.toggle()
-            }
         }
     }
 
@@ -144,36 +190,24 @@ struct WheelPicker: View {
         return formatter
     }()
 
-    private func scrollToToday(config: Config) {
-        let today = Date()
-        byClick = true
-        scrollPosition = indexForDate(today)
-        if !Calendar.current.isDate(selectedDate, inSameDayAs: today) {
-            selectedDate = today
-        }
-    }
-
-    // MARK: - Index/Date mapping with steps and spacers
-    private func indexForDate(_ date: Date) -> Int {
-        let spacerNum = config.offset
+    // MARK: - Index/Date mapping
+    private static func indexForDate(_ date: Date, config: Config) -> Int {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         let startDate = cal.startOfDay(for: cal.date(byAdding: .day, value: -config.past, to: today) ?? today)
         let target = cal.startOfDay(for: date)
         let days = cal.dateComponents([.day], from: startDate, to: target).day ?? 0
-        let stepIndex = max(0, min(days / max(config.steps, 1), totalDateItems() - 1))
-        return spacerNum + stepIndex
+        return max(0, min(days / max(config.steps, 1), totalDateItems(config: config) - 1))
     }
 
-    private func dateForItemIndex(index: Int, spacerNum: Int) -> Date {
+    private static func dateForItemIndex(index: Int, config: Config) -> Date {
         let cal = Calendar.current
         let today = cal.startOfDay(for: Date())
         let startDate = cal.date(byAdding: .day, value: -config.past, to: today) ?? today
-        let stepIndex = index - spacerNum
-        return cal.date(byAdding: .day, value: stepIndex * max(config.steps, 1), to: startDate) ?? today
+        return cal.date(byAdding: .day, value: index * max(config.steps, 1), to: startDate) ?? today
     }
 
-    private func totalDateItems() -> Int {
+    private static func totalDateItems(config: Config) -> Int {
         let range = config.past + config.future
         let step = max(config.steps, 1)
         return Int(ceil(Double(range) / Double(step))) + 1
@@ -181,6 +215,125 @@ struct WheelPicker: View {
 
     private func dateToString(for date: Date) -> String {
         Self.weekdayFormatter.string(from: date)
+    }
+}
+
+private struct CalendarHorizontalScrollMonitor: NSViewRepresentable {
+    let onScrollDelta: (CGFloat) -> Void
+    let onScrollEnd: () -> Void
+
+    func makeNSView(context: Context) -> NSView {
+        let view = NSView()
+        context.coordinator.install(on: view, onScrollDelta: onScrollDelta, onScrollEnd: onScrollEnd)
+        return view
+    }
+
+    func updateNSView(_ nsView: NSView, context: Context) {
+        context.coordinator.update(view: nsView, onScrollDelta: onScrollDelta, onScrollEnd: onScrollEnd)
+    }
+
+    static func dismantleNSView(_ nsView: NSView, coordinator: Coordinator) {
+        coordinator.remove()
+    }
+
+    func makeCoordinator() -> Coordinator {
+        Coordinator()
+    }
+
+    @MainActor
+    final class Coordinator {
+        private var monitor: Any?
+        private weak var view: NSView?
+        private var onScrollDelta: ((CGFloat) -> Void)?
+        private var onScrollEnd: (() -> Void)?
+        private var isTrackingHorizontal = false
+        private var endTask: Task<Void, Never>?
+
+        func install(
+            on view: NSView,
+            onScrollDelta: @escaping (CGFloat) -> Void,
+            onScrollEnd: @escaping () -> Void
+        ) {
+            self.view = view
+            self.onScrollDelta = onScrollDelta
+            self.onScrollEnd = onScrollEnd
+            guard monitor == nil else { return }
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel]) { [weak self] event in
+                guard let self else { return event }
+                return self.handle(event)
+            }
+        }
+
+        func update(
+            view: NSView,
+            onScrollDelta: @escaping (CGFloat) -> Void,
+            onScrollEnd: @escaping () -> Void
+        ) {
+            self.view = view
+            self.onScrollDelta = onScrollDelta
+            self.onScrollEnd = onScrollEnd
+        }
+
+        func remove() {
+            endTask?.cancel()
+            endTask = nil
+            if let monitor {
+                NSEvent.removeMonitor(monitor)
+                self.monitor = nil
+            }
+            isTrackingHorizontal = false
+        }
+
+        private func scheduleIdleSnap() {
+            endTask?.cancel()
+            endTask = Task { @MainActor [weak self] in
+                try? await Task.sleep(for: .milliseconds(120))
+                guard let self, !Task.isCancelled else { return }
+                self.isTrackingHorizontal = false
+                self.onScrollEnd?()
+            }
+        }
+
+        private func handle(_ event: NSEvent) -> NSEvent? {
+            guard let view, event.window === view.window else { return event }
+            let localPoint = view.convert(event.locationInWindow, from: nil)
+            let isInside = view.bounds.contains(localPoint)
+
+            if !isInside && !isTrackingHorizontal {
+                return event
+            }
+
+            if event.phase == .ended || event.phase == .cancelled {
+                if isTrackingHorizontal && event.momentumPhase.isEmpty {
+                    scheduleIdleSnap()
+                }
+                return isTrackingHorizontal ? nil : event
+            }
+
+            if event.momentumPhase == .ended || event.momentumPhase == .cancelled {
+                if isTrackingHorizontal {
+                    endTask?.cancel()
+                    endTask = nil
+                    isTrackingHorizontal = false
+                    onScrollEnd?()
+                    return nil
+                }
+                return event
+            }
+
+            let scale: CGFloat = event.hasPreciseScrollingDeltas ? 1.0 : 10.0
+            let dx = event.scrollingDeltaX * scale
+            let dy = event.scrollingDeltaY * scale
+
+            if abs(dx) > 0.1 && abs(dx) >= abs(dy) {
+                isTrackingHorizontal = true
+                onScrollDelta?(dx)
+                scheduleIdleSnap()
+                return nil
+            }
+
+            return event
+        }
     }
 }
 
@@ -204,6 +357,7 @@ struct CalendarView: View {
                         .fontWeight(.light)
                         .foregroundColor(Color(white: 0.65))
                 }
+                .fixedSize(horizontal: true, vertical: false)
 
                 ZStack(alignment: .top) {
                     WheelPicker(selectedDate: $selectedDate, config: Config())
@@ -218,8 +372,12 @@ struct CalendarView: View {
                         )
                         .frame(width: 20)
                     }
+                    .frame(height: 50)
+                    .allowsHitTesting(false)
                 }
+                .frame(height: 50)
             }
+            .frame(height: 50)
 
             let filteredEvents = EventListView.filteredEvents(
                 events: calendarManager.events,
@@ -228,6 +386,7 @@ struct CalendarView: View {
             )
             if filteredEvents.isEmpty {
                 EmptyEventsView(selectedDate: selectedDate)
+                    .padding(.top, 6)
                 Spacer(minLength: 0)
             } else {
                 EventListView(events: calendarManager.events)
@@ -313,7 +472,7 @@ struct EventListView: View {
     }
 
     private func scrollToRelevantEvent(proxy: ScrollViewProxy) {
-        guard autoScrollToNextEvent else { return }
+        guard autoScrollToNextEvent, filteredEvents.count > 1 else { return }
         let now = Date()
         // Determine a single target using preferred search order:
         // 1) first non-all-day upcoming/in-progress event
@@ -322,10 +481,13 @@ struct EventListView: View {
         let nonAllDayUpcoming = filteredEvents.first(where: { !$0.isAllDay && $0.end > now })
         let firstAllDay = filteredEvents.first(where: { $0.isAllDay })
         let lastEvent = filteredEvents.last
-        guard let target = nonAllDayUpcoming ?? firstAllDay ?? lastEvent else { return }
+        guard let target = nonAllDayUpcoming ?? firstAllDay ?? lastEvent,
+              target.id != filteredEvents.first?.id else { return }
 
         Task { @MainActor in
-            withTransaction(Transaction(animation: nil)) {
+            var transaction = Transaction()
+            transaction.disablesAnimations = true
+            withTransaction(transaction) {
                 proxy.scrollTo(target.id, anchor: .top)
             }
         }
@@ -333,27 +495,34 @@ struct EventListView: View {
 
     var body: some View {
         ScrollViewReader { proxy in
-            List {
-                ForEach(filteredEvents) { event in
-                    Button(action: {
-                        if let url = event.calendarAppURL() {
-                            openURL(url)
+            ScrollView(.vertical, showsIndicators: false) {
+                VStack(spacing: 0) {
+                    ForEach(Array(filteredEvents.enumerated()), id: \.element.id) { index, event in
+                        if index > 0 {
+                            Rectangle()
+                                .fill(Color.gray.opacity(0.2))
+                                .frame(height: 0.5)
                         }
-                    }) {
-                        eventRow(event)
+                        Button(action: {
+                            if let url = event.calendarAppURL() {
+                                openURL(url)
+                            }
+                        }) {
+                            eventRow(event)
+                                .padding(.vertical, 5)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
+                        .id(event.id)
+                        .buttonStyle(PlainButtonStyle())
                     }
-                    .id(event.id)
-                    .padding(.leading, -5)
-                    .buttonStyle(PlainButtonStyle())
-                    .listRowSeparator(.automatic)
-                    .listRowSeparatorTint(.gray.opacity(0.2))
-                    .listRowBackground(Color.clear)
                 }
+                .padding(.top, 4)
+                .padding(.horizontal, 4)
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            .listStyle(.plain)
             .scrollIndicators(.never)
-            .scrollContentBackground(.hidden)
-            .background(Color.clear)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
             .onAppear {
                 scrollToRelevantEvent(proxy: proxy)
             }
@@ -361,7 +530,6 @@ struct EventListView: View {
                 scrollToRelevantEvent(proxy: proxy)
             }
         }
-        Spacer(minLength: 0)
     }
 
     private func eventRow(_ event: EventModel) -> some View {
@@ -405,8 +573,10 @@ struct EventListView: View {
                                 Text(event.start, style: .time)
                                     .foregroundColor(.white)
                                     .font(.caption)
+                                    .monospacedDigit()
                             }
                         }
+                        .fixedSize(horizontal: true, vertical: false)
                     }
                     .opacity(
                         isCompleted
@@ -415,7 +585,6 @@ struct EventListView: View {
                                 ? 0.6 : 1.0
                     )
                 }
-                .padding(.vertical, 4)
             )
         } else {
             return AnyView(
@@ -455,8 +624,11 @@ struct EventListView: View {
                         }
                     }
                     .font(.caption)
+                    .monospacedDigit()
                     .frame(minWidth: 44, alignment: .trailing)
+                    .fixedSize(horizontal: true, vertical: false)
                 }
+                .fixedSize(horizontal: false, vertical: true)
                 .opacity(
                     event.eventStatus == .ended && Calendar.current.isDateInToday(event.start)
                         ? 0.6 : 1.0)

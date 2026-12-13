@@ -190,7 +190,9 @@ class CalendarManager: ObservableObject {
             to: Calendar.current.date(byAdding: .day, value: 1, to: currentWeekStartDate)!,
             calendars: calendarIDs
         )
-        self.events = eventsResult
+        if self.events != eventsResult {
+            self.events = eventsResult
+        }
     }
     
     func setReminderCompleted(reminderID: String, completed: Bool) async {
