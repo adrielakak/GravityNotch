@@ -27,22 +27,13 @@ struct TabSelectionView: View {
     @Default(.boringShelf) private var boringShelf
     @Default(.showClipboardTab) private var showClipboardTab
     @Default(.showAgentsTab) private var showAgentsTab
+    @Default(.notchTabsOrder) private var notchTabsOrder
     @Namespace var animation
 
     private var visibleTabs: [TabModel] {
-        tabs.filter { tab in
-            switch tab.view {
-            case .home:
-                return true
-            case .shelf:
-                return boringShelf
-            case .clipboard:
-                return showClipboardTab
-            case .agents:
-                return showAgentsTab
-            case .timer, .caffeine:
-                return false
-            }
+        NotchTabItem.normalizedOrder(notchTabsOrder).compactMap { item in
+            guard item.isEnabled else { return nil }
+            return tabs.first(where: { $0.view == item.notchView })
         }
     }
 

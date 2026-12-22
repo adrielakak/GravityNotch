@@ -65,8 +65,6 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     private var previousLinear: [Float] = Array(repeating: 0, count: 6)
     private var bandRollingPeakDB: [Float] = [-16, -16, -18, -20, -22, -24]
     private var rollingPeakDB: Float = -16.0
-    private var hasReceivedNonZeroAudio = false
-    private var silentCallbacksBeforeFirstSignal = 0
     private var lastDispatchTime: CFAbsoluteTime = 0
     private let minDispatchInterval: CFAbsoluteTime = 1.0 / 60.0
 
@@ -258,8 +256,6 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             previousLinear = Array(repeating: 0, count: Self.bandCount)
             bandRollingPeakDB = [-16, -16, -18, -20, -22, -24]
             rollingPeakDB = -16.0
-            hasReceivedNonZeroAudio = false
-            silentCallbacksBeforeFirstSignal = 0
             lastDispatchTime = 0
         }
 
@@ -341,9 +337,6 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
                         }
                     }
                     let mixed = sum * invCount
-                    if !hasReceivedNonZeroAudio && abs(mixed) > 1e-6 {
-                        hasReceivedNonZeroAudio = true
-                    }
                     ringBuffer[ringWriteIndex] = mixed
                     ringWriteIndex = (ringWriteIndex + 1) & (fftSize - 1)
                 }
@@ -369,9 +362,6 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
                         sum += samples[base + ch]
                     }
                     let mixed = sum * invChannels
-                    if !hasReceivedNonZeroAudio && abs(mixed) > 1e-6 {
-                        hasReceivedNonZeroAudio = true
-                    }
                     ringBuffer[ringWriteIndex] = mixed
                     ringWriteIndex = (ringWriteIndex + 1) & (fftSize - 1)
                 }
@@ -389,31 +379,15 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
 
     private func appendMonoSamples(_ samples: UnsafePointer<Float>, count: Int) {
         let mask = fftSize - 1
-        var sawSignal = hasReceivedNonZeroAudio
         for i in 0 ..< count {
-            let s = samples[i]
-            if !sawSignal && abs(s) > 1e-6 {
-                sawSignal = true
-            }
-            ringBuffer[ringWriteIndex] = s
+            ringBuffer[ringWriteIndex] = samples[i]
             ringWriteIndex = (ringWriteIndex + 1) & mask
         }
-        hasReceivedNonZeroAudio = sawSignal
         samplesSinceLastFFT += count
     }
 
     private func computeAndBroadcastSpectrum() {
         guard let fftSetup else { return }
-
-        if !hasReceivedNonZeroAudio {
-            silentCallbacksBeforeFirstSignal += 1
-            // After ~2.2s of strictly 0.0 buffers without ever seeing a single non-zero float
-            // (typical when System Audio Recording permission was denied), signal fallback mode.
-            if silentCallbacksBeforeFirstSignal >= 130 {
-                notifyFallbackToAllConsumers()
-                return
-            }
-        }
 
         // Linearize circular ring buffer into fftInput
         let firstPart = fftSize - ringWriteIndex
@@ -488,15 +462,15 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             rollingPeakDB = min(-4.0, max(-36.0, rollingPeakDB))
         }
 
-        // Silence gate: drop cleanly to dots during quiet breaks
-        let isSilentFrame = framePeakDB < -64.0
+        // Silence gate: stay strictly at 0 during Apple Music buffering, silent intros, or muted output
+        let isSilentFrame = framePeakDB < -62.0
 
         var rawLinear = [Float](repeating: 0, count: Self.bandCount)
         var rawSum: Float = 0
 
         for i in 0 ..< Self.bandCount {
             let db = bandDBs[i]
-            if db > -64.0 {
+            if db > -62.0 {
                 if db > bandRollingPeakDB[i] {
                     bandRollingPeakDB[i] += (db - bandRollingPeakDB[i]) * 0.25
                 } else {
@@ -537,7 +511,8 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             // Crisp attack, nimble release (no heavy double smoothing)
             let current = smoothedBands[visualIdx]
             let coeff: Float = shaped > current ? 0.92 : 0.36
-            let next = current + (shaped - current) * coeff
+            let rawNext = current + (shaped - current) * coeff
+            let next: Float = (isSilentFrame && rawNext < 0.003) ? 0 : rawNext
             smoothedBands[visualIdx] = next
             visualBands[visualIdx] = Double(next)
         }
@@ -559,11 +534,19 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
 private final class SpectrumController: ObservableObject {
     static let barCount = 6
 
+    private enum SpectrumMode {
+        /// Real-time audio tap is starting or active; never synthesize fake motion during silence/buffering.
+        case live
+        /// Synthetic motion only when real-time spectrogram is disabled, tap creation failed, or Settings demo preview has no audio.
+        case simulated
+    }
+
     private let consumerID = UUID()
     private var settingCancellable: AnyCancellable?
     private var isPlaying = false
     private var isVisible = false
-    private var useLiveAudio = false
+    private var allowSimulatedPreview = false
+    private var mode: SpectrumMode = .live
 
     /// Target levels [0...1] fed by live FFT (or nil when in organic simulated mode)
     private var liveTargets: [Double] = Array(repeating: 0, count: 6)
@@ -594,10 +577,13 @@ private final class SpectrumController: ObservableObject {
         }
     }
 
-    func update(isPlaying: Bool, isVisible: Bool) {
-        let changed = (self.isPlaying != isPlaying) || (self.isVisible != isVisible)
+    func update(isPlaying: Bool, isVisible: Bool, allowSimulatedPreview: Bool = false) {
+        let changed = (self.isPlaying != isPlaying)
+            || (self.isVisible != isVisible)
+            || (self.allowSimulatedPreview != allowSimulatedPreview)
         self.isPlaying = isPlaying
         self.isVisible = isVisible
+        self.allowSimulatedPreview = allowSimulatedPreview
         if changed {
             reconfigureTap()
             if isPlaying && isVisible {
@@ -616,7 +602,7 @@ private final class SpectrumController: ObservableObject {
 
     private func reconfigureTap() {
         guard isPlaying && isVisible else {
-            useLiveAudio = false
+            mode = .live
             liveTargets = Array(repeating: 0, count: Self.barCount)
             if #available(macOS 14.2, *) {
                 SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
@@ -624,20 +610,32 @@ private final class SpectrumController: ObservableObject {
             return
         }
 
+        if allowSimulatedPreview {
+            mode = .simulated
+            if #available(macOS 14.2, *) {
+                SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
+            }
+            return
+        }
+
         if Defaults[.realAudioSpectrogram], #available(macOS 14.2, *) {
+            // Stay strictly in `.live` (0.0 targets) while the tap initializes and while audio is silent/buffering.
+            mode = .live
+            liveTargets = Array(repeating: 0, count: Self.barCount)
             SystemAudioSpectrumAnalyzer.shared.addConsumer(id: consumerID) { [weak self] levels in
                 Task { @MainActor [weak self] in
-                    guard let self, self.isPlaying, self.isVisible else { return }
+                    guard let self, self.isPlaying, self.isVisible, !self.allowSimulatedPreview else { return }
                     if let levels, levels.count == Self.barCount {
-                        self.useLiveAudio = true
+                        self.mode = .live
                         self.liveTargets = levels
                     } else {
-                        self.useLiveAudio = false
+                        // Only reached if CoreAudio tap creation/start returned an OSStatus error
+                        self.mode = .simulated
                     }
                 }
             }
         } else {
-            useLiveAudio = false
+            mode = .simulated
             if #available(macOS 14.2, *) {
                 SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
             }
@@ -651,7 +649,16 @@ private final class SpectrumController: ObservableObject {
         let dt = min(max(rawDt, 1.0 / 120.0), 0.05)
 
         if reduceMotion {
-            let staticLevels: [Double] = isPlaying ? [0.42, 0.68, 0.85, 0.55, 0.78, 0.48] : Array(repeating: 0.0, count: Self.barCount)
+            let staticLevels: [Double]
+            if !isPlaying {
+                staticLevels = Array(repeating: 0.0, count: Self.barCount)
+            } else if mode == .live {
+                staticLevels = liveTargets.contains(where: { $0 > 0.02 })
+                    ? [0.42, 0.68, 0.85, 0.55, 0.78, 0.48]
+                    : Array(repeating: 0.0, count: Self.barCount)
+            } else {
+                staticLevels = [0.42, 0.68, 0.85, 0.55, 0.78, 0.48]
+            }
             displayLevels = staticLevels
             return staticLevels
         }
@@ -663,10 +670,10 @@ private final class SpectrumController: ObservableObject {
             let target: Double
             if !isPlaying {
                 target = 0.0
-            } else if useLiveAudio {
+            } else if mode == .live {
                 target = liveTargets[i]
             } else {
-                // High-contrast independent multi-harmonic motion when live audio tap is off/denied
+                // High-contrast independent multi-harmonic motion when live audio tap is off/unavailable
                 let w1 = sin(t * Self.simFreqA[i] + Self.simPhase[i]) * 0.5 + 0.5
                 let w2 = sin(t * Self.simFreqB[i] + Self.simPhase[i] * 1.9) * 0.5 + 0.5
                 let spike = pow(sin(t * (3.7 + Double(i) * 0.73) + Self.simPhase[i]) * 0.5 + 0.5, 3.0)
@@ -679,7 +686,7 @@ private final class SpectrumController: ObservableObject {
             let tau = target > current ? 0.010 : 0.048
             let alpha = 1.0 - exp(-dt / tau)
             let next = current + (target - current) * alpha
-            let snapped = (!isPlaying && next < 0.004) ? 0.0 : next
+            let snapped = ((target == 0.0) && next < 0.004) ? 0.0 : next
             displayLevels[i] = snapped
             if snapped > maxEnergy { maxEnergy = snapped }
         }
@@ -701,6 +708,7 @@ private final class SpectrumController: ObservableObject {
 struct AudioSpectrumView: View {
     @Binding var isPlaying: Bool
     var color: Color = .white
+    var allowSimulatedPreview: Bool = false
 
     @StateObject private var controller = SpectrumController()
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -745,13 +753,16 @@ struct AudioSpectrumView: View {
             }
         }
         .onAppear {
-            controller.update(isPlaying: isPlaying, isVisible: true)
+            controller.update(isPlaying: isPlaying, isVisible: true, allowSimulatedPreview: allowSimulatedPreview)
         }
         .onDisappear {
-            controller.update(isPlaying: isPlaying, isVisible: false)
+            controller.update(isPlaying: isPlaying, isVisible: false, allowSimulatedPreview: allowSimulatedPreview)
         }
         .onChange(of: isPlaying) { _, newValue in
-            controller.update(isPlaying: newValue, isVisible: true)
+            controller.update(isPlaying: newValue, isVisible: true, allowSimulatedPreview: allowSimulatedPreview)
+        }
+        .onChange(of: allowSimulatedPreview) { _, newValue in
+            controller.update(isPlaying: isPlaying, isVisible: true, allowSimulatedPreview: newValue)
         }
     }
 }

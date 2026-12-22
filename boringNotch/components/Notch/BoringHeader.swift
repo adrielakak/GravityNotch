@@ -25,8 +25,10 @@ struct BoringHeader: View {
     @Default(.showOpenNotchHUD) private var showOpenNotchHUD
     @Default(.hudReplacement) private var hudReplacement
     @Default(.showMirror) private var showMirror
+    @Default(.showOCRButton) private var showOCRButton
     @Default(.settingsIconInNotch) private var settingsIconInNotch
     @Default(.showBatteryIndicator) private var showBatteryIndicator
+    @Default(.notchHeaderRightOrder) private var headerRightOrder
 
     private var hasExtraTabs: Bool {
         boringShelf || showClipboardTab || showAgentsTab
@@ -47,12 +49,8 @@ struct BoringHeader: View {
             .zIndex(2)
 
             if vm.notchState == .open {
-                Rectangle()
-                    .fill(NSScreen.screen(withUUID: vm.screenUUID ?? coordinator.selectedScreenUUID)?.safeAreaInsets.top ?? 0 > 0 ? .black : .clear)
+                Color.clear
                     .frame(width: vm.closedNotchSize.width)
-                    .mask {
-                        NotchShape()
-                    }
             }
 
             HStack(spacing: 4) {
@@ -88,99 +86,8 @@ struct BoringHeader: View {
                             .buttonStyle(PlainButtonStyle())
                             .help("Accessibility permission required - Click to open System Settings")
                         }
-                        if showMirror {
-                            Button(action: {
-                                vm.toggleCameraPreview()
-                            }) {
-                                headerIconSlot("web.camera", color: .white)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
-                        Button(action: {
-                            vm.close()
-                            ScreenCaptureOCRService.shared.capture(mode: .ocrText)
-                        }) {
-                            headerIconSlot("text.viewfinder", color: .white)
-                        }
-                        .buttonStyle(PlainButtonStyle())
-                        .help("Text Capture (OCR) - Right-click for Element / Area Capture & Audio Output")
-                        .contextMenu {
-                            Button("Capture Screen Text (OCR → Clipboard)") {
-                                vm.close()
-                                ScreenCaptureOCRService.shared.capture(mode: .ocrText)
-                            }
-                            Button("Capture Area → Shelf") {
-                                vm.close()
-                                ScreenCaptureOCRService.shared.capture(mode: .areaToShelf)
-                            }
-                            Button("Capture Window / Element → Shelf") {
-                                vm.close()
-                                ScreenCaptureOCRService.shared.capture(mode: .windowToShelf)
-                            }
-                            Divider()
-                            Button("Switch Audio Output…") {
-                                coordinator.currentView = .home
-                                if !AudioOutputRoutingMenu.shared.showPanelInHome {
-                                    AudioOutputRoutingMenu.shared.togglePanel()
-                                }
-                            }
-                        }
-                        if showCaffeineButton {
-                            Button(action: {
-                                toggleView(.caffeine)
-                            }) {
-                                headerIconSlot(
-                                    caffeine.isActive ? "cup.and.saucer.fill" : "cup.and.saucer",
-                                    color: caffeine.isActive || coordinator.currentView == .caffeine ? CaffeinePickerView.accent : .white
-                                )
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .help(String(localized: "Keep Mac Awake (Caffeine)"))
-                        }
-                        if showTimerButton {
-                            Button(action: {
-                                toggleView(.timer)
-                            }) {
-                                headerIconSlot(
-                                    notchTimer.isActive ? "timer.circle.fill" : "timer",
-                                    color: notchTimer.isActive || coordinator.currentView == .timer ? NotchTimerManager.accent : .white
-                                )
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                            .help(
-                                notchTimer.isActive
-                                    ? String(localized: "Timer: \(notchTimer.remainingText)")
-                                    : String(localized: "Start a Timer")
-                            )
-                        }
-                        // No free room is left in the header: a ready update takes the settings
-                        // button's place until it is installed (settings stay in its right-click menu)
-                        if updateReady.showsNotice {
-                            UpdateReadyPill()
-                                .transition(.scale(scale: 0.8).combined(with: .opacity))
-                        } else if settingsIconInNotch {
-                            Button(action: {
-                                DispatchQueue.main.async {
-                                    SettingsWindowController.shared.showWindow()
-                                }
-                            }) {
-                                headerIconSlot("gear", color: .white)
-                            }
-                            .buttonStyle(PlainButtonStyle())
-                        }
-                        if showBatteryIndicator {
-                            BoringBatteryView(
-                                batteryWidth: 28,
-                                isCharging: batteryModel.isCharging,
-                                isInLowPowerMode: batteryModel.isInLowPowerMode,
-                                isPluggedIn: batteryModel.isPluggedIn,
-                                levelBattery: batteryModel.levelBattery,
-                                maxCapacity: batteryModel.maxCapacity,
-                                timeToFullCharge: batteryModel.timeToFullCharge,
-                                isForNotification: false
-                            )
-                            .frame(height: 26)
-                            .padding(.leading, 6)
+                        ForEach(NotchHeaderTool.normalizedOrder(headerRightOrder)) { tool in
+                            headerToolView(for: tool)
                         }
                     }
                 }
@@ -193,6 +100,114 @@ struct BoringHeader: View {
         }
         .foregroundColor(.gray)
         .environmentObject(vm)
+    }
+
+    @ViewBuilder
+    private func headerToolView(for tool: NotchHeaderTool) -> some View {
+        switch tool {
+        case .camera:
+            if showMirror {
+                Button(action: {
+                    vm.toggleCameraPreview()
+                }) {
+                    headerIconSlot("web.camera", color: .white)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        case .ocr:
+            if showOCRButton {
+                Button(action: {
+                    vm.close()
+                    ScreenCaptureOCRService.shared.capture(mode: .ocrText)
+                }) {
+                    headerIconSlot("text.viewfinder", color: .white)
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help("Text Capture (OCR) - Right-click for Element / Area Capture & Audio Output")
+                .contextMenu {
+                    Button("Capture Screen Text (OCR → Clipboard)") {
+                        vm.close()
+                        ScreenCaptureOCRService.shared.capture(mode: .ocrText)
+                    }
+                    Button("Capture Area → Shelf") {
+                        vm.close()
+                        ScreenCaptureOCRService.shared.capture(mode: .areaToShelf)
+                    }
+                    Button("Capture Window / Element → Shelf") {
+                        vm.close()
+                        ScreenCaptureOCRService.shared.capture(mode: .windowToShelf)
+                    }
+                    Divider()
+                    Button("Switch Audio Output…") {
+                        coordinator.currentView = .home
+                        if !AudioOutputRoutingMenu.shared.showPanelInHome {
+                            AudioOutputRoutingMenu.shared.togglePanel()
+                        }
+                    }
+                }
+            }
+        case .caffeine:
+            if showCaffeineButton {
+                Button(action: {
+                    toggleView(.caffeine)
+                }) {
+                    headerIconSlot(
+                        caffeine.isActive ? "cup.and.saucer.fill" : "cup.and.saucer",
+                        color: caffeine.isActive || coordinator.currentView == .caffeine ? CaffeinePickerView.accent : .white
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help(String(localized: "Keep Mac Awake (Caffeine)"))
+            }
+        case .timer:
+            if showTimerButton {
+                Button(action: {
+                    toggleView(.timer)
+                }) {
+                    headerIconSlot(
+                        notchTimer.isActive ? "timer.circle.fill" : "timer",
+                        color: notchTimer.isActive || coordinator.currentView == .timer ? NotchTimerManager.accent : .white
+                    )
+                }
+                .buttonStyle(PlainButtonStyle())
+                .help(
+                    notchTimer.isActive
+                        ? String(localized: "Timer: \(notchTimer.remainingText)")
+                        : String(localized: "Start a Timer")
+                )
+            }
+        case .settings:
+            // No free room is left in the header: a ready update takes the settings
+            // button's place until it is installed (settings stay in its right-click menu)
+            if updateReady.showsNotice {
+                UpdateReadyPill()
+                    .transition(.scale(scale: 0.8).combined(with: .opacity))
+            } else if settingsIconInNotch {
+                Button(action: {
+                    DispatchQueue.main.async {
+                        SettingsWindowController.shared.showWindow()
+                    }
+                }) {
+                    headerIconSlot("gear", color: .white)
+                }
+                .buttonStyle(PlainButtonStyle())
+            }
+        case .battery:
+            if showBatteryIndicator {
+                BoringBatteryView(
+                    batteryWidth: 28,
+                    isCharging: batteryModel.isCharging,
+                    isInLowPowerMode: batteryModel.isInLowPowerMode,
+                    isPluggedIn: batteryModel.isPluggedIn,
+                    levelBattery: batteryModel.levelBattery,
+                    maxCapacity: batteryModel.maxCapacity,
+                    timeToFullCharge: batteryModel.timeToFullCharge,
+                    isForNotification: false
+                )
+                .frame(height: 26)
+                .padding(.leading, 6)
+            }
+        }
     }
 
     @ViewBuilder

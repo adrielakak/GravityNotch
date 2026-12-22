@@ -27,7 +27,24 @@ struct WheelPicker: View {
     @Binding var selectedDate: Date
     @State private var dragOffset: CGFloat = 0
     @State private var haptics: Bool = false
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
     let config: Config
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
+
+    private var reactiveAccentBackground: Color {
+        if useCustomAccentColor, let data = customAccentColorData,
+           let nsColor = try? NSKeyedUnarchiver.unarchivedObject(ofClass: NSColor.self, from: data) {
+            return Color(nsColor: nsColor.withSystemEffect(.disabled))
+        }
+        return reactiveAccent.opacity(0.25)
+    }
 
     var body: some View {
         let dateCount = Self.totalDateItems(config: config)
@@ -146,7 +163,7 @@ struct WheelPicker: View {
         return Button(action: onClick) {
             ZStack {
                 RoundedRectangle(cornerRadius: 8)
-                    .fill(isSelected ? Color.effectiveAccentBackground : Color.black.opacity(0.01))
+                    .fill(isSelected ? reactiveAccentBackground : Color.clear)
                 VStack(spacing: 8) {
                     dayText(date: dateToString(for: date), isToday: isToday, isSelected: isSelected)
                     dateCircle(date: date, isToday: isToday, isSelected: isSelected)
@@ -170,7 +187,7 @@ struct WheelPicker: View {
     private func dateCircle(date: Date, isToday: Bool, isSelected: Bool) -> some View {
         ZStack {
             Circle()
-                .fill(isToday ? Color.effectiveAccent : .clear)
+                .fill(isToday ? reactiveAccent : .clear)
                 .frame(width: 20, height: 20)
                 .overlay(
                     Circle()
@@ -359,23 +376,20 @@ struct CalendarView: View {
                 }
                 .fixedSize(horizontal: true, vertical: false)
 
-                ZStack(alignment: .top) {
-                    WheelPicker(selectedDate: $selectedDate, config: Config())
-                    HStack(alignment: .top) {
+                WheelPicker(selectedDate: $selectedDate, config: Config())
+                    .mask(
                         LinearGradient(
-                            colors: [Color.black, .clear], startPoint: .leading, endPoint: .trailing
+                            stops: [
+                                .init(color: .clear, location: 0.0),
+                                .init(color: .black, location: 0.14),
+                                .init(color: .black, location: 0.86),
+                                .init(color: .clear, location: 1.0)
+                            ],
+                            startPoint: .leading,
+                            endPoint: .trailing
                         )
-                        .frame(width: 20)
-                        Spacer()
-                        LinearGradient(
-                            colors: [.clear, Color.black], startPoint: .leading, endPoint: .trailing
-                        )
-                        .frame(width: 20)
-                    }
+                    )
                     .frame(height: 50)
-                    .allowsHitTesting(false)
-                }
-                .frame(height: 50)
             }
             .frame(height: 50)
 

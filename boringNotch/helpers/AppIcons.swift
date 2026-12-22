@@ -1300,7 +1300,7 @@ struct BluetoothAudioClosedNotchView: View {
             .offset(x: appeared || reduceMotion ? 0 : 4)
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .frame(width: closedHeight > 0 ? max(20, centerSpacerWidth) : 18)
 
             HStack(spacing: 6) {
@@ -2169,7 +2169,7 @@ struct ListeningModeClosedNotchView: View {
             .offset(x: appeared || reduceMotion ? 0 : 4)
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .frame(width: closedHeight > 0 ? max(20, centerSpacerWidth) : 18)
 
             HStack(spacing: 6) {
@@ -2645,7 +2645,7 @@ struct SystemNotificationClosedNotchView: View {
             .offset(x: appeared || reduceMotion ? 0 : 4)
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .frame(width: closedHeight > 0 ? max(20, centerSpacerWidth) : 18)
 
             HStack(spacing: 5.5) {
@@ -3399,7 +3399,7 @@ struct TimerClosedNotchView: View {
             .offset(x: appeared || reduceMotion ? 0 : 6)
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .frame(width: closedHeight > 0 ? max(20, centerSpacerWidth) : 18)
 
             Text(timer.remainingText)
@@ -4368,9 +4368,18 @@ final class ClipboardHistoryManager: ObservableObject {
 
 struct ClipboardNotchView: View {
     @ObservedObject private var manager = ClipboardHistoryManager.shared
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
     @State private var isSelecting: Bool = false
     @State private var selectedIDs: Set<UUID> = []
     @State private var showingClearOptions: Bool = false
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     var body: some View {
         let filtered = manager.filteredItems
@@ -4644,7 +4653,7 @@ struct ClipboardNotchView: View {
             } else {
                 Image(systemName: item.iconName)
                     .font(.system(size: 10, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(reactiveAccent)
             }
 
             Text(item.kind.localizedBadge)
@@ -5332,8 +5341,17 @@ final class PlayingNextManager: ObservableObject {
 struct AudioOutputPanelView: View {
     @ObservedObject var routing = AudioOutputRoutingMenu.shared
     @ObservedObject var volumeManager = VolumeManager.shared
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
     @State private var dragVolume: Float?
     @State private var holdsNotchOpen: Bool = false
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     private var volume: Float {
         dragVolume ?? (volumeManager.isMuted ? 0 : volumeManager.rawVolume)
@@ -5344,7 +5362,7 @@ struct AudioOutputPanelView: View {
             HStack(spacing: 6) {
                 Image(systemName: "airplayaudio")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(reactiveAccent)
                 Text("Audio Output")
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
@@ -5457,7 +5475,7 @@ struct AudioOutputPanelView: View {
         HStack(spacing: 7) {
             Image(systemName: device.symbolName)
                 .font(.system(size: 11, weight: .medium))
-                .foregroundStyle(device.isDefault ? Color.accentColor : .white.opacity(0.75))
+                .foregroundStyle(device.isDefault ? reactiveAccent : .white.opacity(0.75))
                 .frame(width: 16)
             Text(device.name)
                 .font(.system(size: 11, weight: .medium))
@@ -5467,14 +5485,14 @@ struct AudioOutputPanelView: View {
             if device.isDefault {
                 Image(systemName: "checkmark")
                     .font(.system(size: 9, weight: .bold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(reactiveAccent)
             }
         }
         .padding(.horizontal, 6)
         .padding(.vertical, 5)
         .background(
             RoundedRectangle(cornerRadius: 7, style: .continuous)
-                .fill(device.isDefault ? Color.accentColor.opacity(0.16) : Color.white.opacity(0.05))
+                .fill(device.isDefault ? reactiveAccent.opacity(0.16) : Color.white.opacity(0.05))
         )
         .contentShape(RoundedRectangle(cornerRadius: 7))
         .onTapGesture {
@@ -5487,13 +5505,22 @@ struct AudioOutputPanelView: View {
 
 struct PlayingNextView: View {
     @ObservedObject var manager = PlayingNextManager.shared
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             HStack(spacing: 6) {
                 Image(systemName: "music.note.list")
                     .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(Color.accentColor)
+                    .foregroundStyle(reactiveAccent)
                 Text(manager.isShuffleOn ? String(localized: "In This Playlist") : String(localized: "Playing Next"))
                     .font(.system(size: 12, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white)
@@ -5529,7 +5556,7 @@ struct PlayingNextView: View {
                 HStack(spacing: 5) {
                     Image(systemName: "shuffle")
                         .font(.system(size: 9, weight: .semibold))
-                        .foregroundStyle(Color.accentColor)
+                        .foregroundStyle(reactiveAccent)
                     Text("Shuffle is on: Music hides its real order")
                         .font(.system(size: 9, weight: .medium))
                         .foregroundStyle(.white.opacity(0.7))
@@ -5553,7 +5580,7 @@ struct PlayingNextView: View {
                 .padding(.vertical, 4)
                 .background(
                     RoundedRectangle(cornerRadius: 7, style: .continuous)
-                        .fill(Color.accentColor.opacity(0.12))
+                        .fill(reactiveAccent.opacity(0.12))
                 )
             }
 
@@ -8949,7 +8976,7 @@ struct AgentClosedNotchView: View {
             .frame(width: wingSpan, height: wingSpan, alignment: .center)
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .frame(width: max(20, centerSpacerWidth))
 
             ZStack {
@@ -11789,6 +11816,12 @@ final class AppleMusicLyricsService: ObservableObject {
             rejectedUserToken = userToken
             signOut(forgetWebSession: false)
         } catch {
+            Self.logger.error("Apple Music lyrics lookup failed: \(String(describing: error), privacy: .public)")
+        }
+        return nil
+    }
+
+    private func fetchLyrics(songID: String, storefront: String, userToken: String) async throws -> AppleMusicLyrics? {
         for kind in ["syllable-lyrics", "lyrics"] {
             do {
                 let data = try await request("/v1/catalog/\(storefront)/songs/\(songID)/\(kind)", userToken: userToken)
@@ -15455,7 +15488,7 @@ struct UpdateReadyClosedView: View {
             .frame(width: Self.wingWidth, alignment: .leading)
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .frame(width: notchWidth + 10)
 
             Text(manager.readyVersion ?? "")
@@ -15479,7 +15512,7 @@ struct UpdateReadyPill: View {
         } label: {
             // Same capsule, size and inherited font as the other header buttons, only the color differs
             Capsule()
-                .fill(.black)
+                .fill(Color.white.opacity(0.08))
                 .frame(width: 30, height: 30)
                 .overlay {
                     Image(systemName: "arrow.down")

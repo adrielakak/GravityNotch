@@ -82,11 +82,15 @@ struct AlbumArtView: View {
     }
 
     private var albumArtDarkOverlay: some View {
-        Rectangle()
-            .aspectRatio(1, contentMode: .fit)
-            .foregroundColor(Color.black)
-            .opacity(musicManager.isPlaying ? 0 : 0.8)
-            .blur(radius: 50)
+        RoundedRectangle(
+            cornerRadius: Defaults[.cornerRadiusScaling]
+                ? MusicPlayerImageSizes.cornerRadiusInset.opened
+                : MusicPlayerImageSizes.cornerRadiusInset.closed
+        )
+        .fill(Color.black.opacity(musicManager.isPlaying ? 0 : 0.45))
+        .aspectRatio(1, contentMode: .fit)
+        .scaleEffect(musicManager.isPlaying ? 1 : 0.85)
+        .allowsHitTesting(false)
     }
                 
 
@@ -142,6 +146,15 @@ struct MusicControlsView: View {
     @Default(.playerColorTinting) private var playerColorTinting
     @Default(.showCalendar) private var showCalendar
     @Default(.showMirror) private var showMirror
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     var body: some View {
         VStack(alignment: .leading) {
@@ -290,11 +303,11 @@ struct MusicControlsView: View {
         case .favorite:
             FavoriteControlButton()
         case .audioOutput:
-            HoverButton(icon: "airplayaudio", iconColor: audioRouting.showPanelInHome ? .effectiveAccent : .primary, scale: .medium) {
+            HoverButton(icon: "airplayaudio", iconColor: audioRouting.showPanelInHome ? reactiveAccent : .primary, scale: .medium) {
                 audioRouting.togglePanel()
             }
         case .playingNext:
-            HoverButton(icon: "music.note.list", iconColor: playingNext.showQueueInHome ? .effectiveAccent : .primary, scale: .medium) {
+            HoverButton(icon: "music.note.list", iconColor: playingNext.showQueueInHome ? reactiveAccent : .primary, scale: .medium) {
                 playingNext.toggleQueueView()
             }
         case .goBackward:
@@ -522,6 +535,10 @@ struct NotchHomeView: View {
 struct MusicSliderView: View {
     @ObservedObject private var autoMixMonitor = AppleMusicAutoMixMonitor.shared
     @Default(.showAutoMixIndicator) private var showAutoMixIndicator
+    @Default(.sliderColor) private var sliderColor
+    @Default(.playerColorTinting) private var playerColorTinting
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
     @Binding var sliderValue: Double
     @Binding var duration: Double
     @Binding var lastDragged: Date
@@ -534,10 +551,16 @@ struct MusicSliderView: View {
     let isPlaying: Bool
     var onValueChange: (Double) -> Void
 
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     var body: some View {
         let safeDuration = duration.isFinite ? max(0, duration) : 0
-        let tintColor = Defaults[.playerColorTinting]
+        let tintColor = playerColorTinting
             ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.65)
             : .gray
         let isAutoMixing = autoMixMonitor.isMixing && showAutoMixIndicator
@@ -545,9 +568,9 @@ struct MusicSliderView: View {
             CustomSlider(
                 value: $sliderValue,
                 range: 0...safeDuration,
-                color: Defaults[.sliderColor] == SliderColorEnum.albumArt
+                color: sliderColor == SliderColorEnum.albumArt
                     ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.8)
-                    : Defaults[.sliderColor] == SliderColorEnum.accent ? .effectiveAccent : .white,
+                    : sliderColor == SliderColorEnum.accent ? reactiveAccent : .white,
                 dragging: $dragging,
                 lastDragged: $lastDragged,
                 onValueChange: onValueChange
@@ -570,7 +593,7 @@ struct MusicSliderView: View {
             .animation(.spring(response: 0.38, dampingFraction: 0.94), value: isAutoMixing)
             .fontWeight(.medium)
             .foregroundColor(
-                Defaults[.playerColorTinting]
+                playerColorTinting
                     ? Color(nsColor: color).ensureMinimumBrightness(factor: 0.6) : .gray
             )
             .font(.caption)

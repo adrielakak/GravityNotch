@@ -110,7 +110,8 @@ find_sign_update() {
 }
 
 echo "Signing app bundle (identity: $CODESIGN_IDENTITY)..."
-codesign --force --deep -s "$CODESIGN_IDENTITY" "$STAGED_APP"
+codesign --force --deep --preserve-metadata=identifier,entitlements,flags,runtime -s "$CODESIGN_IDENTITY" "$STAGED_APP"
+codesign --verify --deep --strict "$STAGED_APP"
 
 echo "Packaging $DMG_OUTPUT..."
 "$SCRIPT_DIR/create_dmg.sh" "$STAGED_APP" "$DMG_OUTPUT" "GravityNotch"

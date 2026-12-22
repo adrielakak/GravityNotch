@@ -20,6 +20,15 @@ struct ShelfItemView: View {
     @State private var showStack = false
     @State private var cachedPreviewImage: NSImage?
     @State private var debouncedDropTarget = false
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     private var isSelected: Bool { viewModel.isSelected }
     private var shouldHideDuringDrag: Bool { selection.isDragging && selection.isSelected(item.id) && false }
@@ -132,9 +141,9 @@ struct ShelfItemView: View {
 
     private var backgroundColor: Color {
         if debouncedDropTarget {
-            return Color.accentColor.opacity(0.25)
+            return reactiveAccent.opacity(0.25)
         } else if isSelected {
-            return Color.accentColor.opacity(0.15)
+            return reactiveAccent.opacity(0.15)
         } else {
             return Color.clear
         }
@@ -142,9 +151,9 @@ struct ShelfItemView: View {
 
     private var strokeColor: Color {
         if debouncedDropTarget {
-            return Color.accentColor.opacity(0.9)
+            return reactiveAccent.opacity(0.9)
         } else if isSelected {
-            return Color.accentColor.opacity(0.8)
+            return reactiveAccent.opacity(0.8)
         } else {
             return Color.clear
         }

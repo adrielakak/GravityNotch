@@ -1381,6 +1381,38 @@
         }
       }
     },
+    "Accent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accent"
+          }
+        }
+      }
+    },
+    "Accent Glow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accent Glow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lueur d'accent"
+          }
+        }
+      }
+    },
     "Accent color" : {
       "localizations" : {
         "ar" : {
@@ -2126,6 +2158,22 @@
         }
       }
     },
+    "Add:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Add:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ajouter :"
+          }
+        }
+      }
+    },
     "Additional features" : {
       "localizations" : {
         "ar" : {
@@ -2326,6 +2374,22 @@
         }
       }
     },
+    "Advanced Media Options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Advanced Media Options"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options média avancées"
+          }
+        }
+      }
+    },
     "Agents" : {
       "localizations" : {
         "en" : {
@@ -2374,6 +2438,22 @@
         }
       }
     },
+    "Album Art" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Album Art"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pochette"
+          }
+        }
+      }
+    },
     "All done!" : {
       "localizations" : {
         "en" : {
@@ -2386,6 +2466,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "J'ai terminé !"
+          }
+        }
+      }
+    },
+    "All tabs & header tools are visible. Drag directly on the notch above." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All tabs & header tools are visible. Drag directly on the notch above."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tous les onglets et outils sont affichés. Glissez directement sur la notch ci-dessus."
           }
         }
       }
@@ -2834,6 +2930,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Animer les lettres au fil du chant"
+          }
+        }
+      }
+    },
+    "Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Anime les basses à gauche et les aigus à droite à partir du son réel du Mac (enregistrement de l’audio du système uniquement, aucun accès à l’écran)."
           }
         }
       }
@@ -4278,6 +4390,22 @@
         }
       }
     },
+    "Caffeine" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffeine"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caffeine"
+          }
+        }
+      }
+    },
     "Caffeine Active (%@) - Right-click for timer" : {
       "localizations" : {
         "en" : {
@@ -4390,6 +4518,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "日历"
+          }
+        }
+      }
+    },
+    "Calendar & Reminders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendar & Reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Calendrier et Rappels"
           }
         }
       }
@@ -4590,6 +4734,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "日历"
+          }
+        }
+      }
+    },
+    "Camera" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Camera"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Caméra"
           }
         }
       }
@@ -5854,6 +6014,22 @@
         }
       }
     },
+    "Click to open file · ⌥-click to reveal in Finder" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Click to open file · ⌥-click to reveal in Finder"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Cliquer pour ouvrir · ⌥-clic pour afficher dans le Finder"
+          }
+        }
+      }
+    },
     "Click to toggle remaining / total time" : {
       "localizations" : {
         "en" : {
@@ -6118,6 +6294,22 @@
         }
       }
     },
+    "Closed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Closed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Fermée"
+          }
+        }
+      }
+    },
     "Closed Notch" : {
       "localizations" : {
         "ar" : {
@@ -6350,38 +6542,6 @@
         }
       }
     },
-    "Real-time audio spectrogram" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Real-time audio spectrogram"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Spectrogramme audio en temps réel"
-          }
-        }
-      }
-    },
-    "Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Animates bass on the left and treble on the right from live system audio (System Audio Recording Only, no screen access)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Anime les basses à gauche et les aigus à droite à partir du son réel du Mac (enregistrement de l’audio du système uniquement, aucun accès à l’écran)."
-          }
-        }
-      }
-    },
     "Colored spectrogram" : {
       "localizations" : {
         "ar" : {
@@ -6478,6 +6638,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Colored spectrogram"
+          }
+        }
+      }
+    },
+    "Colors & Surface" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Colors & Surface"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleurs et surface"
           }
         }
       }
@@ -6594,6 +6770,118 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Compresser"
+          }
+        }
+      }
+    },
+    "Configure Battery" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Battery"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer la Batterie"
+          }
+        }
+      }
+    },
+    "Configure Calendar & Reminders" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Calendar & Reminders"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer le Calendrier et les Rappels"
+          }
+        }
+      }
+    },
+    "Configure Clips" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Clips"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer le Presse-papiers"
+          }
+        }
+      }
+    },
+    "Configure Coding Agents" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Coding Agents"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer les Agents de code"
+          }
+        }
+      }
+    },
+    "Configure HUD & Notifications" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure HUD & Notifications"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer le HUD et les notifications"
+          }
+        }
+      }
+    },
+    "Configure Header Tools" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Header Tools"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer les outils d'en-tête"
+          }
+        }
+      }
+    },
+    "Configure Shelf" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configure Shelf"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Configurer l'Étagère"
           }
         }
       }
@@ -7226,6 +7514,22 @@
         }
       }
     },
+    "Custom Color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom Color"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleur libre"
+          }
+        }
+      }
+    },
     "Custom height" : {
       "localizations" : {
         "ar" : {
@@ -7622,6 +7926,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "自定义可视化器（Lottie）"
+          }
+        }
+      }
+    },
+    "Custom volume, brightness, AirPods, Focus and Handoff overlays" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Custom volume, brightness, AirPods, Focus and Handoff overlays"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Volume, luminosité, AirPods, Concentration et Handoff dans la notch"
           }
         }
       }
@@ -8690,6 +9010,22 @@
         }
       }
     },
+    "Drag any button onto one of the 6 player slots in the notch above (or click to fill an empty slot):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag any button onto one of the 6 player slots in the notch above (or click to fill an empty slot):"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez un bouton sur l'un des 6 emplacements de la notch ci-dessus (ou cliquez pour remplir une case vide) :"
+          }
+        }
+      }
+    },
     "Drag items in the preview to reorder or drop from the palette" : {
       "localizations" : {
         "ar" : {
@@ -8790,6 +9126,22 @@
         }
       }
     },
+    "Drag items to reorder · Click × to hide" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drag items to reorder · Click × to hide"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Glissez pour réordonner · × pour masquer"
+          }
+        }
+      }
+    },
     "Drop files here" : {
       "localizations" : {
         "ar" : {
@@ -8830,8 +9182,8 @@
         },
         "fr" : {
           "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Déposer les fichiers ici"
+            "state" : "translated",
+            "value" : "Déposez vos fichiers ici"
           }
         },
         "hu" : {
@@ -8886,6 +9238,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "拖放文件到这里"
+          }
+        }
+      }
+    },
+    "Drop files onto the notch for quick access and AirDrop sharing" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Drop files onto the notch for quick access and AirDrop sharing"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Déposez vos fichiers sur la notch pour y accéder ou les partager via AirDrop"
           }
         }
       }
@@ -11776,6 +12144,38 @@
         }
       }
     },
+    "HUD" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD"
+          }
+        }
+      }
+    },
+    "HUD & System Notifications" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD & System Notifications"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "HUD et notifications système"
+          }
+        }
+      }
+    },
     "HUD style" : {
       "localizations" : {
         "ar" : {
@@ -11976,6 +12376,22 @@
         }
       }
     },
+    "Header Quick Tools" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Header Quick Tools"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Outils rapides de l'en-tête"
+          }
+        }
+      }
+    },
     "Hide Lock Screen Music Preview" : {
       "localizations" : {
         "en" : {
@@ -11988,6 +12404,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Masquer l'aperçu du lecteur de l'écran verrouillé"
+          }
+        }
+      }
+    },
+    "Hide Sneak Peek" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide Sneak Peek"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer Sneak Peek"
           }
         }
       }
@@ -12524,6 +12956,22 @@
         }
       }
     },
+    "Hide tab" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide tab"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer l'onglet"
+          }
+        }
+      }
+    },
     "Hide title bar" : {
       "localizations" : {
         "ar" : {
@@ -12620,6 +13068,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Hide title bar"
+          }
+        }
+      }
+    },
+    "Hide tool" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hide tool"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Masquer l'outil"
           }
         }
       }
@@ -13497,6 +13961,22 @@
         }
       }
     },
+    "Keep a searchable clipboard history right inside your notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Keep a searchable clipboard history right inside your notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Gardez un historique du presse-papiers recherchable dans la notch"
+          }
+        }
+      }
+    },
     "Keep your Mac awake" : {
       "localizations" : {
         "en" : {
@@ -13741,6 +14221,22 @@
         }
       }
     },
+    "Liquid Rim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Rim"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liquid Rim"
+          }
+        }
+      }
+    },
     "Listening Mode Off" : {
       "localizations" : {
         "en" : {
@@ -13753,6 +14249,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Mode d’écoute désactivé"
+          }
+        }
+      }
+    },
+    "Live battery indicator, percentage and power alerts in the notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Live battery indicator, percentage and power alerts in the notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Indicateur de batterie, pourcentage et alertes de charge dans la notch"
           }
         }
       }
@@ -14469,6 +14981,22 @@
         }
       }
     },
+    "Match accent" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Match accent"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivre l'accent"
+          }
+        }
+      }
+    },
     "Match album art" : {
       "localizations" : {
         "en" : {
@@ -14781,6 +15309,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Match real notch height"
+          }
+        }
+      }
+    },
+    "Matches album art" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Matches album art"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suit la pochette d'album"
           }
         }
       }
@@ -15801,6 +16345,22 @@
         }
       }
     },
+    "Modules" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modules"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Modules"
+          }
+        }
+      }
+    },
     "Monitors local Claude Code, Antigravity, and Codex CLI sessions and shows live phases in the notch." : {
       "localizations" : {
         "en" : {
@@ -16029,6 +16589,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "音乐源"
+          }
+        }
+      }
+    },
+    "Music Sync" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Music Sync"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Synchro Musique"
           }
         }
       }
@@ -16994,6 +17570,22 @@
         }
       }
     },
+    "None" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "None"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Aucun"
+          }
+        }
+      }
+    },
     "Not Now" : {
       "localizations" : {
         "ar" : {
@@ -17206,6 +17798,38 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Notch行为"
+          }
+        }
+      }
+    },
+    "Notch border" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notch border"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Contour de la notch"
+          }
+        }
+      }
+    },
+    "Notch color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notch color"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Couleur de la notch"
           }
         }
       }
@@ -17510,6 +18134,22 @@
         }
       }
     },
+    "Notch surface" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Notch surface"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Surface de la notch"
+          }
+        }
+      }
+    },
     "Nothing Playing" : {
       "localizations" : {
         "en" : {
@@ -17554,6 +18194,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "OCR"
+          }
+        }
+      }
+    },
+    "OCR Capture" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OCR Capture"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture OCR"
           }
         }
       }
@@ -18594,6 +19250,22 @@
         }
       }
     },
+    "Player Buttons" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Player Buttons"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boutons lecteur"
+          }
+        }
+      }
+    },
     "Player tinting" : {
       "localizations" : {
         "en" : {
@@ -19102,6 +19774,38 @@
         }
       }
     },
+    "Pure OLED" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pure OLED"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OLED Pur"
+          }
+        }
+      }
+    },
+    "Pure OLED blends seamlessly with the MacBook camera notch. Tinted Glow keeps the camera area pure black and subtly tints the expanded notch." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pure OLED blends seamlessly with the MacBook camera notch. Tinted Glow keeps the camera area pure black and subtly tints the expanded notch."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "OLED Pur se fond totalement avec l'encoche caméra du MacBook. Teinté ouvert garde le haut noir pur et teinte subtilement la notch déployée."
+          }
+        }
+      }
+    },
     "Quick Look" : {
       "localizations" : {
         "en" : {
@@ -19314,6 +20018,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Quick Share Service"
+          }
+        }
+      }
+    },
+    "Quick Themes" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quick Themes"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Thèmes rapides"
           }
         }
       }
@@ -19610,6 +20330,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "C'est prêt !"
+          }
+        }
+      }
+    },
+    "Real-time audio spectrogram" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Real-time audio spectrogram"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Spectrogramme audio en temps réel"
           }
         }
       }
@@ -20542,6 +21278,22 @@
         }
       }
     },
+    "Reset layout to defaults" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset layout to defaults"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la disposition par défaut"
+          }
+        }
+      }
+    },
     "Reset player position" : {
       "localizations" : {
         "en" : {
@@ -21136,6 +21888,22 @@
         }
       }
     },
+    "Seamless pure black" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Seamless pure black"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Noir pur invisible"
+          }
+        }
+      }
+    },
     "Search clipboard…" : {
       "localizations" : {
         "en" : {
@@ -21164,6 +21932,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Recherche"
+          }
+        }
+      }
+    },
+    "See upcoming events and reminders right inside the expanded notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "See upcoming events and reminders right inside the expanded notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affichez vos prochains événements et rappels dans la notch ouverte"
           }
         }
       }
@@ -22008,6 +22792,22 @@
         }
       }
     },
+    "Show OCR button in notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show OCR button in notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le bouton OCR dans la notch"
+          }
+        }
+      }
+    },
     "Show Shelf tab" : {
       "localizations" : {
         "en" : {
@@ -22452,6 +23252,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Afficher dans le Finder"
+          }
+        }
+      }
+    },
+    "Show in Music" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show in Music"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher dans Musique"
           }
         }
       }
@@ -23104,6 +23920,22 @@
         }
       }
     },
+    "Show percentage in open notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show percentage in open notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le pourcentage en mode ouvert"
+          }
+        }
+      }
+    },
     "Show power status icons" : {
       "localizations" : {
         "ar" : {
@@ -23500,38 +24332,6 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Show sneak peek on playback changes"
-          }
-        }
-      }
-    },
-    "Click to open file · ⌥-click to reveal in Finder" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Click to open file · ⌥-click to reveal in Finder"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Cliquer pour ouvrir · ⌥-clic pour afficher dans le Finder"
-          }
-        }
-      }
-    },
-    "Show in Music" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show in Music"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher dans Musique"
           }
         }
       }
@@ -24525,6 +25325,70 @@
         }
       }
     },
+    "Studio" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Studio"
+          }
+        }
+      }
+    },
+    "Studio.Mode.Open" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouverte"
+          }
+        }
+      }
+    },
+    "Subtle Glass" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtle Glass"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Verre discret"
+          }
+        }
+      }
+    },
+    "Subtle glass outline" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Subtle glass outline"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Liseré verre discret"
+          }
+        }
+      }
+    },
     "Support Us" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -24906,6 +25770,38 @@
         }
       }
     },
+    "Test HUD level" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test HUD level"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester le niveau HUD"
+          }
+        }
+      }
+    },
+    "Test Sneak Peek" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Test Sneak Peek"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tester Sneak Peek"
+          }
+        }
+      }
+    },
     "Text Capture (OCR) - Right-click for Element / Area Capture & Audio Output" : {
       "localizations" : {
         "en" : {
@@ -25054,6 +25950,22 @@
         }
       }
     },
+    "Timer" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteur"
+          }
+        }
+      }
+    },
     "Timer: %@" : {
       "localizations" : {
         "en" : {
@@ -25066,6 +25978,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Minuteur : %@"
+          }
+        }
+      }
+    },
+    "Tint intensity" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tint intensity"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intensité de la teinte"
           }
         }
       }
@@ -25166,6 +26094,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Tint progress bar with accent color"
+          }
+        }
+      }
+    },
+    "Tinted Glow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinted Glow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Teinté ouvert"
+          }
+        }
+      }
+    },
+    "Tinted glow & rim" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tinted glow & rim"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lueur et contour teintés"
+          }
+        }
+      }
+    },
+    "Toggle Clips:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Clips:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher Clips :"
+          }
+        }
+      }
+    },
+    "Toggle Mirror camera, OCR capture, Caffeine, Timer and Settings icon" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Mirror camera, OCR capture, Caffeine, Timer and Settings icon"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activez la caméra Miroir, l'OCR, Caffeine, le Minuteur et l'icône Réglages"
           }
         }
       }
@@ -25382,6 +26374,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Agrandir ou réduire la pochette"
+          }
+        }
+      }
+    },
+    "Track live Claude Code, Antigravity and Codex sessions in the notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Track live Claude Code, Antigravity and Codex sessions in the notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Suivez vos sessions Claude Code, Antigravity et Codex en direct dans la notch"
           }
         }
       }
@@ -26659,6 +27667,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "View on GitHub: pear-devs/pear-desktop"
+          }
+        }
+      }
+    },
+    "Visual & Layout Options" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Visual & Layout Options"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Options visuelles et de taille"
           }
         }
       }

@@ -7,6 +7,7 @@
 
 import SwiftUI
 import AppKit
+import Defaults
 
 struct ShelfView: View {
     @EnvironmentObject var vm: BoringViewModel
@@ -14,7 +15,16 @@ struct ShelfView: View {
     @StateObject var selection = ShelfSelectionModel.shared
     @StateObject private var quickLookService = QuickLookService()
     @State private var showingClearOptions = false
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
     private let spacing: CGFloat = 8
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
 
     var body: some View {
         HStack(spacing: 12) {
@@ -76,7 +86,7 @@ struct ShelfView: View {
             RoundedRectangle(cornerRadius: 16)
                 .stroke(
                     vm.dragDetectorTargeting
-                        ? Color.accentColor.opacity(0.9)
+                        ? reactiveAccent.opacity(0.9)
                         : Color.white.opacity(0.1),
                     style: StrokeStyle(lineWidth: 3, lineCap: .round, dash: [10])
                 )

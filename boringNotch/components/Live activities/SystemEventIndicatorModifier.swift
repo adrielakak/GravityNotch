@@ -15,6 +15,7 @@ struct SystemEventIndicatorModifier: View {
     @Binding var icon: String
     let showSlider: Bool = false
     var sendEventBack: (CGFloat) -> Void
+    @Default(.showClosedNotchHUDPercentage) private var showClosedNotchHUDPercentage
     
     var body: some View {
         HStack(spacing: 14) {
@@ -55,7 +56,7 @@ struct SystemEventIndicatorModifier: View {
                 DraggableProgressBar(value: $value, onChange: { newVal in
                     sendEventBack(newVal)
                 })
-                if Defaults[.showClosedNotchHUDPercentage] {
+                if showClosedNotchHUDPercentage {
                     Text("\(Int(value * 100))%")
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.white)
@@ -94,10 +95,24 @@ struct DraggableProgressBar: View {
     @EnvironmentObject var vm: BoringViewModel
     @Binding var value: CGFloat
     var onChange: ((CGFloat) -> Void)? = nil
-    
+
+    @Default(.enableGradient) private var enableGradient
+    @Default(.systemEventIndicatorUseAccent) private var systemEventIndicatorUseAccent
+    @Default(.systemEventIndicatorShadow) private var systemEventIndicatorShadow
+    @Default(.inlineHUD) private var inlineHUD
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
+
     @State private var isDragging = false
     @State private var dragOffset: CGFloat = 0
-    
+
+    private var reactiveAccent: Color {
+        if useCustomAccentColor, let data = customAccentColorData {
+            return NotchColorCodec.decode(data, fallback: .accentColor)
+        }
+        return .accentColor
+    }
+
     var body: some View {
         VStack {
             GeometryReader { geo in
@@ -106,20 +121,20 @@ struct DraggableProgressBar: View {
                         .fill(.tertiary)
                     Capsule()
                         .fill(
-                            Defaults[.enableGradient] ?
+                            enableGradient ?
                                 AnyShapeStyle(LinearGradient(
-                                    colors: Defaults[.systemEventIndicatorUseAccent] ?
-                                        [Color.effectiveAccent, Color.effectiveAccent.ensureMinimumBrightness(factor: 0.2)] :
+                                    colors: systemEventIndicatorUseAccent ?
+                                        [reactiveAccent, reactiveAccent.ensureMinimumBrightness(factor: 0.2)] :
                                         [Color.white, Color.white.opacity(0.2)],
                                     startPoint: .trailing,
                                     endPoint: .leading
                                 )) :
-                                AnyShapeStyle(Defaults[.systemEventIndicatorUseAccent] ? Color.effectiveAccent : Color.white)
+                                AnyShapeStyle(systemEventIndicatorUseAccent ? reactiveAccent : Color.white)
                         )
                         .frame(width: max(0, min(geo.size.width * value, geo.size.width)))
-                        .shadow(color: Defaults[.systemEventIndicatorShadow] ?
-                            (Defaults[.systemEventIndicatorUseAccent] ?
-                                Color.effectiveAccent.ensureMinimumBrightness(factor: 0.7) :
+                        .shadow(color: systemEventIndicatorShadow ?
+                            (systemEventIndicatorUseAccent ?
+                                reactiveAccent.ensureMinimumBrightness(factor: 0.7) :
                                 Color.white) :
                             Color.clear,
                             radius: 8, x: 3)
@@ -140,7 +155,7 @@ struct DraggableProgressBar: View {
                         }
                 )
             }
-            .frame(height: Defaults[.inlineHUD] ? isDragging ? 8 : 5 : isDragging ? 9 : 6)
+            .frame(height: inlineHUD ? isDragging ? 8 : 5 : isDragging ? 9 : 6)
         }
     }
     

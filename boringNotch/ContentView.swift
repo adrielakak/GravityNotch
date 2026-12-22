@@ -56,6 +56,10 @@ struct ContentView: View {
     @Default(.sneakPeekStyles) var sneakPeekStyles
     @Default(.coloredSpectrogram) var coloredSpectrogram
     @Default(.playerColorTinting) var playerColorTinting
+    @Default(.notchSurfaceStyle) var notchSurfaceStyle
+    @Default(.notchBorderStyle) var notchBorderStyle
+    @Default(.notchCustomColorData) var notchCustomColorData
+    @Default(.notchTintIntensity) var notchTintIntensity
 
     // Shared interactive spring for movement/resizing to avoid conflicting animations
     private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
@@ -201,13 +205,32 @@ struct ContentView: View {
                             : cornerRadiusInsets.closed.bottom
                     )
                     .padding([.horizontal, .bottom], vm.notchState == .open ? 12 : 0)
-                    .background(.black)
+                    .background {
+                        NotchSurfaceBackground(
+                            surfaceStyle: notchSurfaceStyle,
+                            borderStyle: notchBorderStyle,
+                            customColorData: notchCustomColorData,
+                            tintIntensity: notchTintIntensity,
+                            albumColor: Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.62),
+                            isOpen: vm.notchState == .open
+                        )
+                    }
                     .clipShape(currentNotchShape)
+                    .overlay {
+                        NotchBorderOverlay(
+                            shape: currentNotchShape,
+                            borderStyle: notchBorderStyle,
+                            albumColor: Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.7),
+                            isOpen: vm.notchState == .open
+                        )
+                    }
                     .overlay(alignment: .top) {
-                        Rectangle()
-                            .fill(.black)
-                            .frame(height: 1)
-                            .padding(.horizontal, topCornerRadius)
+                        if notchSurfaceStyle != .customColor {
+                            Rectangle()
+                                .fill(.black)
+                                .frame(height: 1)
+                                .padding(.horizontal, topCornerRadius)
+                        }
                     }
                     .shadow(
                         color: ((vm.notchState == .open || isHovering) && enableShadow)
@@ -441,7 +464,7 @@ struct ContentView: View {
                             .clipped()
 
                             Rectangle()
-                                .fill(.black)
+                                .fill(.clear)
                                 .frame(width: vm.closedNotchSize.width)
 
                             HStack(spacing: 5) {
@@ -637,7 +660,7 @@ struct ContentView: View {
                         height: max(0, vm.effectiveClosedNotchHeight - 12)
                     )
                 Rectangle()
-                    .fill(.black)
+                    .fill(.clear)
                     .frame(width: vm.closedNotchSize.width - 20)
                 MinimalFaceFeatures()
             }
@@ -692,7 +715,7 @@ struct ContentView: View {
                 }
 
             Rectangle()
-                .fill(.black)
+                .fill(.clear)
                 .overlay(
                     HStack(alignment: .top) {
                         if coordinator.expandingView.show
