@@ -48,9 +48,16 @@
     }
 
     let tintPending = false;
+    let lastAtHero = null;
+    let heroBottomThreshold = hero.offsetTop + hero.offsetHeight - 2;
+    const measureHero = () => {
+      heroBottomThreshold = hero.offsetTop + hero.offsetHeight - 2;
+    };
     const updateHeroTint = () => {
       tintPending = false;
-      const atHero = hero.getBoundingClientRect().bottom > 2;
+      const atHero = window.scrollY < heroBottomThreshold;
+      if (atHero === lastAtHero) return;
+      lastAtHero = atHero;
       root.classList.toggle("at-hero", atHero);
       if (themeMeta) themeMeta.content = atHero ? "#070910" : "#f5f5f7";
     };
@@ -61,9 +68,9 @@
       }
     };
     window.addEventListener("scroll", scheduleHeroTint, { passive: true });
-    window.addEventListener("resize", scheduleHeroTint, { passive: true });
-    window.addEventListener("pageshow", updateHeroTint);
-    i18n.onChange(scheduleHeroTint);
+    window.addEventListener("resize", () => { measureHero(); scheduleHeroTint(); }, { passive: true });
+    window.addEventListener("pageshow", () => { measureHero(); updateHeroTint(); });
+    i18n.onChange(() => { measureHero(); scheduleHeroTint(); });
     updateHeroTint();
   }
   if (heroVideo && reduceMotion) {
@@ -99,6 +106,13 @@
     let openedAtScrollY = 0;
     let rafPending = false;
     let lastInputWasKeyboard = false;
+    let lastCompact = null;
+    let lastPercent = -1;
+    let lastRatioStr = "";
+    let cachedDocHeight = 0;
+    let cachedMaxScroll = 0;
+    let cachedViewportH = window.innerHeight;
+    let cachedSectionTops = [];
 
     const getDocTop = (el) => {
       let top = 0, node = el;
@@ -106,14 +120,21 @@
       return top;
     };
 
-    const getActiveSection = (scrollY, maxScroll) => {
-      if (maxScroll > 0 && window.innerHeight + scrollY >= document.documentElement.scrollHeight - 24) {
+    const measureLayout = () => {
+      cachedViewportH = window.innerHeight;
+      cachedDocHeight = document.documentElement.scrollHeight;
+      cachedMaxScroll = Math.max(0, cachedDocHeight - cachedViewportH);
+      cachedSectionTops = sections.map((s) => getDocTop(s.el));
+    };
+
+    const getActiveSection = (scrollY) => {
+      if (cachedMaxScroll > 0 && cachedViewportH + scrollY >= cachedDocHeight - 24) {
         return sections[sections.length - 1];
       }
-      const probeY = scrollY + window.innerHeight * 0.35;
+      const probeY = scrollY + cachedViewportH * 0.35;
       let current = sections[0];
-      for (const sec of sections) {
-        if (getDocTop(sec.el) <= probeY) current = sec;
+      for (let i = 0; i < sections.length; i++) {
+        if (cachedSectionTops[i] <= probeY) current = sections[i];
       }
       return current;
     };
@@ -125,36 +146,42 @@
       lastScrollY = scrollY;
 
       const isCompact = scrollY > 80;
-      nav.classList.toggle("island-compact", isCompact);
+      if (isCompact !== lastCompact) {
+        lastCompact = isCompact;
+        nav.classList.toggle("island-compact", isCompact);
+      }
       if (!isCompact) {
-        nav.classList.remove("island-open");
-      } else if (hoverMedia.matches && nav.matches(":hover")) {
-        nav.classList.add("island-open");
+        if (nav.classList.contains("island-open")) nav.classList.remove("island-open");
       } else if (!hoverMedia.matches && nav.classList.contains("island-open") && Math.abs(scrollY - openedAtScrollY) > 50) {
         nav.classList.remove("island-open");
       }
 
-      const maxScroll = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = maxScroll > 0 ? Math.min(1, Math.max(0, scrollY / maxScroll)) : 0;
+      const ratio = cachedMaxScroll > 0 ? Math.min(1, Math.max(0, scrollY / cachedMaxScroll)) : 0;
+      const ratioStr = ratio.toFixed(4);
+      if (ratioStr !== lastRatioStr) {
+        lastRatioStr = ratioStr;
+        progressBar.style.transform = `scaleX(${ratioStr})`;
+      }
       const percent = Math.round(ratio * 100);
-      progressBar.style.width = `${(ratio * 100).toFixed(1)}%`;
-      percentEl.textContent = `${percent}%`;
+      if (percent !== lastPercent) {
+        lastPercent = percent;
+        percentEl.textContent = `${percent}%`;
+      }
 
       if (!sections.length) return;
-      const active = getActiveSection(scrollY, maxScroll);
-      navLinks.forEach((link) => {
-        link.classList.toggle("active-nav", link.dataset.section === active.id);
-      });
-
+      const active = getActiveSection(scrollY);
       if (active.id !== lastSectionId) {
+        navLinks.forEach((link) => {
+          link.classList.toggle("active-nav", link.dataset.section === active.id);
+        });
         indexEl.textContent = active.index;
         const label = t(`sec.${active.id}`);
         nameEl.textContent = label;
         statusBtn.setAttribute("aria-label", t("status.label", { label }));
         if (lastSectionId !== null && sectionWrap && !reduceMotion && sectionWrap.animate) {
           sectionWrap.animate(
-            [{ transform: `translateY(${direction * 6}px)`, opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
-            { duration: 220, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
+            [{ transform: `translateY(${direction * 5}px)`, opacity: 0 }, { transform: "translateY(0)", opacity: 1 }],
+            { duration: 180, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }
           );
         }
         lastSectionId = active.id;
@@ -173,9 +200,14 @@
     }, true);
     document.addEventListener("pointerdown", () => { lastInputWasKeyboard = false; }, true);
 
-    i18n.onChange(() => { lastSectionId = undefined; scheduleUpdate(); });
+    i18n.onChange(() => { lastSectionId = undefined; measureLayout(); scheduleUpdate(); });
     window.addEventListener("scroll", scheduleUpdate, { passive: true });
-    window.addEventListener("resize", scheduleUpdate, { passive: true });
+    window.addEventListener("resize", () => { measureLayout(); scheduleUpdate(); }, { passive: true });
+    window.addEventListener("load", () => { measureLayout(); scheduleUpdate(); }, { once: true });
+    if ("ResizeObserver" in window) {
+      new ResizeObserver(() => { measureLayout(); scheduleUpdate(); }).observe(document.body);
+    }
+    measureLayout();
 
     nav.addEventListener("pointerenter", (e) => {
       if (hoverMedia.matches && e.pointerType !== "touch" && nav.classList.contains("island-compact")) {
@@ -259,12 +291,45 @@
 
     const offsetOf = (i) => slides[i].offsetLeft - slides[0].offsetLeft;
 
+    let tickRaf = 0;
+    let lastProgressStr = "";
+
+    const stopTick = () => {
+      if (tickRaf) {
+        cancelAnimationFrame(tickRaf);
+        tickRaf = 0;
+      }
+    };
+
+    const tick = () => {
+      tickRaf = 0;
+      if (!playing || !inView || document.hidden) return;
+      const v = videos[active];
+      if (v && v.duration) {
+        const p = (v.currentTime / v.duration).toFixed(3);
+        if (p !== lastProgressStr) {
+          lastProgressStr = p;
+          dots[active].style.setProperty("--p", p);
+        }
+      }
+      tickRaf = requestAnimationFrame(tick);
+    };
+
+    const syncTick = () => {
+      if (playing && inView && !document.hidden) {
+        if (!tickRaf) tickRaf = requestAnimationFrame(tick);
+      } else {
+        stopTick();
+      }
+    };
+
     const syncPlayback = () => {
       videos.forEach((v, i) => {
         if (!v) return;
-        if (i === active && playing && inView) v.play().catch(() => {});
+        if (i === active && playing && inView && !document.hidden) v.play().catch(() => {});
         else v.pause();
       });
+      syncTick();
     };
 
     const activate = (i) => {
@@ -272,6 +337,7 @@
       const prev = videos[active];
       if (prev) { prev.pause(); prev.currentTime = 0; }
       dots[active]?.style.setProperty("--p", 0);
+      lastProgressStr = "";
       active = i;
       slides.forEach((s, j) => s.classList.toggle("is-active", j === i));
       dots.forEach((d, j) => d.setAttribute("aria-selected", String(j === i)));
@@ -318,13 +384,6 @@
       });
     });
 
-    const tick = () => {
-      const v = videos[active];
-      if (v && v.duration) dots[active].style.setProperty("--p", (v.currentTime / v.duration).toFixed(4));
-      requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
-
     const setPlaying = (p) => {
       playing = p;
       toggle?.classList.toggle("paused", !p);
@@ -349,8 +408,12 @@
     }, { threshold: 0.35 }).observe(rail);
 
     document.addEventListener("visibilitychange", () => {
-      if (document.hidden) videos.forEach((v) => v?.pause());
-      else syncPlayback();
+      if (document.hidden) {
+        stopTick();
+        videos.forEach((v) => v?.pause());
+      } else {
+        syncPlayback();
+      }
     });
 
     i18n.onChange(() => {
@@ -428,7 +491,7 @@
         .filter((e) => e.isIntersecting)
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
         .forEach((e, i) => {
-          e.target.style.setProperty("--reveal-delay", `${Math.min(i, 4) * 80}ms`);
+          e.target.style.setProperty("--reveal-delay", `${Math.min(i, 4) * 45}ms`);
           e.target.classList.add("in");
           e.target.addEventListener("transitionend", () => e.target.style.removeProperty("--reveal-delay"), { once: true });
           io.unobserve(e.target);
@@ -574,14 +637,12 @@
       }
 
       let fromOpacity = expanding ? 0 : 1;
-      let fromTransform = expanding ? "translateY(-10px)" : "translateY(0px)";
-      let fromFilter = expanding ? "blur(4px)" : "blur(0px)";
+      let fromTransform = expanding ? "translateY(-6px)" : "translateY(0px)";
       if (content && contentAnim) {
         const cs = getComputedStyle(content);
         const op = parseFloat(cs.opacity);
         if (Number.isFinite(op)) fromOpacity = op;
         fromTransform = cs.transform === "none" ? "translateY(0px)" : cs.transform;
-        fromFilter = cs.filter === "none" ? "blur(0px)" : cs.filter;
         contentAnim.cancel();
         contentAnim = null;
       }
@@ -604,10 +665,10 @@
       if (!wasAnimating) span = delta;
       else if (delta > span) span = delta;
       const ratio = span > 0 ? Math.min(1, delta / span) : 1;
-      const scaleDuration = (base) => Math.max(180, Math.round(base * (0.35 + 0.65 * ratio)));
+      const scaleDuration = (base) => Math.max(150, Math.round(base * (0.4 + 0.6 * ratio)));
 
-      const heightDelay = expanding ? 0 : (fromOpacity > 0.15 ? 110 : 0);
-      const heightDuration = scaleDuration(expanding ? 500 : 380);
+      const heightDelay = expanding ? 0 : (fromOpacity > 0.15 ? 40 : 0);
+      const heightDuration = scaleDuration(expanding ? 300 : 240);
 
       const hAnim = d.animate(
         { height: [`${fromHeight}px`, `${toHeight}px`] },
@@ -618,25 +679,23 @@
       let cAnim = null;
       if (content) {
         if (expanding) {
-          const contentDelay = fromOpacity < 0.05 && delta > 20 ? 120 : 0;
-          const contentDuration = Math.max(180, Math.round(400 * Math.max(0.4, 1 - fromOpacity)));
+          const contentDelay = fromOpacity < 0.05 && delta > 20 ? 50 : 0;
+          const contentDuration = Math.max(140, Math.round(240 * Math.max(0.4, 1 - fromOpacity)));
           cAnim = content.animate(
             {
               opacity: [fromOpacity, 1],
-              transform: [fromTransform, "translateY(0px)"],
-              filter: [fromFilter, "blur(0px)"]
+              transform: [fromTransform, "translateY(0px)"]
             },
             { duration: contentDuration, delay: contentDelay, easing: sheet, fill: "backwards" }
           );
           contentAnim = cAnim;
           cAnim.onfinish = () => { if (contentAnim === cAnim) contentAnim = null; };
         } else {
-          const contentDuration = Math.max(60, Math.round(170 * Math.max(0.2, fromOpacity)));
+          const contentDuration = Math.max(60, Math.round(130 * Math.max(0.2, fromOpacity)));
           cAnim = content.animate(
             {
               opacity: [fromOpacity, 0],
-              transform: [fromTransform, "translateY(-6px)"],
-              filter: [fromFilter, "blur(3px)"]
+              transform: [fromTransform, "translateY(-4px)"]
             },
             { duration: contentDuration, easing: "ease-out", fill: "forwards" }
           );
