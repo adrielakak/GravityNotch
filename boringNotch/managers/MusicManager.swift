@@ -7,6 +7,7 @@
 import AppKit
 import Combine
 import Defaults
+import ImageIO
 import SwiftUI
 
 let defaultImage: NSImage = .init(
@@ -85,10 +86,11 @@ class MusicManager: ObservableObject {
 
     @Published var isFlipping: Bool = false
     private var flipWorkItem: DispatchWorkItem?
-    /// Outgoing cover held briefly during an Apple Music AutoMix pivot so the two covers crossfade smoothly
+    /// Outgoing cover held briefly during track changes / AutoMix pivots so covers crossfade cleanly without flashing
     @Published var outgoingAutoMixArt: NSImage? = nil
     @Published var outgoingAutoMixArtOpacity: Double = 0
     private var autoMixArtFadeTask: Task<Void, Never>?
+    private var appIconFallbackTask: Task<Void, Never>?
 
     @Published var isTransitioning: Bool = false
     private var transitionWorkItem: DispatchWorkItem?
@@ -129,6 +131,8 @@ class MusicManager: ObservableObject {
     
     public func destroy() {
         debounceIdleTask?.cancel()
+        autoMixArtFadeTask?.cancel()
+        appIconFallbackTask?.cancel()
         cancellables.removeAll()
         controllerCancellables.removeAll()
         flipWorkItem?.cancel()
@@ -218,6 +222,7 @@ class MusicManager: ObservableObject {
         let previousSmooth = smoothedPlaybackPosition(at: now)
 
         // Check for playback state changes (playing/paused)
+        var didTriggerSneakPeek = false
         if state.isPlaying != self.isPlaying {
             NSLog("Playback state changed: \(state.isPlaying ? "Playing" : "Paused")")
             withAnimation(.smooth) {
@@ -227,6 +232,7 @@ class MusicManager: ObservableObject {
 
             if state.isPlaying && !state.title.isEmpty && !state.artist.isEmpty {
                 self.updateSneakPeek()
+                didTriggerSneakPeek = true
             }
         }
 
@@ -235,47 +241,69 @@ class MusicManager: ObservableObject {
         let artistChanged = state.artist != self.lastArtworkArtist
         let albumChanged = state.album != self.lastArtworkAlbum
         let bundleChanged = state.bundleIdentifier != self.lastArtworkBundleIdentifier
+        let trackChanged = titleChanged || artistChanged || albumChanged || bundleChanged
 
         // Check for artwork changes
         let artworkChanged = state.artwork != nil && state.artwork != self.artworkData
-        let hasContentChange = titleChanged || artistChanged || albumChanged || artworkChanged || bundleChanged
 
         // Handle artwork and visual transitions for changed content
-        if hasContentChange {
-            self.triggerFlipAnimation()
+        if trackChanged || artworkChanged {
+            if trackChanged {
+                self.triggerFlipAnimation()
+            }
 
             if artworkChanged, let artwork = state.artwork {
+                self.appIconFallbackTask?.cancel()
+                self.appIconFallbackTask = nil
                 self.updateArtwork(artwork)
-            } else if state.artwork == nil {
-                // Try to use app icon if no artwork but track changed
-                if let appIconImage = AppIconAsNSImage(for: state.bundleIdentifier) {
-                    self.artworkGeneration &+= 1
-                    self.usingAppIconForArtwork = true
-                    self.updateAlbumArt(newAlbumArt: appIconImage)
+            } else if trackChanged && state.artwork == nil {
+                // Only fall back to the app icon when no real cover has ever been loaded yet (or after switching
+                // to a completely different player app). Keeping the previous cover briefly while the next album's
+                // artwork arrives prevents flashing the bright Music app icon between tracks / AutoMix pivots.
+                let bundleID = state.bundleIdentifier
+                let expectedTitle = state.title
+                let expectedArtist = state.artist
+                let shouldAllowAppIconFallback = (self.albumArt === defaultImage) || bundleChanged
+                self.appIconFallbackTask?.cancel()
+                if shouldAllowAppIconFallback {
+                    self.appIconFallbackTask = Task { @MainActor [weak self] in
+                        try? await Task.sleep(for: .milliseconds(1800))
+                        guard !Task.isCancelled, let self,
+                              self.artworkData == nil,
+                              self.lastArtworkTitle == expectedTitle,
+                              self.lastArtworkArtist == expectedArtist else { return }
+                        if let appIconImage = AppIconAsNSImage(for: bundleID) {
+                            self.artworkGeneration &+= 1
+                            self.usingAppIconForArtwork = true
+                            self.updateAlbumArt(newAlbumArt: appIconImage)
+                        }
+                    }
                 }
             }
             self.artworkData = state.artwork
 
-            // Always record the track, even when its cover is byte-identical to the previous one (same
-            // album, radio stations). Otherwise every later update, like the forced refresh on each notch
-            // open, counts as a new track again: flip animation, sneak peek and a fresh lyrics lookup.
-            self.lastArtworkTitle = state.title
-            self.lastArtworkArtist = state.artist
-            self.lastArtworkAlbum = state.album
-            self.lastArtworkBundleIdentifier = state.bundleIdentifier
+            if trackChanged {
+                // Always record the track, even when its cover is byte-identical to the previous one (same
+                // album, radio stations). Otherwise every later update, like the forced refresh on each notch
+                // open, counts as a new track again: flip animation, sneak peek and a fresh lyrics lookup.
+                self.lastArtworkTitle = state.title
+                self.lastArtworkArtist = state.artist
+                self.lastArtworkAlbum = state.album
+                self.lastArtworkBundleIdentifier = state.bundleIdentifier
 
-            // Only update sneak peek if there's actual content and something changed
-            if !state.title.isEmpty && !state.artist.isEmpty && state.isPlaying {
-                self.updateSneakPeek()
-            }
+                // Only trigger sneak peek on an actual track change — never re-expand when late artwork arrives
+                if !didTriggerSneakPeek && !state.title.isEmpty && !state.artist.isEmpty && state.isPlaying {
+                    self.updateSneakPeek()
+                }
 
-            // Fetch lyrics on content change
-            self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
+                // Fetch lyrics on track change
+                self.fetchLyricsIfAvailable(bundleIdentifier: state.bundleIdentifier, title: state.title, artist: state.artist)
 
-            // Look the animated artwork up now, so it is ready by the time the Mac locks
-            let (title, artist, album) = (state.title, state.artist, state.album)
-            Task { @MainActor in
-                AnimatedArtworkService.shared.prefetch(title: title, artist: artist, album: album)
+                // Look the animated artwork up now, so it is ready by the time the Mac locks
+                let (title, artist, album) = (state.title, state.artist, state.album)
+                Task { @MainActor in
+                    AnimatedArtworkService.shared.prefetch(title: title, artist: artist, album: album)
+                }
             }
         }
 
@@ -339,7 +367,7 @@ class MusicManager: ObservableObject {
             bundleIdentifier: self.bundleIdentifier
         )
 
-        if hasContentChange || !state.isPlaying || !wasPlaying || now < self.explicitSeekUntil {
+        if trackChanged || !state.isPlaying || !wasPlaying || now < self.explicitSeekUntil {
             self.lyricsClockOffset = 0
         } else if timeChanged || state.lastUpdated != previousTimestamp || playbackRateChanged {
             let newRaw = estimatedPlaybackPosition(at: now)
@@ -755,11 +783,25 @@ class MusicManager: ObservableObject {
     // land after the current one.
     private var artworkGeneration = 0
 
+    private static func decodeRasterizedImage(from data: Data) -> NSImage? {
+        // Force eager bitmap rasterization off the main thread so SwiftUI never flashes a blank/white
+        // frame while lazily decoding JPEG/HEIC/PNG data on the first render pass.
+        guard let source = CGImageSourceCreateWithData(data as CFData, nil),
+              let cgImage = CGImageSourceCreateImageAtIndex(source, 0, [
+                  kCGImageSourceShouldCache: true,
+                  kCGImageSourceShouldCacheImmediately: true
+              ] as CFDictionary) else {
+            return NSImage(data: data)
+        }
+        let size = NSSize(width: cgImage.width, height: cgImage.height)
+        return NSImage(cgImage: cgImage, size: size)
+    }
+
     private func updateArtwork(_ artworkData: Data) {
         artworkGeneration &+= 1
         let generation = artworkGeneration
         DispatchQueue.global(qos: .userInitiated).async { [weak self] in
-            guard self != nil, let artworkImage = NSImage(data: artworkData) else { return }
+            guard self != nil, let artworkImage = Self.decodeRasterizedImage(from: artworkData) else { return }
             DispatchQueue.main.async { [weak self] in
                 guard let self, self.artworkGeneration == generation else { return }
                 self.usingAppIconForArtwork = false
@@ -790,30 +832,44 @@ class MusicManager: ObservableObject {
     func updateAlbumArt(newAlbumArt: NSImage) {
         workItem?.cancel()
         autoMixArtFadeTask?.cancel()
-        if AppleMusicAutoMixMonitor.shared.isMixing, newAlbumArt !== self.albumArt {
-            self.outgoingAutoMixArt = self.albumArt
-            self.outgoingAutoMixArtOpacity = 1.0
-            self.albumArt = newAlbumArt
+
+        let isAutoMix = AppleMusicAutoMixMonitor.shared.isMixing
+        let fadeDuration: TimeInterval = isAutoMix ? 0.55 : 0.22
+
+        if newAlbumArt !== self.albumArt, self.albumArt !== defaultImage {
+            // Paint outgoing cover at full opacity on this frame, then fade it out on the next runloop
+            // tick so SwiftUI commits opacity 1.0 before interpolating to 0 (true seamless crossfade).
+            var noAnim = Transaction()
+            noAnim.disablesAnimations = true
+            withTransaction(noAnim) {
+                self.outgoingAutoMixArt = self.albumArt
+                self.outgoingAutoMixArtOpacity = 1.0
+                self.albumArt = newAlbumArt
+            }
             if Defaults[.coloredSpectrogram] {
                 self.calculateAverageColor()
             }
-            withAnimation(.easeInOut(duration: 1.6)) {
-                self.outgoingAutoMixArtOpacity = 0
-            }
+            let targetArt = newAlbumArt
+            let clearDelayMs = Int((fadeDuration * 1000) + 120)
             autoMixArtFadeTask = Task { @MainActor [weak self] in
-                try? await Task.sleep(for: .milliseconds(1700))
-                guard !Task.isCancelled, let self else { return }
+                // Yield one frame so opacity=1.0 is committed before starting the crossfade
+                try? await Task.sleep(for: .milliseconds(16))
+                guard !Task.isCancelled, let self, self.albumArt === targetArt else { return }
+                withAnimation(.easeInOut(duration: fadeDuration)) {
+                    self.outgoingAutoMixArtOpacity = 0
+                }
+                try? await Task.sleep(for: .milliseconds(clearDelayMs))
+                guard !Task.isCancelled, self.albumArt === targetArt else { return }
                 self.outgoingAutoMixArt = nil
             }
             return
         }
+
         self.outgoingAutoMixArt = nil
         self.outgoingAutoMixArtOpacity = 0
-        withAnimation(.smooth) {
-            self.albumArt = newAlbumArt
-            if Defaults[.coloredSpectrogram] {
-                self.calculateAverageColor()
-            }
+        self.albumArt = newAlbumArt
+        if Defaults[.coloredSpectrogram] {
+            self.calculateAverageColor()
         }
     }
 
@@ -841,10 +897,11 @@ class MusicManager: ObservableObject {
         let image = albumArt
         image.averageColor { [weak self] color in
             DispatchQueue.main.async {
-                // A slower computation for the previous cover must not tint the current one
-                guard let self, self.albumArt === image else { return }
-                withAnimation(.smooth) {
-                    self.avgColor = color ?? .white
+                // A slower computation for the previous cover must not tint the current one,
+                // and a nil result must never flash pure white over the visualizer.
+                guard let self, self.albumArt === image, let resolvedColor = color else { return }
+                withAnimation(.easeInOut(duration: 0.35)) {
+                    self.avgColor = resolvedColor
                 }
             }
         }

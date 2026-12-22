@@ -1894,6 +1894,11 @@ final class AppleMusicAutoMixMonitor: ObservableObject {
             )
             lastParsedTitles = nil
             Self.logger.notice("Planned AutoMix at \(start, privacy: .public)s -> pivot \(pivot, privacy: .public)s (\(duration, privacy: .public)s), out: \(self.planned?.outgoingTitle ?? "?", privacy: .public)")
+            if let incoming = self.planned?.incomingTitle, !incoming.isEmpty {
+                Task.detached(priority: .utility) {
+                    _ = await AppleMusicWebCatalog.shared.artworkData(title: incoming, artist: "", album: "")
+                }
+            }
             armTransitionWatch()
         }
     }
@@ -1962,8 +1967,29 @@ final class AppleMusicAutoMixMonitor: ObservableObject {
             activeMix = mix
         }
         let remaining = max(0.2, duration - Date().timeIntervalSince(startedAt))
+        let pivotOffset = max(0.05, duration * pivotFraction - Date().timeIntervalSince(startedAt))
         finishTask = Task { @MainActor [weak self] in
-            try? await Task.sleep(for: .seconds(remaining))
+            // Poll Apple Music right around the AutoMix pivot so the incoming track & artwork switch
+            // immediately instead of waiting for the 2-second periodic sync.
+            if !isPreview {
+                let firstWait = pivotOffset
+                if firstWait > 0.05 && firstWait < remaining {
+                    try? await Task.sleep(for: .seconds(firstWait))
+                    guard !Task.isCancelled, let self, self.activeMix?.id == mix.id else { return }
+                    MusicManager.shared.forceUpdate()
+                    for extraDelay in [0.35, 0.75] {
+                        try? await Task.sleep(for: .seconds(extraDelay))
+                        guard !Task.isCancelled, self.activeMix?.id == mix.id else { return }
+                        if let incoming = mix.incomingTitle, !incoming.isEmpty,
+                           MusicManager.lyricsTitleKey(MusicManager.shared.songTitle) == MusicManager.lyricsTitleKey(incoming) {
+                            break
+                        }
+                        MusicManager.shared.forceUpdate()
+                    }
+                }
+            }
+            let timeLeft = max(0.05, duration - Date().timeIntervalSince(startedAt))
+            try? await Task.sleep(for: .seconds(timeLeft))
             guard !Task.isCancelled, let self, self.activeMix?.id == mix.id else { return }
             self.endActiveMix()
         }
@@ -10685,14 +10711,12 @@ private struct LockScreenArtworkHeader: View {
     private var topRightUtilityCluster: some View {
         HStack(spacing: 6) {
             if hasMediaTrack {
-                Rectangle()
-                    .fill(albumAccent.gradient)
-                    .frame(width: 16, height: 12)
-                    .mask {
-                        AudioSpectrumView(isPlaying: $musicManager.isPlaying)
-                            .frame(width: 14, height: 11)
-                    }
-                    .opacity(musicManager.isPlaying ? 0.9 : 0.38)
+                AudioSpectrumView(
+                    isPlaying: $musicManager.isPlaying,
+                    color: albumAccent
+                )
+                .frame(width: 16, height: 11)
+                .opacity(musicManager.isPlaying ? 0.92 : 0.42)
 
                 Button(action: onToggleLyrics) {
                     Image(systemName: showLyricsCard ? "quote.bubble.fill" : "quote.bubble")
@@ -11765,12 +11789,6 @@ final class AppleMusicLyricsService: ObservableObject {
             rejectedUserToken = userToken
             signOut(forgetWebSession: false)
         } catch {
-            Self.logger.error("Apple Music lyrics lookup failed: \(String(describing: error), privacy: .public)")
-        }
-        return nil
-    }
-
-    private func fetchLyrics(songID: String, storefront: String, userToken: String) async throws -> AppleMusicLyrics? {
         for kind in ["syllable-lyrics", "lyrics"] {
             do {
                 let data = try await request("/v1/catalog/\(storefront)/songs/\(songID)/\(kind)", userToken: userToken)
@@ -15108,7 +15126,10 @@ actor AppleMusicWebCatalog {
         if let exact = artworkCache[key] { return exact }
         let prefix = "\(Self.simplified(title))|\(Self.simplified(artist))|"
         let suffix = "|\(pixelSize)"
-        return artworkCache.first(where: { $0.key.hasPrefix(prefix) && $0.key.hasSuffix(suffix) })?.value
+        if let match = artworkCache.first(where: { $0.key.hasPrefix(prefix) && $0.key.hasSuffix(suffix) })?.value {
+            return match
+        }
+        return artworkCache["\(Self.simplified(title))|||\(pixelSize)"]
     }
 
     private var artworkURLCache: [String: String] = [:]

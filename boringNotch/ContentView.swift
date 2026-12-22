@@ -650,6 +650,9 @@ struct ContentView: View {
     @ViewBuilder
     func MusicLiveActivity() -> some View {
         let isAutoMixing = autoMixMonitor.isMixing && Defaults[.showAutoMixIndicator]
+        let spectrumColor = Defaults[.coloredSpectrogram]
+            ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
+            : Color(white: 0.78)
         let ringColor = Defaults[.coloredSpectrogram]
             ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
             : Color.white.opacity(0.9)
@@ -734,25 +737,20 @@ struct ContentView: View {
                         : vm.closedNotchSize.width
                             + -cornerRadiusInsets.closed.top
                 )
+                .clipped()
 
             HStack {
                 if isAutoMixing {
                     AutoMixAlchemyRingsView(diameter: 11.5, accent: ringColor)
                         .transition(.opacity.combined(with: .scale(scale: 0.85)))
                 } else if useMusicVisualizer {
-                    Rectangle()
-                        .fill(
-                            Defaults[.coloredSpectrogram]
-                                ? Color(nsColor: musicManager.avgColor).gradient
-                                : Color.gray.gradient
-                        )
-                        .frame(width: 50, alignment: .center)
-                        .matchedGeometryEffect(id: "spectrum", in: albumArtNamespace)
-                        .mask {
-                            AudioSpectrumView(isPlaying: $musicManager.isPlaying)
-                                .frame(width: 16, height: 12)
-                        }
-                        .transition(.opacity)
+                    AudioSpectrumView(
+                        isPlaying: $musicManager.isPlaying,
+                        color: spectrumColor
+                    )
+                    .frame(width: 17, height: 12)
+                    .matchedGeometryEffect(id: "spectrum", in: albumArtNamespace)
+                    .transition(.opacity)
                 } else {
                     LottieAnimationContainer()
                         .frame(maxWidth: .infinity, maxHeight: .infinity)

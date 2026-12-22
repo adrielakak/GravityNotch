@@ -3,10 +3,11 @@
 //  boringNotch
 //
 //  Created by Harsh Vardhan  Goswami  on 02/08/24.
+//  Apple-style 6-bar real-time FFT spectrum (adaptive AGC + transient response) rendered natively in SwiftUI Canvas.
 //
+
 import Accelerate
 import AppKit
-import Cocoa
 import Combine
 import CoreAudio
 import Defaults
@@ -17,10 +18,11 @@ import SwiftUI
 @available(macOS 14.2, *)
 private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     static let shared = SystemAudioSpectrumAnalyzer()
+    static let bandCount = 6
 
     /// Leaf lock protecting ONLY `consumers`. Never hold across CoreAudio HAL calls or queue syncs.
     private let consumersLock = NSLock()
-    private var consumers: [UUID: ([CGFloat]?) -> Void] = [:]
+    private var consumers: [UUID: ([Double]?) -> Void] = [:]
 
     /// Serial queue owning all CoreAudio tap / aggregate-device / IOProc lifecycle off the main thread.
     private let controlQueue = DispatchQueue(
@@ -58,23 +60,31 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     private var splitImag: [Float]
     private var magnitudes: [Float]
 
-    // 4 Apple-style bands: [Bass, Low-Mid, High-Mid, Treble]
-    private var smoothedBands: [Float] = [0, 0, 0, 0]
+    // 6-band dynamic state (accessed only on processingQueue)
+    private var smoothedBands: [Float] = Array(repeating: 0, count: 6)
+    private var previousLinear: [Float] = Array(repeating: 0, count: 6)
+    private var bandRollingPeakDB: [Float] = [-16, -16, -18, -20, -22, -24]
+    private var rollingPeakDB: Float = -16.0
     private var hasReceivedNonZeroAudio = false
     private var silentCallbacksBeforeFirstSignal = 0
     private var lastDispatchTime: CFAbsoluteTime = 0
-    private let minDispatchInterval: CFAbsoluteTime = 1.0 / 35.0
+    private let minDispatchInterval: CFAbsoluteTime = 1.0 / 60.0
 
-    // Frequency bands (Hz): leftmost = bass -> rightmost = treble
+    // 6 logarithmic music bands (Hz) ordered left -> right with crisp separation
     private let bandRanges: [(low: Float, high: Float)] = [
-        (35, 200),      // Bar 0: Bass / Kick / Sub
-        (200, 750),     // Bar 1: Low-Mids / Warmth / Snare body
-        (750, 2_800),   // Bar 2: High-Mids / Vocals / Presence
-        (2_800, 12_000) // Bar 3: Treble / Hi-Hats / Air
+        (35, 110),      // 0: Sub / Kick
+        (110, 260),     // 1: Bass / Punch
+        (260, 620),     // 2: Low-Mids / Snare body
+        (620, 1_550),   // 3: Mids / Vocals
+        (1_550, 3_900), // 4: High-Mids / Presence
+        (3_900, 12_500) // 5: Treble / Air / Hi-Hats
     ]
 
-    // Pink-noise tilt compensation so treble responds naturally alongside bass
-    private let bandGains: [Float] = [0.85, 1.50, 2.50, 4.20]
+    // Pink-noise tilt compensation so every bar reaches full height independently
+    private let bandGains: [Float] = [0.80, 1.20, 1.80, 2.65, 3.85, 5.60]
+
+    // Balanced band distribution so outer bars jump independently just like Apple's Live Activity waveform
+    private let visualBandOrder: [Int] = [0, 3, 1, 4, 2, 5]
 
     private init() {
         hannWindow = [Float](repeating: 0, count: fftSize)
@@ -96,7 +106,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         }
     }
 
-    private func setConsumer(id: UUID, handler: @escaping ([CGFloat]?) -> Void) {
+    private func setConsumer(id: UUID, handler: @escaping ([Double]?) -> Void) {
         consumersLock.lock()
         consumers[id] = handler
         consumersLock.unlock()
@@ -117,7 +127,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         return nonEmpty
     }
 
-    private func snapshotHandlers() -> [([CGFloat]?) -> Void] {
+    private func snapshotHandlers() -> [([Double]?) -> Void] {
         consumersLock.lock()
         let activeHandlers = Array(consumers.values)
         consumersLock.unlock()
@@ -136,7 +146,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
 
     /// Registers a visualizer consumer without blocking the calling (main) thread.
     /// Handler receives `nil` if tap creation fails or system audio permission is denied.
-    func addConsumer(id: UUID, handler: @escaping ([CGFloat]?) -> Void) {
+    func addConsumer(id: UUID, handler: @escaping ([Double]?) -> Void) {
         setConsumer(id: id, handler: handler)
         controlQueue.async { [weak self] in
             self?.ensureStartedOnControlQueue()
@@ -244,7 +254,10 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             ringBuffer.withUnsafeMutableBufferPointer { $0.update(repeating: 0) }
             ringWriteIndex = 0
             samplesSinceLastFFT = 0
-            smoothedBands = [0, 0, 0, 0]
+            smoothedBands = Array(repeating: 0, count: Self.bandCount)
+            previousLinear = Array(repeating: 0, count: Self.bandCount)
+            bandRollingPeakDB = [-16, -16, -18, -20, -22, -24]
+            rollingPeakDB = -16.0
             hasReceivedNonZeroAudio = false
             silentCallbacksBeforeFirstSignal = 0
             lastDispatchTime = 0
@@ -367,7 +380,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         }
 
         let now = CFAbsoluteTimeGetCurrent()
-        if samplesSinceLastFFT >= 512, (now - lastDispatchTime) >= minDispatchInterval {
+        if samplesSinceLastFFT >= 384, (now - lastDispatchTime) >= minDispatchInterval {
             samplesSinceLastFFT = 0
             lastDispatchTime = now
             computeAndBroadcastSpectrum()
@@ -394,9 +407,9 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
 
         if !hasReceivedNonZeroAudio {
             silentCallbacksBeforeFirstSignal += 1
-            // After ~2.5s of strictly 0.0 buffers without ever seeing a single non-zero float
+            // After ~2.2s of strictly 0.0 buffers without ever seeing a single non-zero float
             // (typical when System Audio Recording permission was denied), signal fallback mode.
-            if silentCallbacksBeforeFirstSignal >= 85 {
+            if silentCallbacksBeforeFirstSignal >= 130 {
                 notifyFallbackToAllConsumers()
                 return
             }
@@ -436,37 +449,97 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             }
         }
 
-        // Normalize power spectrum: vDSP_fft_zrip scales by 2x, so divide squared mags by (2 * N)^2
+        // Normalize power spectrum: vDSP_fft_zrip scales by 2x, so divide squared mags by N^2
         let normFactor = 1.0 / Float(fftSize * fftSize)
         let binWidth = Float(sampleRate) / Float(fftSize)
 
-        var outputBands = [CGFloat](repeating: 0, count: 4)
+        var bandDBs = [Float](repeating: -96.0, count: Self.bandCount)
+        var framePeakDB: Float = -96.0
 
-        for i in 0 ..< 4 {
+        for i in 0 ..< Self.bandCount {
             let range = bandRanges[i]
             let startBin = max(1, Int(round(range.low / binWidth)))
             let endBin = min(halfSize - 1, max(startBin, Int(round(range.high / binWidth)) - 1))
 
             var powerSum: Float = 0
+            var binPeak: Float = 0
             for bin in startBin ... endBin {
-                powerSum += magnitudes[bin]
+                let p = magnitudes[bin]
+                powerSum += p
+                if p > binPeak { binPeak = p }
             }
             let binCount = Float(endBin - startBin + 1)
-            let rms = sqrt((powerSum / binCount) * normFactor) * bandGains[i]
-
-            // Perceptual dB scaling: quiet stays low, louder intensity grows taller
+            // Blend RMS (70%) + local peak (30%) so sharp vocal/snare harmonics stand out crisply
+            let energy = ((powerSum / binCount) * 0.70 + binPeak * 0.30) * normFactor
+            let rms = sqrt(max(energy, 0)) * bandGains[i]
             let db = 20.0 * log10(max(rms, 1e-6))
-            let minDB: Float = -58.0
-            let maxDB: Float = -10.0
-            let linear = max(0, min(1, (db - minDB) / (maxDB - minDB)))
-            let target = powf(linear, 1.20)
+            bandDBs[i] = db
+            if db > framePeakDB { framePeakDB = db }
+        }
 
-            // Fast attack on beats/transients, smooth fluid release
-            let current = smoothedBands[i]
-            let coeff: Float = target > current ? 0.58 : 0.24
-            let next = current + (target - current) * coeff
-            smoothedBands[i] = next
-            outputBands[i] = CGFloat(next)
+        // Adaptive global + per-band rolling peak AGC so every bar uses its full 0..1 vertical range
+        // instead of flattening into a uniform wall on loudness-maximized tracks.
+        if framePeakDB > -65.0 {
+            if framePeakDB > rollingPeakDB {
+                rollingPeakDB += (framePeakDB - rollingPeakDB) * 0.28
+            } else {
+                rollingPeakDB += (framePeakDB - rollingPeakDB) * 0.012
+            }
+            rollingPeakDB = min(-4.0, max(-36.0, rollingPeakDB))
+        }
+
+        // Silence gate: drop cleanly to dots during quiet breaks
+        let isSilentFrame = framePeakDB < -64.0
+
+        var rawLinear = [Float](repeating: 0, count: Self.bandCount)
+        var rawSum: Float = 0
+
+        for i in 0 ..< Self.bandCount {
+            let db = bandDBs[i]
+            if db > -64.0 {
+                if db > bandRollingPeakDB[i] {
+                    bandRollingPeakDB[i] += (db - bandRollingPeakDB[i]) * 0.25
+                } else {
+                    bandRollingPeakDB[i] += (db - bandRollingPeakDB[i]) * 0.014
+                }
+                bandRollingPeakDB[i] = min(-4.0, max(-40.0, bandRollingPeakDB[i]))
+            }
+
+            if isSilentFrame {
+                rawLinear[i] = 0
+                previousLinear[i] = 0
+            } else {
+                // Blend per-band peak (55%) + global peak (45%) with a tight 17 dB dynamic window
+                let refPeak = bandRollingPeakDB[i] * 0.55 + rollingPeakDB * 0.45
+                let maxDB = refPeak + 0.8
+                let minDB = maxDB - 17.5
+                let norm = max(0, min(1, (db - minDB) / (maxDB - minDB)))
+                rawLinear[i] = norm
+                rawSum += norm
+            }
+        }
+
+        let meanLinear = rawSum / Float(Self.bandCount)
+        var visualBands = [Double](repeating: 0, count: Self.bandCount)
+
+        for visualIdx in 0 ..< Self.bandCount {
+            let bandIdx = visualBandOrder[visualIdx]
+            let linear = rawLinear[bandIdx]
+
+            // Positive spectral-flux punch on beats & vocal/snare attacks
+            let flux = max(0, linear - previousLinear[bandIdx])
+            previousLinear[bandIdx] = linear
+
+            // Inter-band contrast expansion: widen separation between adjacent bars
+            let contrasted = max(0, min(1, linear + (linear - meanLinear) * 0.55))
+            let shaped = isSilentFrame ? 0 : min(1.0, powf(contrasted, 1.55) + flux * 0.65)
+
+            // Crisp attack, nimble release (no heavy double smoothing)
+            let current = smoothedBands[visualIdx]
+            let coeff: Float = shaped > current ? 0.92 : 0.36
+            let next = current + (shaped - current) * coeff
+            smoothedBands[visualIdx] = next
+            visualBands[visualIdx] = Double(next)
         }
 
         let activeHandlers = snapshotHandlers()
@@ -474,239 +547,218 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
 
         DispatchQueue.main.async {
             for handler in activeHandlers {
-                handler(outputBands)
+                handler(visualBands)
             }
         }
     }
 }
 
-// MARK: - AudioSpectrum NSView
+// MARK: - SwiftUI Native 6-Bar Apple-Style Spectrum Controller
 
-class AudioSpectrum: NSView {
-    private var barLayers: [CAShapeLayer] = []
-    private var barScales: [CGFloat] = []
-    private var isPlaying: Bool = false
-    private var isActive: Bool = false
-    private var fallbackTimer: Timer?
-    private var settingCancellable: AnyCancellable?
+@MainActor
+private final class SpectrumController: ObservableObject {
+    static let barCount = 6
+
     private let consumerID = UUID()
+    private var settingCancellable: AnyCancellable?
+    private var isPlaying = false
+    private var isVisible = false
+    private var useLiveAudio = false
 
-    private let minPlayingScale: CGFloat = 0.20
-    private let pausedScale: CGFloat = 0.35
+    /// Target levels [0...1] fed by live FFT (or nil when in organic simulated mode)
+    private var liveTargets: [Double] = Array(repeating: 0, count: 6)
+    /// Current rendered levels [0...1] interpolated at display refresh rate
+    private(set) var displayLevels: [Double] = Array(repeating: 0, count: 6)
+    private var lastFrameDate: Date?
 
-    override init(frame frameRect: NSRect) {
-        super.init(frame: frameRect)
-        wantsLayer = true
-        setupBars()
-        observeSettings()
-    }
+    /// True while playing or while bars are smoothly settling down to paused dots.
+    @Published private(set) var needsAnimationFrames = false
 
-    required init?(coder: NSCoder) {
-        super.init(coder: coder)
-        wantsLayer = true
-        setupBars()
-        observeSettings()
-    }
+    // Uncorrelated frequencies & phases so every bar jumps independently (0.10...1.0) in fallback mode
+    private static let simFreqA: [Double] = [6.4, 8.9, 5.3, 9.7, 7.2, 6.1]
+    private static let simFreqB: [Double] = [11.3, 14.1, 10.6, 15.2, 12.7, 13.4]
+    private static let simPhase: [Double] = [0.3, 2.4, 4.9, 1.1, 3.7, 5.6]
 
-    private func observeSettings() {
+    init() {
         settingCancellable = Defaults.publisher(.realAudioSpectrogram)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
-                guard let self, self.isActive else { return }
-                self.reconfigureAnimationMode()
+                self?.reconfigureTap()
             }
-    }
-
-    private func setupBars() {
-        let barWidth: CGFloat = 2
-        let barCount = 4
-        let spacing: CGFloat = barWidth
-        let totalWidth = CGFloat(barCount) * (barWidth + spacing)
-        let totalHeight: CGFloat = 14
-        frame.size = CGSize(width: totalWidth, height: totalHeight)
-
-        for i in 0 ..< barCount {
-            let xPosition = CGFloat(i) * (barWidth + spacing)
-            let barLayer = CAShapeLayer()
-            barLayer.frame = CGRect(x: xPosition, y: 0, width: barWidth, height: totalHeight)
-            barLayer.anchorPoint = CGPoint(x: 0.5, y: 0.5)
-            barLayer.position = CGPoint(x: xPosition + barWidth / 2, y: totalHeight / 2)
-            barLayer.fillColor = NSColor.white.cgColor
-            barLayer.backgroundColor = NSColor.white.cgColor
-            barLayer.allowsGroupOpacity = false
-            barLayer.masksToBounds = true
-            let path = NSBezierPath(
-                roundedRect: CGRect(x: 0, y: 0, width: barWidth, height: totalHeight),
-                xRadius: barWidth / 2,
-                yRadius: barWidth / 2
-            )
-            barLayer.path = path.cgPath
-            barLayer.transform = CATransform3DMakeScale(1, pausedScale, 1)
-            barLayers.append(barLayer)
-            barScales.append(pausedScale)
-            layer?.addSublayer(barLayer)
-        }
     }
 
     deinit {
         settingCancellable?.cancel()
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
         if #available(macOS 14.2, *) {
             SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
         }
     }
 
-    override func viewDidMoveToWindow() {
-        super.viewDidMoveToWindow()
-        if window == nil {
-            stopAnimating()
-        } else if isPlaying {
-            startAnimating()
-        }
-    }
-
-    private func startAnimating() {
-        guard !isActive, window != nil else { return }
-        isActive = true
-        reconfigureAnimationMode()
-    }
-
-    private func reconfigureAnimationMode() {
-        guard isActive else { return }
-
-        if Defaults[.realAudioSpectrogram], #available(macOS 14.2, *) {
-            stopFallbackAnimation()
-            SystemAudioSpectrumAnalyzer.shared.addConsumer(id: consumerID) { [weak self] levels in
-                guard let self, self.isActive else { return }
-                if let levels {
-                    self.stopFallbackAnimation()
-                    self.applyLiveLevels(levels)
-                } else {
-                    // Tap unavailable or permission denied (all-zero stream): keep bars alive
-                    self.startFallbackAnimation()
+    func update(isPlaying: Bool, isVisible: Bool) {
+        let changed = (self.isPlaying != isPlaying) || (self.isVisible != isVisible)
+        self.isPlaying = isPlaying
+        self.isVisible = isVisible
+        if changed {
+            reconfigureTap()
+            if isPlaying && isVisible {
+                if !needsAnimationFrames { needsAnimationFrames = true }
+            } else if !isVisible {
+                if needsAnimationFrames { needsAnimationFrames = false }
+                lastFrameDate = nil
+            } else {
+                // Keep animating briefly so bars glide smoothly back into calm dots on pause
+                if !needsAnimationFrames && displayLevels.contains(where: { $0 > 0.005 }) {
+                    needsAnimationFrames = true
                 }
             }
-            return
-        } else if #available(macOS 14.2, *) {
-            SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
-        }
-
-        // Simulated mode (when setting is off or macOS < 14.2)
-        startFallbackAnimation()
-    }
-
-    private func stopAnimating() {
-        guard isActive else { return }
-        isActive = false
-
-        stopFallbackAnimation()
-
-        if #available(macOS 14.2, *) {
-            SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
-        }
-
-        resetBars()
-    }
-
-    private func applyLiveLevels(_ levels: [CGFloat]) {
-        guard isActive, levels.count == barLayers.count else { return }
-
-        barLayers.forEach { $0.removeAnimation(forKey: "scaleY") }
-
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.065)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-
-        for (i, barLayer) in barLayers.enumerated() {
-            let normalized = max(0, min(1, levels[i]))
-            let targetScale = minPlayingScale + normalized * (1.0 - minPlayingScale)
-            barScales[i] = targetScale
-            barLayer.transform = CATransform3DMakeScale(1, targetScale, 1)
-        }
-
-        CATransaction.commit()
-    }
-
-    private func startFallbackAnimation() {
-        guard fallbackTimer == nil else { return }
-        updateFallbackBars()
-        fallbackTimer = Timer.scheduledTimer(withTimeInterval: 0.3, repeats: true) { [weak self] _ in
-            self?.updateFallbackBars()
         }
     }
 
-    private func stopFallbackAnimation() {
-        guard fallbackTimer != nil else { return }
-        fallbackTimer?.invalidate()
-        fallbackTimer = nil
-        barLayers.forEach { $0.removeAnimation(forKey: "scaleY") }
-    }
-
-    private func updateFallbackBars() {
-        for (i, barLayer) in barLayers.enumerated() {
-            let currentScale = barScales[i]
-            let targetScale = CGFloat.random(in: 0.35 ... 1.0)
-            barScales[i] = targetScale
-            let animation = CABasicAnimation(keyPath: "transform.scale.y")
-            animation.fromValue = currentScale
-            animation.toValue = targetScale
-            animation.duration = 0.3
-            animation.autoreverses = true
-            animation.fillMode = .forwards
-            animation.isRemovedOnCompletion = false
-            if #available(macOS 13.0, *) {
-                animation.preferredFrameRateRange = CAFrameRateRange(minimum: 24, maximum: 24, preferred: 24)
+    private func reconfigureTap() {
+        guard isPlaying && isVisible else {
+            useLiveAudio = false
+            liveTargets = Array(repeating: 0, count: Self.barCount)
+            if #available(macOS 14.2, *) {
+                SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
             }
-            barLayer.add(animation, forKey: "scaleY")
-        }
-    }
-
-    private func resetBars() {
-        CATransaction.begin()
-        CATransaction.setAnimationDuration(0.18)
-        CATransaction.setAnimationTimingFunction(CAMediaTimingFunction(name: .easeOut))
-
-        for (i, barLayer) in barLayers.enumerated() {
-            barLayer.removeAllAnimations()
-            barLayer.transform = CATransform3DMakeScale(1, pausedScale, 1)
-            barScales[i] = pausedScale
+            return
         }
 
-        CATransaction.commit()
-    }
-
-    func setPlaying(_ playing: Bool) {
-        guard playing != isPlaying || (playing && !isActive && window != nil) else { return }
-        isPlaying = playing
-        if isPlaying {
-            startAnimating()
+        if Defaults[.realAudioSpectrogram], #available(macOS 14.2, *) {
+            SystemAudioSpectrumAnalyzer.shared.addConsumer(id: consumerID) { [weak self] levels in
+                Task { @MainActor [weak self] in
+                    guard let self, self.isPlaying, self.isVisible else { return }
+                    if let levels, levels.count == Self.barCount {
+                        self.useLiveAudio = true
+                        self.liveTargets = levels
+                    } else {
+                        self.useLiveAudio = false
+                    }
+                }
+            }
         } else {
-            stopAnimating()
+            useLiveAudio = false
+            if #available(macOS 14.2, *) {
+                SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
+            }
         }
+    }
+
+    /// Advances smooth display-rate interpolation and returns the 6 normalized bar heights [0...1].
+    func stepLevels(at date: Date, reduceMotion: Bool) -> [Double] {
+        let rawDt = lastFrameDate.map { date.timeIntervalSince($0) } ?? (1.0 / 60.0)
+        lastFrameDate = date
+        let dt = min(max(rawDt, 1.0 / 120.0), 0.05)
+
+        if reduceMotion {
+            let staticLevels: [Double] = isPlaying ? [0.42, 0.68, 0.85, 0.55, 0.78, 0.48] : Array(repeating: 0.0, count: Self.barCount)
+            displayLevels = staticLevels
+            return staticLevels
+        }
+
+        let t = date.timeIntervalSinceReferenceDate
+        var maxEnergy = 0.0
+
+        for i in 0 ..< Self.barCount {
+            let target: Double
+            if !isPlaying {
+                target = 0.0
+            } else if useLiveAudio {
+                target = liveTargets[i]
+            } else {
+                // High-contrast independent multi-harmonic motion when live audio tap is off/denied
+                let w1 = sin(t * Self.simFreqA[i] + Self.simPhase[i]) * 0.5 + 0.5
+                let w2 = sin(t * Self.simFreqB[i] + Self.simPhase[i] * 1.9) * 0.5 + 0.5
+                let spike = pow(sin(t * (3.7 + Double(i) * 0.73) + Self.simPhase[i]) * 0.5 + 0.5, 3.0)
+                let combined = pow(w1 * 0.45 + w2 * 0.25 + spike * 0.30, 1.35)
+                target = min(1.0, 0.08 + combined * 0.92)
+            }
+
+            let current = displayLevels[i]
+            // Ultra-snappy attack (~10ms tau), crisp elastic falloff (~48ms tau)
+            let tau = target > current ? 0.010 : 0.048
+            let alpha = 1.0 - exp(-dt / tau)
+            let next = current + (target - current) * alpha
+            let snapped = (!isPlaying && next < 0.004) ? 0.0 : next
+            displayLevels[i] = snapped
+            if snapped > maxEnergy { maxEnergy = snapped }
+        }
+
+        if !isPlaying && maxEnergy == 0 && needsAnimationFrames {
+            DispatchQueue.main.async { [weak self] in
+                guard let self, !self.isPlaying else { return }
+                self.needsAnimationFrames = false
+                self.lastFrameDate = nil
+            }
+        }
+
+        return displayLevels
     }
 }
 
-struct AudioSpectrumView: NSViewRepresentable {
+// MARK: - SwiftUI Canvas View (Zero NSViewRepresentable, Zero .mask Flash)
+
+struct AudioSpectrumView: View {
     @Binding var isPlaying: Bool
+    var color: Color = .white
 
-    func makeNSView(context: Context) -> AudioSpectrum {
-        let spectrum = AudioSpectrum()
-        spectrum.setPlaying(isPlaying)
-        return spectrum
-    }
+    @StateObject private var controller = SpectrumController()
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
-    func updateNSView(_ nsView: AudioSpectrum, context: Context) {
-        nsView.setPlaying(isPlaying)
-    }
+    var body: some View {
+        TimelineView(.animation(paused: !controller.needsAnimationFrames || reduceMotion)) { timeline in
+            let levels = controller.stepLevels(at: timeline.date, reduceMotion: reduceMotion)
 
-    static func dismantleNSView(_ nsView: AudioSpectrum, coordinator: ()) {
-        nsView.setPlaying(false)
+            Canvas(opaque: false, rendersAsynchronously: false) { context, size in
+                let count = SpectrumController.barCount
+                guard count > 0, size.width > 1, size.height > 1 else { return }
+
+                // Minimalist, ultra-slim 6 capsules with full vertical dynamic range
+                let barWidth = max(1.35, min(1.55, size.width / (CGFloat(count) * 2.05)))
+                let spacing = max(1.3, (size.width - CGFloat(count) * barWidth) / CGFloat(max(1, count - 1)))
+                let totalContentWidth = CGFloat(count) * barWidth + CGFloat(max(0, count - 1)) * spacing
+                let originX = (size.width - totalContentWidth) * 0.5
+
+                let minHeight = barWidth // Perfectly circular dot at rest / silence
+                let maxHeight = max(minHeight, size.height)
+
+                let topColor = color.opacity(0.98)
+                let bottomColor = color.opacity(0.76)
+
+                for i in 0 ..< count {
+                    let level = max(0.0, min(1.0, levels[i]))
+                    let barHeight = minHeight + CGFloat(level) * (maxHeight - minHeight)
+                    let x = originX + CGFloat(i) * (barWidth + spacing)
+                    let y = (size.height - barHeight) * 0.5
+
+                    let rect = CGRect(x: x, y: y, width: barWidth, height: barHeight)
+                    let capsule = Path(roundedRect: rect, cornerRadius: barWidth * 0.5)
+                    context.fill(
+                        capsule,
+                        with: .linearGradient(
+                            Gradient(colors: [topColor, bottomColor]),
+                            startPoint: CGPoint(x: rect.midX, y: rect.minY),
+                            endPoint: CGPoint(x: rect.midX, y: rect.maxY)
+                        )
+                    )
+                }
+            }
+        }
+        .onAppear {
+            controller.update(isPlaying: isPlaying, isVisible: true)
+        }
+        .onDisappear {
+            controller.update(isPlaying: isPlaying, isVisible: false)
+        }
+        .onChange(of: isPlaying) { _, newValue in
+            controller.update(isPlaying: newValue, isVisible: true)
+        }
     }
 }
 
 #Preview {
-    AudioSpectrumView(isPlaying: .constant(true))
-        .frame(width: 16, height: 20)
+    AudioSpectrumView(isPlaying: .constant(true), color: .cyan)
+        .frame(width: 22, height: 14)
         .padding()
+        .background(.black)
 }

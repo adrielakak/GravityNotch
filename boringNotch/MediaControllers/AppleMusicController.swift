@@ -374,7 +374,21 @@ class AppleMusicController: MediaControllerProtocol {
                 updatedState.artwork = artwork
             }
         } else if !sameTrack {
-            updatedState.artwork = nil
+            // Streamed Apple Music catalog tracks frequently return 0 artworks via AppleScript even though
+            // MediaRemote already holds the full cover in memory: query MediaRemote + catalog cache right away.
+            if let instantMR = await Self.fetchArtworkFromMediaRemote(title: updatedState.title, album: updatedState.album),
+               !(albumChanged && previousArtwork != nil && Self.looksAlike(previousArtwork!, instantMR)) {
+                updatedState.artwork = instantMR
+            } else if let instantCached = await AppleMusicWebCatalog.shared.cachedArtworkData(
+                title: updatedState.title,
+                artist: updatedState.artist,
+                album: updatedState.album
+            ), !(albumChanged && previousArtwork != nil && Self.looksAlike(previousArtwork!, instantCached)) {
+                updatedState.artwork = instantCached
+            } else {
+                updatedState.artwork = nil
+                staleFromPreviousAlbum = albumChanged && previousArtwork != nil
+            }
         }
         var lovedState = descriptor.atIndex(11)?.booleanValue ?? false
         if let pending = pendingFavorite {
@@ -423,8 +437,8 @@ class AppleMusicController: MediaControllerProtocol {
         artworkRetryTask = Task { [weak self] in
             var triedCatalog = false
             let delays: [Double] = staleArtwork != nil
-                ? [0.15, 0.35, 0.7, 1.2, 2.0, 3.5, 6.0]
-                : [0.3, 0.7, 1.0, 1.5, 2.0, 3.0, 5.0, 8.0, 12.0]
+                ? [0.08, 0.25, 0.55, 1.0, 1.8, 3.0, 5.0]
+                : [0.18, 0.45, 0.85, 1.4, 2.0, 3.0, 5.0, 8.0]
             for (attempt, delay) in delays.enumerated() {
                 try? await Task.sleep(for: .seconds(delay))
                 guard !Task.isCancelled, let self else { return }
@@ -433,7 +447,7 @@ class AppleMusicController: MediaControllerProtocol {
                 guard self.isActive() else { continue }
 
                 var artwork = await self.fetchArtworkFromMusic(title: title)
-                if let staleArtwork, let candidate = artwork, candidate == staleArtwork {
+                if let staleArtwork, let candidate = artwork, Self.looksAlike(staleArtwork, candidate) {
                     artwork = nil
                 }
                 let fromMusic = artwork != nil
@@ -446,7 +460,7 @@ class AppleMusicController: MediaControllerProtocol {
                         }
                     }
                 }
-                if artwork == nil, !triedCatalog, (staleArtwork != nil ? attempt >= 1 : attempt >= 2) {
+                if artwork == nil, !triedCatalog {
                     triedCatalog = true
                     artwork = await AppleMusicWebCatalog.shared.artworkData(title: title, artist: artist, album: album)
                 }
