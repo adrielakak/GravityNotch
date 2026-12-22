@@ -2626,6 +2626,32 @@ kbd {
   .doc-copy { width: 100%; height: 36px; }
 }
 
+/* ---------- Safari macOS (WebKit desktop) compositor relief ----------
+   Recent macOS Safari builds re-rasterize backdrop blurs, masks and
+   promoted layers far more often than Chrome or iOS Safari. Same look, cheaper paths. */
+.safari-mac .nav,
+.safari-mac .nav:hover,
+.safari-mac .nav.island-open {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(12 15 26 / 0.95);
+  will-change: auto;
+}
+.safari-mac .nav.light,
+.safari-mac .nav.light:hover,
+.safari-mac .nav.light.island-open { background: rgb(255 255 255 / 0.97); }
+.safari-mac .pill-glass {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: rgb(255 255 255 / 0.17);
+}
+.safari-mac .slide::before { display: none; }
+.safari-mac .island-progress-bar,
+.safari-mac .dots button::after,
+.safari-mac.js .reveal:not(.in) { will-change: auto; }
+.safari-mac .slide,
+.safari-mac .media video { transition-property: opacity; transform: none; }
+
 /* ---------- Reveal on scroll ---------- */
 .js .reveal {
   opacity: 0;
