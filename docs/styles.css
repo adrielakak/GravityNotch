@@ -2647,8 +2647,15 @@ kbd {
 }
 .safari-mac .slide::before { display: none; }
 .safari-mac .island-progress-bar,
-.safari-mac .dots button::after,
-.safari-mac.js .reveal:not(.in) { will-change: auto; }
+.safari-mac .dots button::after { will-change: auto; }
+/* Scroll reveal: opacity-only fade in Safari macOS (transform reveals repaint text layers on scroll) */
+.safari-mac.js .reveal,
+.safari-mac.js .reveal:not(.in) {
+  transform: none;
+  will-change: auto;
+  transition: opacity 260ms ease;
+  transition-delay: 0ms;
+}
 .safari-mac .slide,
 .safari-mac .media video { transition-property: opacity; transform: none; }
 
