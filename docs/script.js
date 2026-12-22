@@ -95,10 +95,9 @@
     const sections = (declared.length ? declared : [
       { id: "hero", index: "00" },
       { id: "demo", index: "01" },
-      { id: "studio", index: "02" },
-      { id: "features", index: "03" },
-      { id: "install", index: "04" },
-      { id: "faq", index: "05" }
+      { id: "features", index: "02" },
+      { id: "install", index: "03" },
+      { id: "faq", index: "04" }
     ]).map((s) => ({ ...s, el: document.getElementById(s.id) })).filter((s) => s.el);
 
     const hoverMedia = window.matchMedia("(hover: hover) and (pointer: fine)");
