@@ -361,17 +361,63 @@
     activate(0);
   }
 
+  const writeClipboard = async (text) => {
+    if (navigator.clipboard?.writeText) {
+      try {
+        await navigator.clipboard.writeText(text);
+        return;
+      } catch {}
+    }
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    ta.setAttribute("readonly", "");
+    ta.style.position = "fixed";
+    ta.style.opacity = "0";
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand("copy");
+    ta.remove();
+    if (!ok) throw new Error("copy failed");
+  };
+
   document.querySelectorAll(".copy[data-copy]").forEach((copyBtn) => {
     const cmd = document.getElementById(copyBtn.dataset.copy);
     if (!cmd) return;
     copyBtn.addEventListener("click", async () => {
       try {
-        await navigator.clipboard.writeText(cmd.textContent.trim());
+        await writeClipboard(cmd.textContent.trim());
         copyBtn.textContent = t("copy.done");
       } catch {
         copyBtn.textContent = t("copy.fail");
       }
       setTimeout(() => { copyBtn.textContent = t("inst.copy"); }, 1600);
+    });
+  });
+
+  document.querySelectorAll(".doc-copy[data-copy-text], .cmd-copy[data-copy-text]").forEach((btn) => {
+    let timer = 0;
+    const labelSpan = btn.querySelector("span");
+    const reset = () => {
+      btn.classList.remove("is-copied");
+      if (labelSpan) labelSpan.textContent = t("inst.copy");
+      btn.setAttribute("aria-label", t("inst.copy"));
+    };
+    btn.addEventListener("click", async () => {
+      const value = btn.dataset.copyText || "";
+      if (!value) return;
+      clearTimeout(timer);
+      try {
+        await writeClipboard(value);
+        btn.classList.add("is-copied");
+        if (labelSpan) labelSpan.textContent = t("copy.done");
+        btn.setAttribute("aria-label", t("copy.done"));
+      } catch {
+        if (labelSpan) labelSpan.textContent = t("copy.fail");
+      }
+      timer = setTimeout(reset, 1600);
+    });
+    i18n.onChange(() => {
+      if (!btn.classList.contains("is-copied")) reset();
     });
   });
 
