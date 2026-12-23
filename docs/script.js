@@ -450,16 +450,41 @@
       backlight: { key: "studio.hud.kb", val: 54, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 14.5h12M6 11.5h8M10 4.5v2.2M5.2 6.5l1.4 1.4M14.8 6.5l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
       capslock: { key: "studio.hud.caps", val: 100, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M10 3.5 3.8 10h3.7v4h5v-4h3.7zM6.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>' }
     };
-    const NOTIF_META = {
-      airpods: { tKey: "studio.n.airpods.t", sKey: "studio.n.airpods.s", end: "94%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7.5 4.5a3.5 3.5 0 0 0-3.5 3.5v1.3A3.5 3.5 0 0 0 6 12.4V19a1.4 1.4 0 0 0 2.8 0V8a3.5 3.5 0 0 0-1.3-3.5zm9 0A3.5 3.5 0 0 1 20 8v1.3a3.5 3.5 0 0 1-2 3.1V19a1.4 1.4 0 0 1-2.8 0V8a3.5 3.5 0 0 1 1.3-3.5z" fill="currentColor"/></svg>' },
-      focus: { tKey: "studio.n.focus.t", sKey: "studio.n.focus.s", end: "ON", color: "#a78bfa", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M14.5 3.5a7.5 7.5 0 1 0 6 12A6.5 6.5 0 0 1 14.5 3.5z" fill="currentColor"/></svg>' },
-      handoff: { tKey: "studio.n.handoff.t", sKey: "studio.n.handoff.s", end: "Clips ↗", color: "#60a5fa", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
-      keyboard: { tKey: "studio.n.kb.t", sKey: "studio.n.kb.s", end: "FR", color: "#e5e7eb", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="6" width="18" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 10h2m2 0h2m2 0h2M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
-      charging: { tKey: "studio.n.charge.t", sKey: "studio.n.charge.s", end: "84%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M13 3 6 13h5l-1 8 8-11h-5z" fill="currentColor"/></svg>' }
+    const mkRing = (pct) => {
+      const c = 2 * Math.PI * 8, off = c * (1 - pct / 100);
+      return `<span class="sim-ring-svg"><svg viewBox="0 0 20 20" width="20" height="20"><circle cx="10" cy="10" r="8" fill="none" stroke="rgba(255,255,255,0.18)" stroke-width="2"/><circle cx="10" cy="10" r="8" fill="none" stroke="#29d95c" stroke-width="2" stroke-linecap="round" stroke-dasharray="${c.toFixed(1)}" stroke-dashoffset="${off.toFixed(1)}"/></svg><b>${pct}</b></span>`;
     };
+    const NOTIF_META = {
+      airpods: {
+        tKey: "studio.n.airpods.t", sKey: "studio.n.airpods.s", icoColor: "#fff", subColor: "rgba(255,255,255,0.65)",
+        svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7.5 4.5a3.5 3.5 0 0 0-3.5 3.5v1.3A3.5 3.5 0 0 0 6 12.4V19a1.4 1.4 0 0 0 2.8 0V8a3.5 3.5 0 0 0-1.3-3.5zm9 0A3.5 3.5 0 0 1 20 8v1.3a3.5 3.5 0 0 1-2 3.1V19a1.4 1.4 0 0 1-2.8 0V8a3.5 3.5 0 0 1 1.3-3.5z" fill="currentColor"/></svg>',
+        endHtml: () => mkRing(94)
+      },
+      focus: {
+        tKey: "studio.n.focus.t", sKey: () => focusBadge ? "studio.n.focus.on" : "studio.n.focus.off",
+        icoColor: () => focusBadge ? "#877aff" : "rgba(255,255,255,0.55)", subColor: () => focusBadge ? "#877aff" : "rgba(255,255,255,0.55)",
+        svg: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M14.5 3.5a7.5 7.5 0 1 0 6 12A6.5 6.5 0 0 1 14.5 3.5z" fill="currentColor"/></svg>',
+        endHtml: () => `<span class="sim-glow-dot" style="background:${focusBadge ? "#877aff" : "rgba(255,255,255,0.45)"};box-shadow:0 0 6px ${focusBadge ? "#877aff" : "transparent"}"></span>`
+      },
+      handoff: {
+        tKey: "studio.n.handoff.t", sKey: "studio.n.handoff.s", icoColor: "#5cc7ff", subColor: "#5cc7ff",
+        svg: '<svg viewBox="0 0 24 24" width="15" height="15"><rect x="6.5" y="3" width="11" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 6h3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>',
+        endHtml: () => '<svg viewBox="0 0 20 20" width="14" height="14" style="color:#5cc7ff"><rect x="4.5" y="4" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M7.5 4V3a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1v1M7.3 9h5.4M7.3 12.2h3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>'
+      },
+      charging: {
+        tKey: "studio.n.charge.t", sKey: "studio.n.charge.s", icoColor: "#34d399", subColor: "rgba(255,255,255,0.78)",
+        svg: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M13 2.5 5.8 13h5.1l-1 8.5L18.2 11h-5.1z" fill="currentColor"/></svg>',
+        endHtml: () => '<svg viewBox="0 0 24 12" width="22" height="11"><rect x="1" y="1" width="18" height="10" rx="2.6" fill="none" stroke="rgba(255,255,255,0.75)" stroke-width="1.4"/><rect x="2.8" y="2.8" width="12.5" height="6.4" rx="1.2" fill="#34d399"/><path d="M20.5 4v4a1.6 1.6 0 0 0 0-4z" fill="rgba(255,255,255,0.65)"/></svg>'
+      }
+    };
+    const SHELF_ITEMS = [
+      { name: "NotchShot.png", img: "assets/studio-cover.jpg", sel: true },
+      { name: "Cover35mm.jpg", img: "assets/studio-cover-2.jpg", sel: false }
+    ];
     let mode = "closed", tab = "home", side = "queue", trackIdx = 0, isPlaying = true, shuffleOn = false;
     let trackSec = TRACKS[0].pos, lyricIdx = 0, wordProg = 0.45, autoMixOn = false, sneakPeek = false, focusBadge = false;
-    let calIdx = 0, audioId = "airpods", cafActive = false, tmrTotal = 900, tmrLeft = 900, tmrRunning = false;
+    let calIdx = 0, audioId = "airpods", cafActive = false, cafInf = false, cafMins = 60;
+    let tmrTotal = 1500, tmrLeft = 1500, tmrPhase = "idle";
     let agentIdx = 0, agentLiveSec = 14, hudKind = "volume", hudVal = 68, capsOn = true, notifKind = "airpods", lockLayout = "full";
     let studioVisible = false, pinnedOpen = false, isDraggingFile = false, justDropped = false;
     let toastTimer = 0, mixTimer = 0, leaveTimer = 0, transientTimer = 0;
@@ -467,6 +492,25 @@
     const $ = (id) => document.getElementById(id);
     const hideHint = () => $("sim-hint")?.classList.add("is-gone");
     const fmt = (s) => { const m = Math.floor(Math.abs(s) / 60), r = Math.floor(Math.abs(s) % 60); return `${s < 0 ? "-" : ""}${m}:${String(r).padStart(2, "0")}`; };
+    const fmtCaf = (m) => m < 60 ? `${m} min` : (m % 60 === 0 ? `${m / 60} h` : `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")}`);
+    const renderShelf = () => {
+      const box = $("sim-shelf-files"); if (!box) return;
+      box.innerHTML = SHELF_ITEMS.map((it, i) => `<button class="sim-sitem${it.sel ? " is-sel" : ""}" type="button" data-sidx="${i}"><img src="${it.img}" alt="" width="46" height="46"><span>${it.name}</span></button>`).join("");
+    };
+    const syncTimerUI = () => {
+      const active = tmrPhase !== "idle";
+      if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+      if ($("sim-wt-val")) $("sim-wt-val").textContent = fmt(tmrLeft);
+      if ($("sim-timer-chip")) { $("sim-timer-chip").hidden = !active; $("sim-timer-chip").textContent = fmt(tmrLeft); }
+      if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t(tmrPhase === "running" ? "studio.timer.pause" : (tmrPhase === "paused" ? "studio.timer.resume" : "studio.timer.start"));
+      $("sim-view-timer")?.classList.toggle("is-paused", tmrPhase === "paused");
+    };
+    const syncCafUI = () => {
+      if ($("sim-caf-readout")) $("sim-caf-readout").textContent = cafInf ? "∞" : fmtCaf(cafMins);
+      $("sim-caf-inf")?.classList.toggle("is-on", cafInf);
+      if ($("sim-caf-toggle")) $("sim-caf-toggle").textContent = t(cafActive ? "studio.caf.off" : "studio.caf.on");
+      studio.querySelector('[data-tool="caffeine"]')?.classList.toggle("is-amber", cafActive);
+    };
     const showToast = (msg) => {
       const el = $("sim-toast"); if (!el) return;
       el.textContent = msg; el.hidden = false;
@@ -574,14 +618,18 @@
       tab = next;
       studio.querySelectorAll(".sim-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === next));
       studio.querySelectorAll(".sim-panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === next));
+      ["caffeine", "timer"].forEach((k) => studio.querySelector(`[data-tool="${k}"]`)?.classList.toggle("is-active", next === k));
     };
 
+    const closedFallbackMode = () => tmrPhase !== "idle" ? "timer-closed" : "closed";
     let kickSpectrum = () => {};
     const setMode = (next) => {
       mode = next;
       stage.dataset.mode = next;
+      simNotch.classList.remove("is-wing-hover");
       if ($("sim-view-open")) $("sim-view-open").hidden = next !== "open";
       if ($("sim-view-closed")) $("sim-view-closed").hidden = !(next === "closed" || next === "lock");
+      if ($("sim-view-timer")) $("sim-view-timer").hidden = next !== "timer-closed";
       if ($("sim-view-hud")) $("sim-view-hud").hidden = next !== "hud";
       if ($("sim-view-notifs")) $("sim-view-notifs").hidden = next !== "notifs";
       if ($("sim-lock-scene")) $("sim-lock-scene").hidden = next !== "lock";
@@ -595,27 +643,28 @@
       const meta = HUD_META[kind];
       if (typeof val === "number") hudVal = Math.max(0, Math.min(100, val));
       else if (kind !== "capslock") hudVal = meta.val;
-      studio.querySelectorAll("[data-hud]").forEach((b) => b.classList.toggle("is-on", b.dataset.hud === kind));
       if ($("sim-hud-ico")) $("sim-hud-ico").innerHTML = meta.svg;
       if ($("sim-hud-lbl")) $("sim-hud-lbl").textContent = t(meta.key);
-      if ($("sim-hud-range")) { $("sim-hud-range").hidden = kind === "capslock"; $("sim-hud-range").value = String(hudVal); }
       if (kind === "capslock") {
-        if ($("sim-hud-fill")) $("sim-hud-fill").style.width = capsOn ? "100%" : "0%";
-        if ($("sim-hud-val")) $("sim-hud-val").textContent = t(capsOn ? "studio.hud.caps.on" : "studio.hud.caps.off");
+        if ($("sim-hud-bar")) $("sim-hud-bar").hidden = true;
+        if ($("sim-hud-val")) { $("sim-hud-val").hidden = false; $("sim-hud-val").textContent = t(capsOn ? "studio.hud.caps.on" : "studio.hud.caps.off"); }
       } else {
+        if ($("sim-hud-bar")) $("sim-hud-bar").hidden = false;
+        if ($("sim-hud-val")) $("sim-hud-val").hidden = true;
         if ($("sim-hud-fill")) $("sim-hud-fill").style.width = `${hudVal}%`;
-        if ($("sim-hud-val")) $("sim-hud-val").textContent = `${hudVal}%`;
       }
     };
 
     const setNotif = (kind) => {
       notifKind = kind;
       const m = NOTIF_META[kind];
-      studio.querySelectorAll("[data-notif]").forEach((b) => b.classList.toggle("is-on", b.dataset.notif === kind));
-      if ($("sim-ntf-ico")) { $("sim-ntf-ico").innerHTML = m.svg; $("sim-ntf-ico").style.color = m.color; }
+      const ic = typeof m.icoColor === "function" ? m.icoColor() : m.icoColor;
+      const sc = typeof m.subColor === "function" ? m.subColor() : m.subColor;
+      const sk = typeof m.sKey === "function" ? m.sKey() : m.sKey;
+      if ($("sim-ntf-ico")) { $("sim-ntf-ico").innerHTML = m.svg; $("sim-ntf-ico").style.color = ic; }
       if ($("sim-ntf-title")) $("sim-ntf-title").textContent = t(m.tKey);
-      if ($("sim-ntf-sub")) $("sim-ntf-sub").textContent = t(m.sKey);
-      if ($("sim-ntf-end")) { $("sim-ntf-end").textContent = m.end; $("sim-ntf-end").style.color = m.color; $("sim-ntf-end").style.background = `${m.color}24`; }
+      if ($("sim-ntf-sub")) { $("sim-ntf-sub").textContent = t(sk); $("sim-ntf-sub").style.color = sc; }
+      if ($("sim-ntf-end")) $("sim-ntf-end").innerHTML = m.endHtml();
     };
 
     const setPlayingState = (on) => {
@@ -641,10 +690,10 @@
       clearTimeout(mixTimer);
       if (autoMixOn) mixTimer = setTimeout(() => { stepTrack(1); triggerAutoMix(); }, 2200);
     };
-    const scheduleTransientClose = (ms = 2400) => {
+    const scheduleTransientClose = (ms = 2600) => {
       clearTimeout(transientTimer);
       transientTimer = setTimeout(() => {
-        if (mode === "hud" || mode === "notifs") setMode("closed");
+        if (mode === "hud" || mode === "notifs") setMode(closedFallbackMode());
       }, ms);
     };
 
@@ -665,10 +714,10 @@
     studio.addEventListener("click", (e) => {
       if (justDropped) return;
       if (e.target === stage || e.target.classList.contains("studio-wp")) {
-        if (mode === "open") { pinnedOpen = false; setMode("closed"); }
+        if (mode === "open") { pinnedOpen = false; setMode(closedFallbackMode()); }
         return;
       }
-      const btn = e.target.closest("button, .sim-closed, .sim-clip, .sim-notif, .sim-prog-track, .sim-hud-bar");
+      const btn = e.target.closest("button, .sim-closed, .sim-clip, .sim-wing-notif, .sim-prog-track, .sim-hud-bar");
       if (!btn) return;
       hideHint();
 
@@ -676,14 +725,20 @@
         if (mode === "closed") { pinnedOpen = true; setMode("open"); }
         return;
       }
+      if (btn.dataset.wt) {
+        if (btn.dataset.wt === "toggle") { tmrPhase = tmrPhase === "running" ? "paused" : "running"; syncTimerUI(); }
+        else { tmrPhase = "idle"; tmrLeft = tmrTotal; syncTimerUI(); setMode("closed"); }
+        return;
+      }
       if (btn.dataset.dock) {
         const d = btn.dataset.dock;
-        if (d === "vol-down") { hudVal = hudKind === "volume" ? (hudVal >= 92 ? 24 : hudVal + 14) : 68; setHud("volume", hudVal); showTransient("hud", 2400); }
-        else if (d === "bright") { hudVal = hudKind === "brightness" ? (hudVal >= 92 ? 30 : hudVal + 14) : 80; setHud("brightness", hudVal); showTransient("hud", 2400); }
-        else if (d === "caps") { capsOn = !capsOn; setHud("capslock"); showTransient("hud", 2200); }
-        else if (d === "airpods") { setNotif("airpods"); showTransient("notifs", 4000); }
-        else if (d === "focus") { focusBadge = !focusBadge; if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; btn.classList.toggle("is-on", focusBadge); setNotif("focus"); showTransient("notifs", 3200); }
-        else if (d === "handoff") { setNotif("handoff"); showTransient("notifs", 4200); }
+        if (d === "vol-down") { hudVal = hudKind === "volume" ? (hudVal >= 92 ? 24 : hudVal + 14) : 68; setHud("volume", hudVal); showTransient("hud", 2600); }
+        else if (d === "bright") { hudVal = hudKind === "brightness" ? (hudVal >= 92 ? 30 : hudVal + 14) : 80; setHud("brightness", hudVal); showTransient("hud", 2600); }
+        else if (d === "caps") { capsOn = !capsOn; setHud("capslock"); showTransient("hud", 2400); }
+        else if (d === "airpods") { setNotif("airpods"); showTransient("notifs", 4400); }
+        else if (d === "focus") { focusBadge = !focusBadge; if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; btn.classList.toggle("is-on", focusBadge); setNotif("focus"); showTransient("notifs", 3800); }
+        else if (d === "handoff") { setNotif("handoff"); showTransient("notifs", 4600); }
+        else if (d === "charge") { setNotif("charging"); showTransient("notifs", 4200); }
         else if (d === "agents") { pinnedOpen = true; setMode("open"); setTab("agents"); }
         else if (d === "ocr") { runOcrScan(); }
         else if (d === "lock") { pinnedOpen = false; clearTimeout(transientTimer); setMode("lock"); }
@@ -691,6 +746,7 @@
       }
       if (btn.dataset.tab) return setTab(btn.dataset.tab);
       if (btn.dataset.sideGo) return setSide(btn.dataset.sideGo);
+      if (btn.dataset.sidx != null) { const idx = Number(btn.dataset.sidx); SHELF_ITEMS.forEach((it, i) => { it.sel = i === idx; }); return renderShelf(); }
       if (btn.dataset.qidx != null) { trackIdx = Number(btn.dataset.qidx); trackSec = 18; lyricIdx = 0; return renderTrack(); }
       if (btn.dataset.cal != null) { calIdx = Number(btn.dataset.cal); return renderCalendar(); }
       if (btn.dataset.out) { audioId = btn.dataset.out; return renderAudioOuts(); }
@@ -702,7 +758,7 @@
         return;
       }
       if (btn.dataset.lockAct) {
-        if (btn.dataset.lockAct === "unlock") return setMode("closed");
+        if (btn.dataset.lockAct === "unlock") return setMode(closedFallbackMode());
         if (btn.dataset.lockAct === "play") setPlayingState(!isPlaying);
         else stepTrack(btn.dataset.lockAct === "next" ? 1 : -1);
         return;
@@ -710,14 +766,14 @@
       if (btn.dataset.theme) {
         stage.dataset.theme = btn.dataset.theme;
         studio.querySelectorAll(".sdock-theme").forEach((b) => b.classList.toggle("is-on", b.dataset.theme === btn.dataset.theme));
-        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
+        if (mode !== "open") { pinnedOpen = true; setMode("open"); }
         return;
       }
       if (btn.dataset.accent) {
         stage.style.setProperty("--n-accent", btn.dataset.accent);
         stage.style.setProperty("--n-rgb", btn.dataset.rgb);
         studio.querySelectorAll(".sdock-sw").forEach((b) => b.classList.toggle("is-on", b === btn));
-        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
+        if (mode !== "open") { pinnedOpen = true; setMode("open"); }
         return;
       }
       if (btn.dataset.mctrl) {
@@ -732,31 +788,29 @@
       if (btn.dataset.tool) {
         const tl = btn.dataset.tool;
         if (tl === "ocr") runOcrScan();
-        else {
-          setTab("home"); setSide(tl);
-          if (tl === "caffeine" && !cafActive) { cafActive = true; btn.classList.add("is-amber"); showToast(t("studio.toast.caf.on")); }
-        }
+        else if (tl === "timer" || tl === "caffeine") setTab(tab === tl ? "home" : tl);
+        else { setTab("home"); setSide(tl); }
         return;
       }
-      if (btn.dataset.caf) {
-        cafActive = true;
-        studio.querySelector('[data-tool="caffeine"]')?.classList.add("is-amber");
-        studio.querySelectorAll("[data-caf]").forEach((b) => b.classList.toggle("is-on", b === btn));
-        showToast(`${t("studio.toast.caf.on")} (${btn.dataset.caf})`);
-        return;
+      if (btn.dataset.tmrPreset) {
+        const m = Number(btn.dataset.tmrPreset);
+        tmrTotal = m * 60; tmrLeft = tmrTotal; tmrPhase = "idle";
+        if ($("sim-tmr-ruler")) $("sim-tmr-ruler").value = String(m);
+        studio.querySelectorAll("[data-tmr-preset]").forEach((b) => b.classList.toggle("is-on", b === btn));
+        return syncTimerUI();
       }
       if (btn.id === "sim-tmr-toggle") {
-        tmrRunning = !tmrRunning;
-        btn.textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start");
-        if ($("sim-timer-chip")) { $("sim-timer-chip").hidden = !tmrRunning; $("sim-timer-chip").textContent = fmt(tmrLeft); }
-        return;
+        tmrPhase = tmrPhase === "running" ? "paused" : "running";
+        return syncTimerUI();
       }
-      if (btn.id === "sim-tmr-reset") {
-        tmrRunning = false; tmrLeft = tmrTotal;
-        if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
-        if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t("studio.timer.start");
-        if ($("sim-timer-chip")) $("sim-timer-chip").hidden = true;
-        return;
+      if (btn.id === "sim-tmr-plus") { tmrLeft += 60; tmrTotal = Math.max(tmrTotal, tmrLeft); return syncTimerUI(); }
+      if (btn.id === "sim-tmr-reset") { tmrPhase = "idle"; tmrLeft = tmrTotal; return syncTimerUI(); }
+      if (btn.id === "sim-caf-inf") { cafInf = !cafInf; if (cafInf) cafActive = true; syncCafUI(); return; }
+      if (btn.id === "sim-caf-toggle") {
+        cafActive = !cafActive;
+        if (!cafActive) cafInf = false;
+        syncCafUI();
+        return showToast(t(cafActive ? "studio.toast.caf.on" : "studio.toast.caf.off"));
       }
       if (btn.id === "sim-airdrop-btn") return showToast(t("studio.toast.airdrop"));
       if (btn.dataset.fact) return showToast(`${btn.dataset.fact} · OK`);
@@ -768,7 +822,11 @@
       }
       if (btn.classList.contains("sim-clip")) return showToast(t("studio.toast.clip"));
       if (btn.id === "sim-ag-file") return showToast(`${t("studio.toast.ide")} · ${AGENTS_DATA[agentIdx].file}`);
-      if (btn.classList.contains("sim-notif") && notifKind === "handoff") { setMode("open"); setTab("clips"); return; }
+      if (btn.classList.contains("sim-wing-notif")) {
+        if (notifKind === "handoff") { pinnedOpen = true; setMode("open"); setTab("clips"); }
+        else simNotch.classList.toggle("is-wing-hover");
+        return;
+      }
       if (btn.id === "sim-prog-track") {
         const r = btn.getBoundingClientRect();
         trackSec = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[trackIdx].dur);
@@ -778,40 +836,37 @@
         const r = btn.getBoundingClientRect();
         return setHud(hudKind, Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100));
       }
-      if (btn.dataset.act) {
-        const a = btn.dataset.act;
-        if (a === "next-track") stepTrack(1);
-        else if (a === "automix") triggerAutoMix();
-        else if (a === "play-toggle") setPlayingState(!isPlaying);
-        else if (a === "sneak-peek") { sneakPeek = !sneakPeek; btn.classList.toggle("is-on", sneakPeek); if ($("sim-cl-peek")) $("sim-cl-peek").hidden = !sneakPeek; simNotch.classList.toggle("has-peek", mode === "closed" && sneakPeek); }
-        else if (a === "focus-badge") { focusBadge = !focusBadge; btn.classList.toggle("is-on", focusBadge); if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; }
-      }
     });
     $("sim-tmr-ruler")?.addEventListener("input", (e) => {
-      tmrTotal = Number(e.target.value) * 60; tmrLeft = tmrTotal;
-      if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
-      if (tmrRunning && $("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
+      tmrTotal = Number(e.target.value) * 60; tmrLeft = tmrTotal; tmrPhase = "idle";
+      studio.querySelectorAll("[data-tmr-preset]").forEach((b) => b.classList.toggle("is-on", Number(b.dataset.tmrPreset) === Number(e.target.value)));
+      syncTimerUI();
     });
+    $("sim-caf-ruler")?.addEventListener("input", (e) => { cafMins = Number(e.target.value); cafInf = false; syncCafUI(); });
     $("sim-clips-input")?.addEventListener("input", renderClips);
-    $("sim-view-notifs")?.addEventListener("pointerenter", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.hover"); });
-    $("sim-view-notifs")?.addEventListener("pointerleave", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.s"); });
 
-    // Real macOS Notch Behavior: Hover to Open, Leave to Close (420ms grace)
+    // Real macOS Notch Behavior: Hover closed -> Open, Hover wing notification -> Expand wings horizontally!
     const finePtr = window.matchMedia("(hover: hover) and (pointer: fine)");
     simNotch.addEventListener("pointerenter", (e) => {
       clearTimeout(leaveTimer);
       clearTimeout(transientTimer);
-      if (finePtr.matches && e.pointerType !== "touch" && mode === "closed") {
+      if (mode === "notifs") { simNotch.classList.add("is-wing-hover"); return; }
+      if (finePtr.matches && e.pointerType !== "touch" && (mode === "closed" || mode === "timer-closed")) {
         hideHint();
         setMode("open");
       }
     });
     simNotch.addEventListener("pointerleave", (e) => {
       if (!finePtr.matches || e.pointerType === "touch" || isDraggingFile) return;
+      if (mode === "notifs") {
+        simNotch.classList.remove("is-wing-hover");
+        scheduleTransientClose(1600);
+        return;
+      }
       if (mode === "open" && document.activeElement !== $("sim-clips-input")) {
         clearTimeout(leaveTimer);
-        leaveTimer = setTimeout(() => { pinnedOpen = false; setMode("closed"); drawSpectrum(performance.now()); }, 420);
-      } else if (mode === "hud" || mode === "notifs") {
+        leaveTimer = setTimeout(() => { pinnedOpen = false; setMode(closedFallbackMode()); }, 420);
+      } else if (mode === "hud") {
         scheduleTransientClose(1400);
       }
     });
@@ -856,11 +911,10 @@
           if (wasOver && $("sim-shelf-files")) {
             clearTimeout(leaveTimer);
             clearTimeout(transientTimer);
-            const card = document.createElement("div");
-            card.className = "sim-file";
-            card.innerHTML = `<div class="sim-file-top"><span class="sim-fext">${fext}</span><strong>${fname}</strong><small>${fsize}</small></div><div class="sim-file-acts"><button type="button" data-fact="OCR">OCR</button><button type="button" data-fact="BG">Remove BG</button><button type="button" data-fact="ZIP">ZIP</button><button type="button" data-fact="0x0">0x0.st</button></div>`;
-            $("sim-shelf-files").prepend(card);
-            while ($("sim-shelf-files").children.length > 2) $("sim-shelf-files").lastElementChild.remove();
+            SHELF_ITEMS.forEach((it) => { it.sel = false; });
+            SHELF_ITEMS.unshift({ name: fname, img: fimg, sel: true });
+            if (SHELF_ITEMS.length > 4) SHELF_ITEMS.pop();
+            renderShelf();
             showToast(t("studio.toast.dropped", { name: fname }));
             pinnedOpen = true;
             justDropped = true;
@@ -868,7 +922,7 @@
             setMode("open");
             setTab("shelf");
           } else {
-            setMode("closed"); drawSpectrum(performance.now());
+            setMode(closedFallbackMode());
           }
         };
         window.addEventListener("pointermove", onMove);
@@ -924,10 +978,10 @@
           if (wordProg > 1.05) { wordProg = 0.2; lyricIdx = (lyricIdx + 1) % TRACKS[trackIdx].lyrics.length; }
           syncProgressUI();
         }
-        if (tmrRunning && tmrLeft > 0) {
+        if (tmrPhase === "running" && tmrLeft > 0) {
           tmrLeft--;
-          if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
-          if ($("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
+          if (tmrLeft === 0) tmrPhase = "idle";
+          syncTimerUI();
         }
         agentLiveSec++;
         if ($("sim-ag-live-t")) $("sim-ag-live-t").textContent = `${agentLiveSec}s`;
@@ -941,11 +995,10 @@
     }
     document.addEventListener("visibilitychange", syncLoops);
     i18n.onChange(() => {
-      renderCalendar(); renderAudioOuts(); setHud(hudKind); setNotif(notifKind);
-      if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start");
+      renderCalendar(); renderAudioOuts(); setHud(hudKind); setNotif(notifKind); syncTimerUI(); syncCafUI();
     });
 
-    renderTrack(); renderCalendar(); renderAudioOuts(); renderClips(); renderAgents();
+    renderTrack(); renderCalendar(); renderAudioOuts(); renderShelf(); renderClips(); renderAgents(); syncTimerUI(); syncCafUI();
     setMode("closed"); setTab("home"); setSide("queue"); setHud("volume", 68); setNotif("airpods");
     syncLoops();
   }

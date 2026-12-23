@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=26">
+  <link rel="stylesheet" href="styles.css?v=27">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");})(document.documentElement,navigator);</script>
 </head>
 <body>
@@ -299,25 +299,6 @@
                           <div class="sim-side-hdr"><span data-i18n="studio.audio.title">Sortie audio</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
                           <div class="sim-out-list" id="sim-out-list"></div>
                         </div>
-                        <div class="sim-side-view" data-side="timer">
-                          <div class="sim-side-hdr"><span data-i18n="studio.timer.title">Minuteur</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
-                          <div class="sim-tmr-readout" id="sim-tmr-readout">15:00</div>
-                          <input class="sim-tmr-ruler" id="sim-tmr-ruler" type="range" min="5" max="45" step="5" value="15" aria-label="Timer minutes">
-                          <div class="sim-tmr-acts">
-                            <button type="button" id="sim-tmr-toggle" data-i18n="studio.timer.start">Démarrer</button>
-                            <button type="button" id="sim-tmr-reset" data-i18n="studio.timer.stop">Arrêter</button>
-                          </div>
-                        </div>
-                        <div class="sim-side-view" data-side="caffeine">
-                          <div class="sim-side-hdr"><span data-i18n="studio.caf.title">Caféine</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
-                          <p class="sim-side-sub" data-i18n="studio.caf.sub">Garder le Mac éveillé</p>
-                          <div class="sim-caf-grid" id="sim-caf-grid">
-                            <button type="button" data-caf="15m">15m</button>
-                            <button type="button" data-caf="1h" class="is-on">1h</button>
-                            <button type="button" data-caf="4h">4h</button>
-                            <button type="button" data-caf="∞">∞</button>
-                          </div>
-                        </div>
                         <div class="sim-side-view" data-side="mirror">
                           <div class="sim-side-hdr"><span data-i18n="studio.mirror.title">Miroir</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
                           <div class="sim-mirror-box"><span class="sim-mirror-dot"></span><small data-i18n="studio.mirror.sub">FaceTime HD · Aperçu</small></div>
@@ -328,26 +309,17 @@
                   <div class="sim-panel" data-panel="shelf">
                     <div class="sim-shelf">
                       <button class="sim-airdrop" id="sim-airdrop-btn" type="button">
-                        <span class="sim-ad-rings"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4a8 8 0 0 1 6.3 12.9l-1.5-1.3A6 6 0 1 0 7.2 15.6l-1.5 1.3A8 8 0 0 1 12 4zm0 3.6a4.4 4.4 0 0 1 3.5 7.1l-1.5-1.3a2.4 2.4 0 1 0-4 0l-1.5 1.3A4.4 4.4 0 0 1 12 7.6zm0 4.4 3.4 5H8.6z" fill="currentColor"/></svg></span>
+                        <span class="sim-ad-rings"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M12 4a8 8 0 0 1 6.3 12.9l-1.5-1.3A6 6 0 1 0 7.2 15.6l-1.5 1.3A8 8 0 0 1 12 4zm0 3.6a4.4 4.4 0 0 1 3.5 7.1l-1.5-1.3a2.4 2.4 0 1 0-4 0l-1.5 1.3A4.4 4.4 0 0 1 12 7.6zm0 4.4 3.4 5H8.6z" fill="currentColor"/></svg></span>
                         <strong>AirDrop</strong>
                       </button>
-                      <div class="sim-shelf-files" id="sim-shelf-files">
-                        <div class="sim-file">
-                          <div class="sim-file-top"><span class="sim-fext">PNG</span><strong>NotchPreview@2x.png</strong><small>1.4 MB</small></div>
-                          <div class="sim-file-acts">
-                            <button type="button" data-fact="OCR">OCR</button>
-                            <button type="button" data-fact="BG">Remove BG</button>
-                            <button type="button" data-fact="ZIP">ZIP</button>
-                            <button type="button" data-fact="0x0">0x0.st</button>
-                          </div>
-                        </div>
-                        <div class="sim-file">
-                          <div class="sim-file-top"><span class="sim-fext">HEIC</span><strong>LockScreen_ Lyrics.heic</strong><small>2.8 MB</small></div>
-                          <div class="sim-file-acts">
-                            <button type="button" data-fact="PNG">PNG</button>
-                            <button type="button" data-fact="OCR">OCR</button>
-                            <button type="button" data-fact="ZIP">ZIP</button>
-                          </div>
+                      <div class="sim-shelf-panel">
+                        <div class="sim-shelf-files" id="sim-shelf-files"></div>
+                        <div class="sim-shelf-qbar">
+                          <button type="button" data-fact="OCR">OCR</button>
+                          <button type="button" data-fact="Remove BG">Remove BG</button>
+                          <button type="button" data-fact="PNG">PNG</button>
+                          <button type="button" data-fact="ZIP">ZIP</button>
+                          <button type="button" data-fact="0x0.st">0x0.st</button>
                         </div>
                       </div>
                     </div>
@@ -396,6 +368,47 @@
                       </div>
                     </div>
                   </div>
+
+                  <!-- Real Full-Width TimerPickerView & CaffeinePickerView -->
+                  <div class="sim-panel" data-panel="timer">
+                    <div class="sim-picker sim-picker-timer">
+                      <div class="sim-pk-top">
+                        <button class="sim-pk-chip is-on" type="button" data-tmr-preset="25" data-i18n="studio.timer.focus">Focus</button>
+                        <button class="sim-pk-chip" type="button" data-tmr-preset="5" data-i18n="studio.timer.break">Pause</button>
+                      </div>
+                      <div class="sim-ruler-wrap">
+                        <div class="sim-ruler-ticks" aria-hidden="true"></div>
+                        <input class="sim-pk-range" id="sim-tmr-ruler" type="range" min="1" max="120" step="1" value="25" aria-label="Timer minutes">
+                      </div>
+                      <div class="sim-pk-bot">
+                        <div class="sim-pk-btns">
+                          <button class="sim-pk-cta" type="button" id="sim-tmr-toggle" data-i18n="studio.timer.start">Démarrer</button>
+                          <button class="sim-pk-rnd" type="button" id="sim-tmr-plus" aria-label="+1 min">+1</button>
+                          <button class="sim-pk-rnd" type="button" id="sim-tmr-reset" aria-label="Reset">✕</button>
+                        </div>
+                        <strong class="sim-pk-big" id="sim-tmr-readout">25:00</strong>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sim-panel" data-panel="caffeine">
+                    <div class="sim-picker sim-picker-caf">
+                      <div class="sim-pk-top">
+                        <button class="sim-pk-chip" type="button" id="sim-caf-inf" data-i18n="studio.caf.inf">Infini ∞</button>
+                        <span class="sim-pk-note" id="sim-caf-note" data-i18n="studio.caf.sub">Garder le Mac éveillé</span>
+                      </div>
+                      <div class="sim-ruler-wrap">
+                        <div class="sim-ruler-ticks" aria-hidden="true"></div>
+                        <input class="sim-pk-range" id="sim-caf-ruler" type="range" min="5" max="480" step="5" value="60" aria-label="Caffeine minutes">
+                      </div>
+                      <div class="sim-pk-bot">
+                        <div class="sim-pk-btns">
+                          <button class="sim-pk-cta" type="button" id="sim-caf-toggle" data-i18n="studio.caf.on">Activer</button>
+                        </div>
+                        <strong class="sim-pk-big" id="sim-caf-readout">1 h</strong>
+                      </div>
+                    </div>
+                  </div>
                 </div>
                 <div class="sim-closed" id="sim-view-closed">
                   <div class="sim-cl-left">
@@ -421,17 +434,31 @@
                   <div class="sim-cl-cam" aria-hidden="true"></div>
                   <div class="sim-hud-r">
                     <div class="sim-hud-bar" id="sim-hud-bar"><i id="sim-hud-fill"></i></div>
-                    <span class="sim-hud-val" id="sim-hud-val">68%</span>
+                    <span class="sim-hud-val" id="sim-hud-val" hidden></span>
                   </div>
                 </div>
 
-                <div class="sim-notif" id="sim-view-notifs" hidden>
-                  <div class="sim-ntf-ico" id="sim-ntf-ico" aria-hidden="true"></div>
-                  <div class="sim-ntf-txt">
-                    <strong id="sim-ntf-title">AirPods Pro</strong>
-                    <span id="sim-ntf-sub" data-i18n="studio.notif.airpods">Connectés · Survoler pour le détail</span>
+                <!-- 1:1 Wing-Based Live Activities (BluetoothAudio, SystemNotification, Battery) -->
+                <div class="sim-wing-notif" id="sim-view-notifs" hidden>
+                  <div class="sim-wn-l">
+                    <span class="sim-wn-ico" id="sim-ntf-ico" aria-hidden="true"></span>
+                    <strong class="sim-wn-lbl" id="sim-ntf-title">AirPods Pro</strong>
                   </div>
-                  <div class="sim-ntf-end" id="sim-ntf-end">94%</div>
+                  <div class="sim-cl-cam" aria-hidden="true"></div>
+                  <div class="sim-wn-r">
+                    <span class="sim-wn-sub" id="sim-ntf-sub">G 92% · D 94% · B 80%</span>
+                    <span class="sim-wn-end" id="sim-ntf-end"></span>
+                  </div>
+                </div>
+
+                <!-- 1:1 TimerClosedNotchView -->
+                <div class="sim-wing-tmr" id="sim-view-timer" hidden>
+                  <div class="sim-wt-l">
+                    <button class="sim-wt-btn sim-wt-pause" type="button" data-wt="toggle" aria-label="Pause / Resume"><svg class="wt-p" viewBox="0 0 16 16" width="10" height="10"><rect x="3.5" y="2.5" width="3" height="11" rx="0.9" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="0.9" fill="currentColor"/></svg><svg class="wt-r" viewBox="0 0 16 16" width="10" height="10"><path d="M4.5 2.8v10.4a.7.7 0 0 0 1.06.6l8.5-5.2a.7.7 0 0 0 0-1.2l-8.5-5.2a.7.7 0 0 0-1.06.6z" fill="currentColor"/></svg></button>
+                    <button class="sim-wt-btn" type="button" data-wt="cancel" aria-label="Cancel Timer">✕</button>
+                  </div>
+                  <div class="sim-cl-cam" aria-hidden="true"></div>
+                  <strong class="sim-wt-val" id="sim-wt-val">24:59</strong>
                 </div>
               </div>
 
@@ -460,6 +487,10 @@
                 <button class="smd-item" type="button" data-dock="handoff" data-tip="studio.dock.handoff" aria-label="iPhone Clipboard">
                   <svg viewBox="0 0 24 24" width="18" height="18"><rect x="6.5" y="3" width="11" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10.2 6h3.6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
                   <span data-i18n="studio.dock.handoff">Clip iPhone</span>
+                </button>
+                <button class="smd-item" type="button" data-dock="charge" data-tip="studio.dock.charge" aria-label="Charging">
+                  <svg viewBox="0 0 24 24" width="18" height="18"><path d="M13 2.8 5.8 13h5.1l-1 8.2L18.2 11h-5.1z" fill="currentColor"/></svg>
+                  <span data-i18n="studio.dock.charge">Batterie</span>
                 </button>
                 <i class="smd-sep" aria-hidden="true"></i>
                 <button class="smd-item" type="button" data-dock="agents" data-tip="studio.dock.agents" aria-label="AI Agents">
@@ -704,7 +735,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=22"></script>
-  <script src="script.js?v=21"></script>
+  <script src="i18n.js?v=23"></script>
+  <script src="script.js?v=22"></script>
 </body>
 </html>
