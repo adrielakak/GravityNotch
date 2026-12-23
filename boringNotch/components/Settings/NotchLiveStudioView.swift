@@ -1694,7 +1694,7 @@ struct NotchLiveStudioView: View {
         showCaffeineButton = true
         showTimerButton = true
         settingsIconInNotch = true
-        showBatteryIndicator = true
+        showBatteryIndicator = false
     }
 }
 

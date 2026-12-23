@@ -202,8 +202,8 @@ extension Defaults.Keys {
     static let coloredSpectrogram = Key<Bool>("coloredSpectrogram", default: true)
     /// Off by default so first launch never triggers a macOS System Audio permission prompt unexpectedly
     static let realAudioSpectrogram = Key<Bool>("realAudioSpectrogram", default: false)
-    static let enableSneakPeek = Key<Bool>("enableSneakPeek", default: false)
-    static let sneakPeekStyles = Key<SneakPeekStyle>("sneakPeekStyles", default: .standard)
+    static let enableSneakPeek = Key<Bool>("enableSneakPeek", default: true)
+    static let sneakPeekStyles = Key<SneakPeekStyle>("sneakPeekStyles", default: .inline)
     static let waitInterval = Key<Double>("waitInterval", default: 3)
     static let showShuffleAndRepeat = Key<Bool>("showShuffleAndRepeat", default: false)
     static let enableLyrics = Key<Bool>("enableLyrics", default: true)
@@ -223,7 +223,7 @@ extension Defaults.Keys {
     
     // MARK: Battery
     static let showPowerStatusNotifications = Key<Bool>("showPowerStatusNotifications", default: true)
-    static let showBatteryIndicator = Key<Bool>("showBatteryIndicator", default: true)
+    static let showBatteryIndicator = Key<Bool>("showBatteryIndicator", default: false)
     static let showBatteryPercentage = Key<Bool>("showBatteryPercentage", default: false)
     static let showPowerStatusIcons = Key<Bool>("showPowerStatusIcons", default: true)
     

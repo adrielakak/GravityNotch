@@ -482,7 +482,7 @@
       { name: "Cover35mm.jpg", img: "assets/studio-cover-2.jpg", sel: false }
     ];
     let mode = "closed", tab = "home", side = "queue", trackIdx = 0, isPlaying = true, shuffleOn = false;
-    let trackSec = TRACKS[0].pos, lyricIdx = 0, wordProg = 0.45, autoMixOn = false, sneakPeek = false, focusBadge = false;
+    let trackSec = TRACKS[0].pos, lyricIdx = 0, wordProg = 0.45, autoMixOn = false, sneakPeek = true, focusBadge = false;
     let calIdx = 0, audioId = "airpods", cafActive = false, cafInf = false, cafMins = 60;
     let tmrTotal = 1500, tmrLeft = 1500, tmrPhase = "idle";
     let agentIdx = 0, agentLiveSec = 14, hudKind = "volume", hudVal = 68, capsOn = true, notifKind = "airpods", lockLayout = "full";
@@ -539,7 +539,7 @@
     const DEF_TOOLS = ["mirror", "ocr", "caffeine", "timer", "battery"];
     const DEF_SLOTS = ["shuffle", "prev", "play", "next", "audio", "queue"];
     let tabsOrder = [...DEF_TABS], hiddenTabs = new Set();
-    let toolsOrder = [...DEF_TOOLS], hiddenTools = new Set();
+    let toolsOrder = [...DEF_TOOLS], hiddenTools = new Set(["battery"]);
     let musicSlots = [...DEF_SLOTS], repeatOn = false, favOn = false, palOpen = false;
 
     const renderHeaderStudio = () => {
@@ -797,7 +797,7 @@
       }
       if (btn.id === "sim-layout-reset") {
         tabsOrder = [...DEF_TABS]; hiddenTabs.clear();
-        toolsOrder = [...DEF_TOOLS]; hiddenTools.clear();
+        toolsOrder = [...DEF_TOOLS]; hiddenTools = new Set(["battery"]);
         musicSlots = [...DEF_SLOTS];
         renderHeaderStudio(); renderMusicSlots();
         showToast(t("studio.toast.reset"));
