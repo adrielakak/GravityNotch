@@ -421,24 +421,17 @@
   if (studio) {
     const stage = document.getElementById("studio-stage");
     const simNotch = document.getElementById("sim-notch");
-    const mkArt = (c1, c2, lbl) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><circle cx="92" cy="28" r="34" fill="#fff" fill-opacity=".14"/><text x="14" y="102" fill="#fff" font-family="-apple-system,sans-serif" font-size="17" font-weight="700" opacity=".9">${lbl}</text></svg>`)}`;
     const TRACKS = [
-      { title: "Love Is A Long Road", artist: "Tom Petty · GTA VI", shortArtist: "Tom Petty", dur: 210, pos: 102, rgb: "218 82 132", sw: "#e11d48", art: "assets/studio-cover.jpg", lyrics: ["There was a girl I knew, she said she cared about me", "She tried to make my world the way she thought it should be", "Yeah, we were desperate then to have each other to hold", "But love is a long, long road"] },
-      { title: "Midnight City", artist: "M83 · Hurry Up, We're Dreaming", shortArtist: "M83", dur: 243, pos: 84, rgb: "99 102 241", sw: "#4f46e5", art: mkArt("#312e81", "#ec4899", "M83"), lyrics: ["Waiting in a car, waiting for a ride in the dark", "The night city grows, look and see her eyes, they glow", "Waiting in a car, waiting for the right time"] },
-      { title: "Veridis Quo", artist: "Daft Punk · Discovery", shortArtist: "Daft Punk", dur: 345, pos: 128, rgb: "56 189 248", sw: "#0284c7", art: mkArt("#0f172a", "#38bdf8", "DP"), lyrics: ["Instrumental · Analog synthesizer arpeggio", "6-bar real-time Canvas spectrogram active", "Synced with macOS CoreAudio output"] },
-      { title: "Nights", artist: "Frank Ocean · Blonde", shortArtist: "Frank Ocean", dur: 307, pos: 176, rgb: "16 185 129", sw: "#059669", art: mkArt("#064e3b", "#34d399", "BLND"), lyrics: ["Round your city, round the clock", "Everybody needs you, no you can't make everybody equal", "Every night fucks every day up, every day patches the night up"] }
+      { title: "Love Is A Long Road", artist: "Tom Petty · GTA VI", shortArtist: "Tom Petty", dur: 210, pos: 102, rgb: "218 82 132", art: "assets/studio-cover.jpg", lyrics: ["There was a girl I knew, she said she cared about me", "She tried to make my world the way she thought it should be", "Yeah, we were desperate then to have each other to hold", "But love is a long, long road"] },
+      { title: "Midnight City", artist: "M83 · Hurry Up, We're Dreaming", shortArtist: "M83", dur: 243, pos: 84, rgb: "129 140 248", art: "assets/studio-cover-2.jpg", lyrics: ["Waiting in a car, waiting for a ride in the dark", "The night city grows, look and see her eyes, they glow", "Waiting in a car, waiting for the right time"] },
+      { title: "Holocene", artist: "Bon Iver · Alpine Sessions", shortArtist: "Bon Iver", dur: 336, pos: 128, rgb: "96 165 250", art: "assets/studio-cover-3.jpg", lyrics: ["Someway, baby, it's part of me, apart from me", "You're laying waste to Halloween", "And at once I knew I was not magnificent"] }
     ];
     const CAL_DAYS = [
-      { d: "LUN", n: "23", evts: [["Design Review · Notch", "10:30"], ["Release v1.8.4 DMG", "16:00"]] },
-      { d: "MAR", n: "24", evts: [["CoreAudio Latency Sync", "11:00"], ["Lock Screen Lyrics QA", "15:30"]] },
-      { d: "MER", n: "25", evts: [[" Repos · Noël", "Toute la journée"]] },
-      { d: "JEU", n: "26", evts: [["Claude Code Hook PR", "14:00"]] },
-      { d: "VEN", n: "27", evts: [["Safari Compositor Bench", "09:30"], ["Ship Homebrew Cask", "17:00"]] }
-    ];
-    const AUDIO_OUTS = [
-      { id: "airpods", name: "AirPods Pro", meta: "Bluetooth · 94%" },
-      { id: "mac", name: "Haut-parleurs MacBook Pro", meta: "Interne" },
-      { id: "display", name: "Studio Display", meta: "USB-C Audio" }
+      { dFr: "LUN", dEn: "MON", n: "23", evts: [["Design Review · Notch", "10:30"], ["Release v1.8.4 DMG", "16:00"]] },
+      { dFr: "MAR", dEn: "TUE", n: "24", evts: [["CoreAudio Latency Sync", "11:00"], ["Lock Screen Lyrics QA", "15:30"]] },
+      { dFr: "MER", dEn: "WED", n: "25", evts: [["Winter Break", "All day"]] },
+      { dFr: "JEU", dEn: "THU", n: "26", evts: [["Claude Code Hook PR", "14:00"]] },
+      { dFr: "VEN", dEn: "FRI", n: "27", evts: [["Safari Compositor Bench", "09:30"], ["Ship Homebrew Cask", "17:00"]] }
     ];
     const CLIPS_DATA = [
       { id: 1, kind: "Swift", pinned: true, text: "brew install --cask adrielakak/tap/gravitynotch" },
@@ -463,29 +456,40 @@
       keyboard: { tKey: "studio.n.kb.t", sKey: "studio.n.kb.s", end: "FR", color: "#e5e7eb", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="6" width="18" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 10h2m2 0h2m2 0h2M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
       charging: { tKey: "studio.n.charge.t", sKey: "studio.n.charge.s", end: "84%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M13 3 6 13h5l-1 8 8-11h-5z" fill="currentColor"/></svg>' }
     };
-    let mode = "open", tab = "home", side = "queue", trackIdx = 0, isPlaying = true, shuffleOn = false;
+    let mode = "closed", tab = "home", side = "queue", trackIdx = 0, isPlaying = true, shuffleOn = false;
     let trackSec = TRACKS[0].pos, lyricIdx = 0, wordProg = 0.45, autoMixOn = false, sneakPeek = false, focusBadge = false;
     let calIdx = 0, audioId = "airpods", cafActive = false, tmrTotal = 900, tmrLeft = 900, tmrRunning = false;
     let agentIdx = 0, agentLiveSec = 14, hudKind = "volume", hudVal = 68, capsOn = true, notifKind = "airpods", lockLayout = "full";
-    let autoTour = !reduceMotion, studioVisible = false, toastTimer = 0, mixTimer = 0;
+    let studioVisible = false, pinnedOpen = false, isDraggingFile = false, justDropped = false;
+    let toastTimer = 0, mixTimer = 0, leaveTimer = 0, transientTimer = 0;
 
     const $ = (id) => document.getElementById(id);
+    const hideHint = () => $("sim-hint")?.classList.add("is-gone");
     const fmt = (s) => { const m = Math.floor(Math.abs(s) / 60), r = Math.floor(Math.abs(s) % 60); return `${s < 0 ? "-" : ""}${m}:${String(r).padStart(2, "0")}`; };
     const showToast = (msg) => {
       const el = $("sim-toast"); if (!el) return;
       el.textContent = msg; el.hidden = false;
-      clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 1900);
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2000);
     };
 
     const renderLockLyrics = () => {
-      const box = $("sim-lock-lyrics"); if (!box) return;
       const lines = TRACKS[trackIdx].lyrics;
-      box.innerHTML = lines.map((ln, idx) => {
-        if (idx !== lyricIdx) return `<div class="sim-ll-line">${ln}</div>`;
-        const words = ln.split(" ");
-        const litCount = Math.max(1, Math.round(words.length * wordProg));
-        return `<div class="sim-ll-line is-cur">${words.map((w, wi) => wi < litCount ? `<span class="w-lit">${w}</span>` : w).join(" ")}</div>`;
-      }).join("");
+      const box = $("sim-lock-lyrics");
+      if (box) {
+        box.innerHTML = lines.map((ln, idx) => {
+          if (idx !== lyricIdx) return `<div class="sim-ll-line">${ln}</div>`;
+          const words = ln.split(" ");
+          const litCount = Math.max(1, Math.round(words.length * wordProg));
+          return `<div class="sim-ll-line is-cur">${words.map((w, wi) => wi < litCount ? `<span class="w-lit">${w}</span>` : w).join(" ")}</div>`;
+        }).join("");
+      }
+      const cardLyr = $("sim-lock-card-lyrics");
+      if (cardLyr) {
+        const prev = lines[(lyricIdx - 1 + lines.length) % lines.length];
+        const cur = lines[lyricIdx % lines.length];
+        const next = lines[(lyricIdx + 1) % lines.length];
+        cardLyr.innerHTML = `<span>${prev}</span><b>${cur}</b><span>${next}</span>`;
+      }
     };
 
     const syncProgressUI = () => {
@@ -502,8 +506,8 @@
 
     const renderQueue = () => {
       const list = $("sim-queue-list"); if (!list) return;
-      const items = [1, 2, 3].map((off) => ({ idx: (trackIdx + off) % TRACKS.length, tr: TRACKS[(trackIdx + off) % TRACKS.length] }));
-      list.innerHTML = items.map(({ idx, tr }) => `<button class="sim-q-item" type="button" data-qidx="${idx}"><span class="sim-q-sw" style="background:${tr.sw}">${tr.shortArtist.slice(0, 2).toUpperCase()}</span><span class="sim-q-txt"><strong>${tr.title}</strong><small>${tr.shortArtist}</small></span><span class="sim-q-dur">${fmt(tr.dur)}</span></button>`).join("");
+      const items = [1, 2].map((off) => ({ n: off, idx: (trackIdx + off) % TRACKS.length, tr: TRACKS[(trackIdx + off) % TRACKS.length] }));
+      list.innerHTML = items.map(({ n, idx, tr }) => `<button class="sim-q-item" type="button" data-qidx="${idx}"><span class="sim-q-num">${n}</span><img class="sim-q-thumb" src="${tr.art}" alt="" width="24" height="24"><span class="sim-q-txt"><strong>${tr.title}</strong><small>${tr.shortArtist}</small></span><span class="sim-q-dur">${fmt(tr.dur)}</span></button>`).join("");
     };
 
     const renderTrack = () => {
@@ -519,12 +523,18 @@
     };
 
     const renderCalendar = () => {
-      if ($("sim-cal-days")) $("sim-cal-days").innerHTML = CAL_DAYS.map((c, i) => `<button class="sim-cal-d${i === calIdx ? " is-on" : ""}" type="button" data-cal="${i}"><span>${c.d}</span><b>${c.n}</b></button>`).join("");
+      const isEn = i18n.lang === "en";
+      if ($("sim-cal-days")) $("sim-cal-days").innerHTML = CAL_DAYS.map((c, i) => `<button class="sim-cal-d${i === calIdx ? " is-on" : ""}" type="button" data-cal="${i}"><span>${isEn ? c.dEn : c.dFr}</span><b>${c.n}</b></button>`).join("");
       if ($("sim-cal-evts")) $("sim-cal-evts").innerHTML = CAL_DAYS[calIdx].evts.map(([n, h]) => `<div class="sim-cal-e"><i></i><span>${n}</span><small>${h}</small></div>`).join("");
     };
 
     const renderAudioOuts = () => {
-      if ($("sim-out-list")) $("sim-out-list").innerHTML = AUDIO_OUTS.map((o) => `<button class="sim-out-item${o.id === audioId ? " is-on" : ""}" type="button" data-out="${o.id}"><span>${o.name}</span><small>${o.meta}</small></button>`).join("");
+      const outs = [
+        { id: "airpods", name: "AirPods Pro", meta: "Bluetooth · 94%" },
+        { id: "mac", name: t("studio.out.mac"), meta: t("studio.out.int") },
+        { id: "display", name: "Studio Display", meta: "USB-C Audio" }
+      ];
+      if ($("sim-out-list")) $("sim-out-list").innerHTML = outs.map((o) => `<button class="sim-out-item${o.id === audioId ? " is-on" : ""}" type="button" data-out="${o.id}"><span>${o.name}</span><small>${o.meta}</small></button>`).join("");
     };
 
     const renderClips = () => {
@@ -565,22 +575,18 @@
       studio.querySelectorAll(".sim-panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === next));
     };
 
+    let kickSpectrum = () => {};
     const setMode = (next) => {
       mode = next;
       stage.dataset.mode = next;
-      studio.querySelectorAll(".studio-mode").forEach((b) => {
-        const on = b.dataset.mode === next;
-        b.classList.toggle("is-active", on);
-        b.setAttribute("aria-selected", String(on));
-      });
       if ($("sim-view-open")) $("sim-view-open").hidden = next !== "open";
       if ($("sim-view-closed")) $("sim-view-closed").hidden = !(next === "closed" || next === "lock");
       if ($("sim-view-hud")) $("sim-view-hud").hidden = next !== "hud";
       if ($("sim-view-notifs")) $("sim-view-notifs").hidden = next !== "notifs";
       if ($("sim-lock-scene")) $("sim-lock-scene").hidden = next !== "lock";
       if ($("sim-cl-peek")) $("sim-cl-peek").hidden = !(next === "closed" && sneakPeek);
-      studio.querySelectorAll(".sctx-group").forEach((g) => g.classList.toggle("is-active", g.dataset.ctx === next));
       simNotch.classList.toggle("has-peek", next === "closed" && sneakPeek);
+      if (next === "closed" || next === "lock") kickSpectrum();
     };
 
     const setHud = (kind, val) => {
@@ -615,6 +621,7 @@
       isPlaying = on;
       simNotch.classList.toggle("is-paused", !on);
       stage.classList.toggle("is-paused", !on);
+      if (on) kickSpectrum();
     };
 
     const stepTrack = (dir = 1) => {
@@ -633,32 +640,60 @@
       clearTimeout(mixTimer);
       if (autoMixOn) mixTimer = setTimeout(() => { stepTrack(1); triggerAutoMix(); }, 2200);
     };
-    const stopAutoTour = () => {
-      autoTour = false;
-      $("studio-auto-btn")?.classList.remove("is-on");
-      $("studio-auto-btn")?.setAttribute("aria-pressed", "false");
+    const scheduleTransientClose = (ms = 2400) => {
+      clearTimeout(transientTimer);
+      transientTimer = setTimeout(() => {
+        if (mode === "hud" || mode === "notifs") setMode("closed");
+      }, ms);
+    };
+
+    const showTransient = (nextMode, ms = 2400) => {
+      hideHint();
+      pinnedOpen = false;
+      clearTimeout(leaveTimer);
+      setMode(nextMode);
+      scheduleTransientClose(ms);
+    };
+
+    const runOcrScan = () => {
+      hideHint();
+      const ov = $("sim-ocr-overlay");
+      if (ov) { ov.hidden = false; setTimeout(() => { ov.hidden = true; showToast(t("studio.toast.ocr")); }, 760); }
     };
 
     studio.addEventListener("click", (e) => {
-      const btn = e.target.closest("button, .sim-clip, .sim-notif, .sim-prog-track, .sim-hud-bar");
-      if (!btn) return;
-      if (btn.id === "studio-auto-btn") {
-        autoTour = !autoTour;
-        btn.classList.toggle("is-on", autoTour);
-        btn.setAttribute("aria-pressed", String(autoTour));
+      if (justDropped) return;
+      if (e.target === stage || e.target.classList.contains("studio-wp")) {
+        if (mode === "open") { pinnedOpen = false; setMode("closed"); }
         return;
       }
-      if (autoTour && e.isTrusted) stopAutoTour();
+      const btn = e.target.closest("button, .sim-closed, .sim-clip, .sim-notif, .sim-prog-track, .sim-hud-bar");
+      if (!btn) return;
+      hideHint();
 
-      if (btn.dataset.mode) return setMode(btn.dataset.mode);
+      if (btn.classList.contains("sim-closed")) {
+        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
+        return;
+      }
+      if (btn.dataset.dock) {
+        const d = btn.dataset.dock;
+        if (d === "vol-down") { hudVal = hudKind === "volume" ? (hudVal >= 92 ? 24 : hudVal + 14) : 68; setHud("volume", hudVal); showTransient("hud", 2400); }
+        else if (d === "bright") { hudVal = hudKind === "brightness" ? (hudVal >= 92 ? 30 : hudVal + 14) : 80; setHud("brightness", hudVal); showTransient("hud", 2400); }
+        else if (d === "caps") { capsOn = !capsOn; setHud("capslock"); showTransient("hud", 2200); }
+        else if (d === "airpods") { setNotif("airpods"); showTransient("notifs", 4000); }
+        else if (d === "focus") { focusBadge = !focusBadge; if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; btn.classList.toggle("is-on", focusBadge); setNotif("focus"); showTransient("notifs", 3200); }
+        else if (d === "handoff") { setNotif("handoff"); showTransient("notifs", 4200); }
+        else if (d === "agents") { pinnedOpen = true; setMode("open"); setTab("agents"); }
+        else if (d === "ocr") { runOcrScan(); }
+        else if (d === "lock") { pinnedOpen = false; clearTimeout(transientTimer); setMode("lock"); }
+        return;
+      }
       if (btn.dataset.tab) return setTab(btn.dataset.tab);
       if (btn.dataset.sideGo) return setSide(btn.dataset.sideGo);
       if (btn.dataset.qidx != null) { trackIdx = Number(btn.dataset.qidx); trackSec = 18; lyricIdx = 0; return renderTrack(); }
       if (btn.dataset.cal != null) { calIdx = Number(btn.dataset.cal); return renderCalendar(); }
       if (btn.dataset.out) { audioId = btn.dataset.out; return renderAudioOuts(); }
       if (btn.dataset.ag != null) { agentIdx = Number(btn.dataset.ag); agentLiveSec = 9; return renderAgents(); }
-      if (btn.dataset.hud) { if (btn.dataset.hud === "capslock" && hudKind === "capslock") capsOn = !capsOn; return setHud(btn.dataset.hud); }
-      if (btn.dataset.notif) return setNotif(btn.dataset.notif);
       if (btn.dataset.lockMode) {
         lockLayout = btn.dataset.lockMode;
         if ($("sim-lock-scene")) $("sim-lock-scene").dataset.layout = lockLayout;
@@ -666,6 +701,7 @@
         return;
       }
       if (btn.dataset.lockAct) {
+        if (btn.dataset.lockAct === "unlock") return setMode("closed");
         if (btn.dataset.lockAct === "play") setPlayingState(!isPlaying);
         else stepTrack(btn.dataset.lockAct === "next" ? 1 : -1);
         return;
@@ -673,12 +709,14 @@
       if (btn.dataset.theme) {
         stage.dataset.theme = btn.dataset.theme;
         studio.querySelectorAll(".sdock-theme").forEach((b) => b.classList.toggle("is-on", b.dataset.theme === btn.dataset.theme));
+        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
         return;
       }
       if (btn.dataset.accent) {
         stage.style.setProperty("--n-accent", btn.dataset.accent);
         stage.style.setProperty("--n-rgb", btn.dataset.rgb);
         studio.querySelectorAll(".sdock-sw").forEach((b) => b.classList.toggle("is-on", b === btn));
+        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
         return;
       }
       if (btn.dataset.mctrl) {
@@ -692,10 +730,8 @@
       }
       if (btn.dataset.tool) {
         const tl = btn.dataset.tool;
-        if (tl === "ocr") {
-          const ov = $("sim-ocr-overlay");
-          if (ov) { ov.hidden = false; setTimeout(() => { ov.hidden = true; showToast(t("studio.toast.ocr")); }, 720); }
-        } else {
+        if (tl === "ocr") runOcrScan();
+        else {
           setTab("home"); setSide(tl);
           if (tl === "caffeine" && !cafActive) { cafActive = true; btn.classList.add("is-amber"); showToast(t("studio.toast.caf.on")); }
         }
@@ -750,9 +786,7 @@
         else if (a === "focus-badge") { focusBadge = !focusBadge; btn.classList.toggle("is-on", focusBadge); if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; }
       }
     });
-    $("sim-hud-range")?.addEventListener("input", (e) => { stopAutoTour(); setHud(hudKind, Number(e.target.value)); });
     $("sim-tmr-ruler")?.addEventListener("input", (e) => {
-      stopAutoTour();
       tmrTotal = Number(e.target.value) * 60; tmrLeft = tmrTotal;
       if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
       if (tmrRunning && $("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
@@ -761,18 +795,104 @@
     $("sim-view-notifs")?.addEventListener("pointerenter", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.hover"); });
     $("sim-view-notifs")?.addEventListener("pointerleave", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.s"); });
 
-    // 6-bar Apple Canvas spectrogram + 1Hz clock/lyrics/timer/agents + Auto tour (paused offscreen)
+    // Real macOS Notch Behavior: Hover to Open, Leave to Close (420ms grace)
+    const finePtr = window.matchMedia("(hover: hover) and (pointer: fine)");
+    simNotch.addEventListener("pointerenter", (e) => {
+      clearTimeout(leaveTimer);
+      clearTimeout(transientTimer);
+      if (finePtr.matches && e.pointerType !== "touch" && mode === "closed") {
+        hideHint();
+        setMode("open");
+      }
+    });
+    simNotch.addEventListener("pointerleave", (e) => {
+      if (!finePtr.matches || e.pointerType === "touch" || isDraggingFile) return;
+      if (mode === "open" && document.activeElement !== $("sim-clips-input")) {
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(() => { pinnedOpen = false; setMode("closed"); drawSpectrum(performance.now()); }, 420);
+      } else if (mode === "hud" || mode === "notifs") {
+        scheduleTransientClose(1400);
+      }
+    });
+
+    // Real Pointer-Driven Drag & Drop of Desktop Files into the Notch Shelf
+    const dragGhost = $("sim-drag-ghost");
+    studio.querySelectorAll(".sim-dfile").forEach((fileEl) => {
+      fileEl.addEventListener("pointerdown", (startEvt) => {
+        if (startEvt.button !== 0 && startEvt.pointerType === "mouse") return;
+        const sx = startEvt.clientX, sy = startEvt.clientY;
+        const fname = fileEl.dataset.dfile, fext = fileEl.dataset.dext, fsize = fileEl.dataset.dsize;
+        const fimg = fileEl.querySelector("img")?.src || "assets/studio-cover.jpg";
+        let activeDrag = false;
+
+        const onMove = (ev) => {
+          if (!activeDrag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+            activeDrag = true; isDraggingFile = true; hideHint();
+            fileEl.classList.add("is-dragging");
+            if (dragGhost) { dragGhost.innerHTML = `<img src="${fimg}" alt=""><span>${fname}</span>`; dragGhost.hidden = false; }
+            clearTimeout(leaveTimer); clearTimeout(transientTimer);
+            setMode("open"); setTab("shelf");
+          }
+          if (!activeDrag || !dragGhost) return;
+          const sr = stage.getBoundingClientRect();
+          dragGhost.style.left = `${ev.clientX - sr.left}px`;
+          dragGhost.style.top = `${ev.clientY - sr.top}px`;
+          const nr = simNotch.getBoundingClientRect();
+          const over = ev.clientX >= nr.left - 24 && ev.clientX <= nr.right + 24 && ev.clientY >= nr.top - 24 && ev.clientY <= nr.bottom + 36;
+          simNotch.classList.toggle("is-drop-ready", over);
+        };
+
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          fileEl.classList.remove("is-dragging");
+          if (dragGhost) dragGhost.hidden = true;
+          const wasOver = simNotch.classList.contains("is-drop-ready");
+          simNotch.classList.remove("is-drop-ready");
+          isDraggingFile = false;
+          if (!activeDrag) return;
+          if (wasOver && $("sim-shelf-files")) {
+            clearTimeout(leaveTimer);
+            clearTimeout(transientTimer);
+            const card = document.createElement("div");
+            card.className = "sim-file";
+            card.innerHTML = `<div class="sim-file-top"><span class="sim-fext">${fext}</span><strong>${fname}</strong><small>${fsize}</small></div><div class="sim-file-acts"><button type="button" data-fact="OCR">OCR</button><button type="button" data-fact="BG">Remove BG</button><button type="button" data-fact="ZIP">ZIP</button><button type="button" data-fact="0x0">0x0.st</button></div>`;
+            $("sim-shelf-files").prepend(card);
+            while ($("sim-shelf-files").children.length > 2) $("sim-shelf-files").lastElementChild.remove();
+            showToast(t("studio.toast.dropped", { name: fname }));
+            pinnedOpen = true;
+            justDropped = true;
+            setTimeout(() => { justDropped = false; }, 160);
+            setMode("open");
+            setTab("shelf");
+          } else {
+            setMode("closed"); drawSpectrum(performance.now());
+          }
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    });
+
+    stage.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        hudVal = Math.max(0, Math.min(100, (hudKind === "volume" ? hudVal : 68) + (e.key === "ArrowUp" ? 8 : -8)));
+        setHud("volume", hudVal); showTransient("hud", 2200);
+      } else if (e.key === " ") {
+        e.preventDefault(); setPlayingState(!isPlaying);
+      } else if (e.key === "Escape" && (mode === "lock" || mode === "open")) {
+        pinnedOpen = false; setMode("closed"); drawSpectrum(performance.now());
+      }
+    });
+
+    // 6-bar Apple Canvas spectrogram + 1Hz live ticker (paused offscreen)
     const specCanvas = $("sim-spectrum");
     const specCtx = specCanvas?.getContext("2d");
-    let specRaf = 0, secTimer = 0, tourTimer = 0, tourIdx = 0;
-    const TOUR_STEPS = [
-      () => { setMode("open"); setTab("home"); setSide("queue"); },
-      () => { setMode("open"); setTab("agents"); },
-      () => { setMode("closed"); sneakPeek = true; if ($("sim-cl-peek")) $("sim-cl-peek").hidden = false; simNotch.classList.add("has-peek"); },
-      () => { setMode("hud"); setHud("volume", 76); },
-      () => { setMode("notifs"); setNotif("airpods"); },
-      () => { setMode("lock"); }
-    ];
+    let specRaf = 0, secTimer = 0;
 
     const drawSpectrum = (now) => {
       specRaf = 0;
@@ -789,9 +909,10 @@
       }
       if ((mode === "closed" || mode === "lock") && isPlaying && !reduceMotion) specRaf = requestAnimationFrame(drawSpectrum);
     };
+    kickSpectrum = () => { if (!specRaf && studioVisible && !document.hidden) drawSpectrum(performance.now()); };
 
     const syncLoops = () => {
-      clearInterval(secTimer); clearInterval(tourTimer);
+      clearInterval(secTimer);
       if (specRaf) { cancelAnimationFrame(specRaf); specRaf = 0; }
       if (!studioVisible || document.hidden) return;
       drawSpectrum(performance.now());
@@ -810,14 +931,6 @@
         agentLiveSec++;
         if ($("sim-ag-live-t")) $("sim-ag-live-t").textContent = `${agentLiveSec}s`;
       }, 1000);
-      if (autoTour && !reduceMotion) {
-        tourTimer = setInterval(() => {
-          if (!autoTour) return;
-          tourIdx = (tourIdx + 1) % TOUR_STEPS.length;
-          TOUR_STEPS[tourIdx]();
-          drawSpectrum(performance.now());
-        }, 4400);
-      }
     };
 
     if ("IntersectionObserver" in window) {
@@ -826,11 +939,13 @@
       studioVisible = true;
     }
     document.addEventListener("visibilitychange", syncLoops);
-    i18n.onChange(() => { setHud(hudKind); setNotif(notifKind); if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start"); });
+    i18n.onChange(() => {
+      renderCalendar(); renderAudioOuts(); setHud(hudKind); setNotif(notifKind);
+      if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start");
+    });
 
     renderTrack(); renderCalendar(); renderAudioOuts(); renderClips(); renderAgents();
-    setMode("open"); setTab("home"); setSide("queue"); setHud("volume", 68); setNotif("airpods");
-    if (reduceMotion) stopAutoTour();
+    setMode("closed"); setTab("home"); setSide("queue"); setHud("volume", 68); setNotif("airpods");
     syncLoops();
   }
 
@@ -895,24 +1010,54 @@
   });
 
   const revealEls = document.querySelectorAll(".reveal");
+  const isSafariMac = root.classList.contains("safari-mac");
   if ("IntersectionObserver" in window && !reduceMotion) {
+    const animateSafariReveal = (el, delayMs) => {
+      const dur = 460;
+      const start = performance.now() + delayMs;
+      el.style.opacity = "0";
+      el.style.transform = "translate3d(0, 16px, 0)";
+      const step = (now) => {
+        if (now < start) {
+          requestAnimationFrame(step);
+          return;
+        }
+        const p = Math.min(1, (now - start) / dur);
+        const easeOut = 1 - Math.pow(1 - p, 3.2);
+        el.style.opacity = easeOut.toFixed(3);
+        el.style.transform = `translate3d(0, ${((1 - easeOut) * 16).toFixed(2)}px, 0)`;
+        if (p < 1) {
+          requestAnimationFrame(step);
+        } else {
+          el.classList.add("in");
+          el.style.opacity = "";
+          el.style.transform = "";
+        }
+      };
+      requestAnimationFrame(step);
+    };
+
     const io = new IntersectionObserver((entries) => {
       const visible = entries
         .filter((e) => e.isIntersecting)
         .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
       if (!visible.length) return;
       visible.forEach((e) => io.unobserve(e.target));
-      requestAnimationFrame(() => {
-        visible.forEach((e, i) => {
-          const delay = Math.min(i, 4) * 40;
-          if (delay > 0) e.target.style.transitionDelay = `${delay}ms`;
-          e.target.classList.add("in");
-          if (delay > 0) {
-            e.target.addEventListener("transitionend", () => { e.target.style.transitionDelay = ""; }, { once: true });
-          }
+      if (isSafariMac) {
+        visible.forEach((e, i) => animateSafariReveal(e.target, Math.min(i, 4) * 45));
+      } else {
+        requestAnimationFrame(() => {
+          visible.forEach((e, i) => {
+            const delay = Math.min(i, 4) * 45;
+            if (delay > 0) e.target.style.transitionDelay = `${delay}ms`;
+            e.target.classList.add("in");
+            if (delay > 0) {
+              e.target.addEventListener("transitionend", () => { e.target.style.transitionDelay = ""; }, { once: true });
+            }
+          });
         });
-      });
-    }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
+      }
+    }, { threshold: 0, rootMargin: "0px 0px -6% 0px" });
     revealEls.forEach((el) => io.observe(el));
   } else {
     revealEls.forEach((el) => el.classList.add("in"));
