@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=22">
+  <link rel="stylesheet" href="styles.css?v=23">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");})(document.documentElement,navigator);</script>
 </head>
 <body>
@@ -45,6 +45,7 @@
 
       <nav class="nav-links" data-i18n-attr="aria-label:nav.main" aria-label="Navigation principale">
         <a href="#demo" data-section="demo" data-i18n="sec.demo">En action</a>
+        <a href="#studio" data-section="studio" data-i18n="sec.studio">Studio</a>
         <a href="#features" data-section="features" data-i18n="sec.features">Fonctionnalités</a>
         <a href="#install" data-section="install" data-i18n="sec.install">Installation</a>
         <a href="#faq" data-section="faq">FAQ</a>
@@ -154,6 +155,342 @@
       </div>
     </section>
 
+    <section class="section studio-sec" id="studio">
+      <div class="wrap">
+        <h2 class="headline reveal" data-i18n="studio.title">Essayez GravityNotch <span class="soft">en direct</span></h2>
+        <p class="sub reveal" data-i18n="studio.sub">Testez l'encoche telle qu'elle tourne sur macOS : musique et À suivre, agents IA, Shelf, Clips, minuteur, HUD système et écran verrouillé.</p>
+
+        <div class="studio-shell reveal" id="live-studio">
+          <div class="studio-bar">
+            <div class="studio-modes" role="tablist" data-i18n-attr="aria-label:studio.modes" aria-label="Modes d'aperçu">
+              <button class="studio-mode is-active" type="button" role="tab" aria-selected="true" data-mode="open" data-i18n="studio.m.open">Ouverte</button>
+              <button class="studio-mode" type="button" role="tab" aria-selected="false" data-mode="closed" data-i18n="studio.m.closed">Fermée</button>
+              <button class="studio-mode" type="button" role="tab" aria-selected="false" data-mode="hud" data-i18n="studio.m.hud">HUD</button>
+              <button class="studio-mode" type="button" role="tab" aria-selected="false" data-mode="notifs" data-i18n="studio.m.notifs">Notifications</button>
+              <button class="studio-mode" type="button" role="tab" aria-selected="false" data-mode="lock" data-i18n="studio.m.lock">Écran verrouillé</button>
+            </div>
+            <button class="studio-auto-btn is-on" id="studio-auto-btn" type="button" aria-pressed="true">
+              <svg class="i-auto-pause" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><rect x="3.5" y="2.5" width="3" height="11" rx="0.9" fill="currentColor"/><rect x="9.5" y="2.5" width="3" height="11" rx="0.9" fill="currentColor"/></svg>
+              <svg class="i-auto-play" viewBox="0 0 16 16" width="11" height="11" aria-hidden="true"><path d="M4.5 2.8v10.4a.7.7 0 0 0 1.06.6l8.5-5.2a.7.7 0 0 0 0-1.2l-8.5-5.2a.7.7 0 0 0-1.06.6z" fill="currentColor"/></svg>
+              <span data-i18n="studio.auto">Visite auto</span>
+            </button>
+          </div>
+
+          <div class="studio-bezel">
+            <div class="studio-stage" id="studio-stage" data-mode="open" data-theme="oled" style="--n-accent:#3b82f6; --n-rgb:59 130 246; --song-rgb:218 82 132;">
+              <img class="studio-wp" src="assets/studio-wallpaper.jpg" alt="" width="1280" height="720" loading="lazy">
+              <div class="studio-menubar" aria-hidden="true">
+                <div class="smb-l">
+                  <svg viewBox="0 0 17 20" width="11" height="13"><path fill="currentColor" d="M14.1 10.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9-.8 0-2-.9-3.4-.9C3.6 4.8 2 5.8 1.1 7.3c-1.8 3.2-.5 7.9 1.3 10.5.9 1.3 1.9 2.7 3.2 2.6 1.3-.1 1.8-.8 3.4-.8 1.6 0 2 .8 3.4.8 1.4 0 2.3-1.3 3.1-2.6 1-1.5 1.4-2.9 1.4-3-.1 0-2.8-1.1-2.8-4.2zM11.5 3c.7-.9 1.2-2 1-3.1-1 0-2.2.7-2.9 1.5-.6.7-1.2 1.9-1 3 1.1.1 2.2-.6 2.9-1.4z"/></svg>
+                  <strong>Xcode</strong><span>File</span><span>Edit</span><span>View</span><span>Navigate</span>
+                </div>
+                <div class="smb-r">
+                  <svg viewBox="0 0 16 12" width="12" height="9"><path fill="currentColor" d="M8 2.4c2.8 0 5.3 1.1 7.1 2.9l-1.3 1.3C12.3 5.1 10.3 4.2 8 4.2s-4.3.9-5.8 2.4L.9 5.3C2.7 3.5 5.2 2.4 8 2.4zm0 3.4c1.8 0 3.5.7 4.7 1.9l-1.3 1.3c-.9-.9-2.1-1.4-3.4-1.4s-2.5.5-3.4 1.4L3.3 7.7C4.5 6.5 6.2 5.8 8 5.8zm0 3.4c.9 0 1.7.4 2.2 1l-2.2 2.2-2.2-2.2c.5-.6 1.3-1 2.2-1z"/></svg>
+                  <svg viewBox="0 0 22 11" width="16" height="8"><rect x="0.8" y="0.8" width="17.4" height="9.4" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.3" opacity="0.78"/><rect x="2.5" y="2.5" width="13.4" height="6" rx="1.2" fill="currentColor"/><path d="M19.5 3.6v3.8a1.6 1.6 0 0 0 0-3.8z" fill="currentColor" opacity="0.65"/></svg>
+                  <span>Lun. 22:15</span>
+                </div>
+              </div>
+
+              <div class="sim-ocr-overlay" id="sim-ocr-overlay" hidden aria-hidden="true">
+                <div class="sim-ocr-rect"><span>struct NotchLiveStudioView: View</span></div>
+              </div>
+              <div class="sim-toast" id="sim-toast" hidden></div>
+
+              <!-- Lock Screen overlay (Full Screen & Card) -->
+              <div class="sim-lock-scene" id="sim-lock-scene" data-layout="full" hidden>
+                <div class="sim-lock-bg"><img id="sim-lock-bg-img" src="assets/studio-cover.jpg" alt=""></div>
+                <div class="sim-lock-clock">
+                  <small id="sim-lock-date">Lundi 23 décembre</small>
+                  <strong>09:41</strong>
+                </div>
+                <div class="sim-lock-full">
+                  <div class="sim-lock-player">
+                    <div class="sim-lock-head">
+                      <img id="sim-lock-art" src="assets/studio-cover.jpg" alt="" width="48" height="48">
+                      <div class="sim-lock-meta">
+                        <strong id="sim-lock-title">Love Is A Long Road</strong>
+                        <span id="sim-lock-artist">Tom Petty · GTA VI</span>
+                      </div>
+                    </div>
+                    <div class="sim-lock-prog"><i id="sim-lock-fill"></i></div>
+                    <div class="sim-lock-times"><span id="sim-lock-cur">1:42</span><span id="sim-lock-rem">-1:48</span></div>
+                    <div class="sim-lock-btns">
+                      <button type="button" data-lock-act="prev" aria-label="Previous"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M6 6h2v12H6zm3.5 6 9.5 6V6z" fill="currentColor"/></svg></button>
+                      <button type="button" data-lock-act="play" aria-label="Play / Pause"><svg class="l-pause" viewBox="0 0 24 24" width="21" height="21"><rect x="6.5" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.2" fill="currentColor"/></svg><svg class="l-play" viewBox="0 0 24 24" width="21" height="21"><path d="M8 5.4v13.2a1 1 0 0 0 1.52.85l10.6-6.6a1 1 0 0 0 0-1.7L9.52 4.55A1 1 0 0 0 8 5.4z" fill="currentColor"/></svg></button>
+                      <button type="button" data-lock-act="next" aria-label="Next"><svg viewBox="0 0 24 24" width="17" height="17"><path d="M16 6h2v12h-2zM5 18l9.5-6L5 6z" fill="currentColor"/></svg></button>
+                    </div>
+                  </div>
+                  <div class="sim-lock-lyrics" id="sim-lock-lyrics"></div>
+                </div>
+              </div>
+
+              <!-- 1:1 Hardware Notch -->
+              <div class="sim-notch" id="sim-notch">
+                <div class="sim-notch-bg" aria-hidden="true"></div>
+                <div class="sim-open" id="sim-view-open">
+                  <div class="sim-hdr">
+                    <div class="sim-tabs" role="tablist">
+                      <button class="sim-tab is-active" type="button" data-tab="home" aria-label="Home"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M3.2 9.2 10 3.6l6.8 5.6v6.6a1.2 1.2 0 0 1-1.2 1.2h-3.6v-4.5H8V17H4.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"/></svg></button>
+                      <button class="sim-tab" type="button" data-tab="shelf" aria-label="Shelf"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M3 8.4 5.1 4.5h9.8L17 8.4v6.6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.2 9h4.1l.9 1.7h3.6l.9-1.7h4.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
+                      <button class="sim-tab" type="button" data-tab="clips" aria-label="Clips"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4.5" y="4" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 4V3.2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V4M7.3 9h5.4M7.3 12.2h3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+                      <button class="sim-tab" type="button" data-tab="agents" aria-label="Agents"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="2.8" y="4" width="14.4" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 8.2 8.3 10l-2.1 1.8M10.2 12h3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                    </div>
+                    <div class="sim-cam-cutout" aria-hidden="true"><span class="sim-lens"></span></div>
+                    <div class="sim-hdr-tools">
+                      <button class="sim-tool" type="button" data-tool="mirror" aria-label="Mirror"><svg viewBox="0 0 20 20" width="13" height="13"><rect x="2.5" y="5" width="11" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.5 8.6 4-2.2v7.2l-4-2.2z" fill="currentColor"/></svg></button>
+                      <button class="sim-tool" type="button" data-tool="ocr" aria-label="OCR"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M3.5 6.8V4.8A1.3 1.3 0 0 1 4.8 3.5h2M13.2 3.5h2a1.3 1.3 0 0 1 1.3 1.3v2M16.5 13.2v2a1.3 1.3 0 0 1-1.3 1.3h-2M6.8 16.5h-2a1.3 1.3 0 0 1-1.3-1.3v-2M6.8 10h6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+                      <button class="sim-tool" type="button" data-tool="caffeine" aria-label="Caffeine"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M4 8h9.5v4.2a4.3 4.3 0 0 1-4.3 4.3H8.3A4.3 4.3 0 0 1 4 12.2z" fill="currentColor"/><path d="M13.5 9h1.3a2 2 0 0 1 0 4h-1.3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
+                      <button class="sim-tool" type="button" data-tool="timer" aria-label="Timer"><svg viewBox="0 0 20 20" width="13" height="13"><circle cx="10" cy="11.2" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 11.2V8M8.3 2.8h3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><small id="sim-timer-chip" hidden>15:00</small></button>
+                      <span class="sim-bat" aria-hidden="true"><span>94%</span><svg viewBox="0 0 22 11" width="16" height="8"><rect x="0.8" y="0.8" width="17.4" height="9.4" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.72"/><rect x="2.5" y="2.5" width="13.5" height="6" rx="1.2" fill="#34d399"/><path d="M19.5 3.6v3.8a1.6 1.6 0 0 0 0-3.8z" fill="currentColor" opacity="0.65"/></svg></span>
+                    </div>
+                  </div>
+                  <div class="sim-panel is-active" data-panel="home">
+                    <div class="sim-home">
+                      <div class="sim-music-left">
+                        <div class="sim-music-row">
+                          <div class="sim-art-wrap" id="sim-art-wrap">
+                            <img class="sim-art" id="sim-art" src="assets/studio-cover.jpg" alt="" width="88" height="88">
+                            <span class="sim-am-badge" aria-hidden="true"><svg viewBox="0 0 24 24" width="13" height="13"><path d="M17 4.2v10.6a2.8 2.8 0 1 1-1.6-2.53V7.3l-6.4 1.4v7.5a2.8 2.8 0 1 1-1.6-2.53V6.2L17 4.2z" fill="#fff"/></svg></span>
+                          </div>
+                          <div class="sim-track-info">
+                            <strong id="sim-title">Love Is A Long Road</strong>
+                            <span class="sim-artist" id="sim-artist">Tom Petty · GTA VI</span>
+                            <em class="sim-lyric" id="sim-lyric">♪ There was a girl I knew, she said she cared about me</em>
+                          </div>
+                        </div>
+                        <div class="sim-prog-row">
+                          <span id="sim-time-cur">1:42</span>
+                          <div class="sim-prog-track" id="sim-prog-track"><i id="sim-prog-fill"></i></div>
+                          <span class="sim-mix-tag" id="sim-mix-tag" hidden data-i18n="studio.mixing">Mixage…</span>
+                          <span id="sim-time-rem">-1:48</span>
+                        </div>
+                        <div class="sim-m-ctrls">
+                          <button class="sim-mc" type="button" data-mctrl="shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                          <button class="sim-mc" type="button" data-mctrl="prev" aria-label="Previous"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6h2.2v12H6zm3.8 6 9.2 6V6z" fill="currentColor"/></svg></button>
+                          <button class="sim-mc sim-mc-play" type="button" data-mctrl="play" aria-label="Play / Pause"><svg class="mc-pause" viewBox="0 0 24 24" width="19" height="19"><rect x="6.5" y="5" width="3.8" height="14" rx="1.1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.1" fill="currentColor"/></svg><svg class="mc-play" viewBox="0 0 24 24" width="19" height="19"><path d="M8 5.4v13.2a1 1 0 0 0 1.52.85l10.6-6.6a1 1 0 0 0 0-1.7L9.52 4.55A1 1 0 0 0 8 5.4z" fill="currentColor"/></svg></button>
+                          <button class="sim-mc" type="button" data-mctrl="next" aria-label="Next"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M15.8 6H18v12h-2.2zM5 18l9.2-6L5 6z" fill="currentColor"/></svg></button>
+                          <button class="sim-mc" type="button" data-mctrl="audio" aria-label="Audio Output"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 4a8 8 0 0 1 8 8 7.9 7.9 0 0 1-2.3 5.6l-1.4-1.4A6 6 0 1 0 6 12c0 1.6.6 3.1 1.7 4.2l-1.4 1.4A7.9 7.9 0 0 1 4 12a8 8 0 0 1 8-8zm0 4a4 4 0 0 1 2.8 6.8l-1.4-1.4a2 2 0 1 0-2.8 0l-1.4 1.4A4 4 0 0 1 12 8zm0 3.2a1.2 1.2 0 0 1 1.2 1.2V20h-2.4v-7.6A1.2 1.2 0 0 1 12 11.2z" fill="currentColor"/></svg></button>
+                          <button class="sim-mc is-on" type="button" data-mctrl="queue" aria-label="Playing Next"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 6h11M4 11h11M4 16h7M17 14v6l4.5-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+                        </div>
+                      </div>
+
+                      <div class="sim-side-card" id="sim-side-card">
+                        <div class="sim-side-view is-active" data-side="queue">
+                          <div class="sim-side-hdr">
+                            <span data-i18n="studio.queue.btn">À suivre</span>
+                            <button class="sim-side-pill" type="button" data-side-go="calendar" data-i18n="studio.cal.btn">Calendrier</button>
+                          </div>
+                          <div class="sim-queue-list" id="sim-queue-list"></div>
+                        </div>
+                        <div class="sim-side-view" data-side="calendar">
+                          <div class="sim-side-hdr">
+                            <span>Déc. 2026</span>
+                            <button class="sim-side-pill" type="button" data-side-go="queue" data-i18n="studio.queue.btn">À suivre</button>
+                          </div>
+                          <div class="sim-cal-days" id="sim-cal-days"></div>
+                          <div class="sim-cal-evts" id="sim-cal-evts"></div>
+                        </div>
+                        <div class="sim-side-view" data-side="audio">
+                          <div class="sim-side-hdr"><span data-i18n="studio.audio.title">Sortie audio</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
+                          <div class="sim-out-list" id="sim-out-list"></div>
+                        </div>
+                        <div class="sim-side-view" data-side="timer">
+                          <div class="sim-side-hdr"><span data-i18n="studio.timer.title">Minuteur</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
+                          <div class="sim-tmr-readout" id="sim-tmr-readout">15:00</div>
+                          <input class="sim-tmr-ruler" id="sim-tmr-ruler" type="range" min="5" max="45" step="5" value="15" aria-label="Timer minutes">
+                          <div class="sim-tmr-acts">
+                            <button type="button" id="sim-tmr-toggle" data-i18n="studio.timer.start">Démarrer</button>
+                            <button type="button" id="sim-tmr-reset" data-i18n="studio.timer.stop">Arrêter</button>
+                          </div>
+                        </div>
+                        <div class="sim-side-view" data-side="caffeine">
+                          <div class="sim-side-hdr"><span data-i18n="studio.caf.title">Caféine</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
+                          <p class="sim-side-sub" data-i18n="studio.caf.sub">Garder le Mac éveillé</p>
+                          <div class="sim-caf-grid" id="sim-caf-grid">
+                            <button type="button" data-caf="15m">15m</button>
+                            <button type="button" data-caf="1h" class="is-on">1h</button>
+                            <button type="button" data-caf="4h">4h</button>
+                            <button type="button" data-caf="∞">∞</button>
+                          </div>
+                        </div>
+                        <div class="sim-side-view" data-side="mirror">
+                          <div class="sim-side-hdr"><span data-i18n="studio.mirror.title">Miroir</span><button class="sim-side-pill" type="button" data-side-go="queue">✕</button></div>
+                          <div class="sim-mirror-box"><span class="sim-mirror-dot"></span><small data-i18n="studio.mirror.sub">FaceTime HD · Aperçu</small></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                  <div class="sim-panel" data-panel="shelf">
+                    <div class="sim-shelf">
+                      <button class="sim-airdrop" id="sim-airdrop-btn" type="button">
+                        <span class="sim-ad-rings"><svg viewBox="0 0 24 24" width="18" height="18"><path d="M12 4a8 8 0 0 1 6.3 12.9l-1.5-1.3A6 6 0 1 0 7.2 15.6l-1.5 1.3A8 8 0 0 1 12 4zm0 3.6a4.4 4.4 0 0 1 3.5 7.1l-1.5-1.3a2.4 2.4 0 1 0-4 0l-1.5 1.3A4.4 4.4 0 0 1 12 7.6zm0 4.4 3.4 5H8.6z" fill="currentColor"/></svg></span>
+                        <strong>AirDrop</strong>
+                      </button>
+                      <div class="sim-shelf-files" id="sim-shelf-files">
+                        <div class="sim-file">
+                          <div class="sim-file-top"><span class="sim-fext">PNG</span><strong>NotchPreview@2x.png</strong><small>1.4 MB</small></div>
+                          <div class="sim-file-acts">
+                            <button type="button" data-fact="OCR">OCR</button>
+                            <button type="button" data-fact="BG">Remove BG</button>
+                            <button type="button" data-fact="ZIP">ZIP</button>
+                            <button type="button" data-fact="0x0">0x0.st</button>
+                          </div>
+                        </div>
+                        <div class="sim-file">
+                          <div class="sim-file-top"><span class="sim-fext">HEIC</span><strong>LockScreen_ Lyrics.heic</strong><small>2.8 MB</small></div>
+                          <div class="sim-file-acts">
+                            <button type="button" data-fact="PNG">PNG</button>
+                            <button type="button" data-fact="OCR">OCR</button>
+                            <button type="button" data-fact="ZIP">ZIP</button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  <div class="sim-panel" data-panel="clips">
+                    <div class="sim-clips">
+                      <div class="sim-clips-bar">
+                        <svg viewBox="0 0 20 20" width="12" height="12" aria-hidden="true"><circle cx="9" cy="9" r="5.5" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m13.2 13.2 3.5 3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+                        <input id="sim-clips-input" type="search" placeholder="Rechercher dans Clips…" data-i18n-attr="placeholder:studio.clips.search" autocomplete="off">
+                      </div>
+                      <div class="sim-clips-grid" id="sim-clips-grid"></div>
+                    </div>
+                  </div>
+
+                  <div class="sim-panel" data-panel="agents">
+                    <div class="sim-agents">
+                      <div class="sim-ag-bar">
+                        <div class="sim-ag-pills" id="sim-ag-pills"></div>
+                        <span class="sim-ag-run" data-i18n="studio.agents.running">3 actifs</span>
+                      </div>
+                      <div class="sim-ag-cols">
+                        <div class="sim-ag-left">
+                          <div class="sim-ag-id">
+                            <span class="sim-ag-logo" id="sim-ag-logo">✻</span>
+                            <div class="sim-ag-meta">
+                              <strong id="sim-ag-name">Claude Code</strong>
+                              <small id="sim-ag-ws">BoringNotch · main</small>
+                            </div>
+                            <span class="sim-ag-state" id="sim-ag-state">Editing</span>
+                          </div>
+                          <div class="sim-ag-ctx">
+                            <div class="sim-ag-ctx-lbl"><span>Context</span><span id="sim-ag-ctx-txt">42.8K / 200K · 21%</span></div>
+                            <div class="sim-ag-ctx-bar"><i id="sim-ag-ctx-fill"></i></div>
+                          </div>
+                          <div class="sim-ag-chips">
+                            <span><b>Edits</b> <em id="sim-ag-edits">6 files</em></span>
+                            <span><b>Cache</b> <em id="sim-ag-cache">94%</em></span>
+                            <span><b>Out</b> <em id="sim-ag-out">3.1K</em></span>
+                          </div>
+                        </div>
+                        <div class="sim-ag-right">
+                          <div class="sim-ag-phdr"><span id="sim-ag-step-hdr">Progress · Step #12</span><button class="sim-ag-file" id="sim-ag-file" type="button"><span id="sim-ag-fname">NotchView.swift</span><b class="d-add" id="sim-ag-add">+148</b><b class="d-del" id="sim-ag-del">-32</b></button></div>
+                          <div class="sim-ag-steps" id="sim-ag-steps"></div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="sim-closed" id="sim-view-closed" hidden>
+                  <div class="sim-cl-left">
+                    <img id="sim-cl-art" src="assets/studio-cover.jpg" alt="" width="20" height="20">
+                    <span class="sim-cl-focus" id="sim-cl-focus" hidden aria-hidden="true">☾</span>
+                    <div class="sim-cl-peek" id="sim-cl-peek" hidden>
+                      <strong id="sim-cl-title">Love Is A Long Road</strong>
+                      <span id="sim-cl-artist">Tom Petty</span>
+                    </div>
+                  </div>
+                  <div class="sim-cl-cam" aria-hidden="true"></div>
+                  <div class="sim-cl-right">
+                    <canvas id="sim-spectrum" width="44" height="28" aria-hidden="true"></canvas>
+                    <span class="sim-cl-rings" id="sim-cl-rings" hidden aria-hidden="true"><i></i><i></i></span>
+                  </div>
+                </div>
+
+                <div class="sim-hud" id="sim-view-hud" hidden>
+                  <div class="sim-hud-l">
+                    <span class="sim-hud-ico" id="sim-hud-ico" aria-hidden="true"></span>
+                    <span class="sim-hud-lbl" id="sim-hud-lbl" data-i18n="studio.hud.vol">Volume</span>
+                  </div>
+                  <div class="sim-cl-cam" aria-hidden="true"></div>
+                  <div class="sim-hud-r">
+                    <div class="sim-hud-bar" id="sim-hud-bar"><i id="sim-hud-fill"></i></div>
+                    <span class="sim-hud-val" id="sim-hud-val">68%</span>
+                  </div>
+                </div>
+
+                <div class="sim-notif" id="sim-view-notifs" hidden>
+                  <div class="sim-ntf-ico" id="sim-ntf-ico" aria-hidden="true"></div>
+                  <div class="sim-ntf-txt">
+                    <strong id="sim-ntf-title">AirPods Pro</strong>
+                    <span id="sim-ntf-sub" data-i18n="studio.notif.airpods">Connectés · Survoler pour le détail</span>
+                  </div>
+                  <div class="sim-ntf-end" id="sim-ntf-end">94%</div>
+                </div>
+              </div>
+
+              <div class="studio-ctx" id="studio-ctx">
+                <div class="sctx-group is-active" data-ctx="open">
+                  <button class="sctx-btn" type="button" data-act="next-track" data-i18n="studio.act.track">Piste suivante</button>
+                  <button class="sctx-btn" type="button" data-act="automix" data-i18n="studio.act.mix">AutoMix</button>
+                  <button class="sctx-btn" type="button" data-act="play-toggle" data-i18n="studio.act.pause">Pause / Lecture</button>
+                </div>
+                <div class="sctx-group" data-ctx="closed">
+                  <button class="sctx-btn" type="button" data-act="sneak-peek" data-i18n="studio.closed.peek">Sneak Peek</button>
+                  <button class="sctx-btn" type="button" data-act="automix" data-i18n="studio.act.mix">AutoMix</button>
+                  <button class="sctx-btn" type="button" data-act="focus-badge" data-i18n="studio.notif.k.focus">Concentration</button>
+                  <button class="sctx-btn" type="button" data-act="next-track" data-i18n="studio.act.track">Piste suivante</button>
+                </div>
+                <div class="sctx-group" data-ctx="hud">
+                  <button class="sctx-btn is-on" type="button" data-hud="volume" data-i18n="studio.hud.vol">Volume</button>
+                  <button class="sctx-btn" type="button" data-hud="brightness" data-i18n="studio.hud.bright">Luminosité</button>
+                  <button class="sctx-btn" type="button" data-hud="backlight" data-i18n="studio.hud.kb">Rétroéclairage</button>
+                  <button class="sctx-btn" type="button" data-hud="capslock" data-i18n="studio.hud.caps">Verr. Maj</button>
+                  <input class="sctx-range" id="sim-hud-range" type="range" min="0" max="100" value="68" aria-label="HUD level">
+                </div>
+                <div class="sctx-group" data-ctx="notifs">
+                  <button class="sctx-btn is-on" type="button" data-notif="airpods">AirPods Pro</button>
+                  <button class="sctx-btn" type="button" data-notif="focus" data-i18n="studio.notif.k.focus">Concentration</button>
+                  <button class="sctx-btn" type="button" data-notif="handoff" data-i18n="studio.notif.k.handoff">Presse-papiers iPhone</button>
+                  <button class="sctx-btn" type="button" data-notif="keyboard" data-i18n="studio.notif.k.kb">Clavier</button>
+                  <button class="sctx-btn" type="button" data-notif="charging" data-i18n="studio.notif.k.charge">Batterie</button>
+                </div>
+                <div class="sctx-group" data-ctx="lock">
+                  <button class="sctx-btn is-on" type="button" data-lock-mode="full" data-i18n="studio.lock.full">Plein écran</button>
+                  <button class="sctx-btn" type="button" data-lock-mode="card" data-i18n="studio.lock.card">Carte</button>
+                  <button class="sctx-btn" type="button" data-act="next-track" data-i18n="studio.act.track">Piste suivante</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="studio-dock">
+            <div class="sdock-sec">
+              <span class="sdock-lbl" data-i18n="studio.themes">Apparence</span>
+              <div class="sdock-themes">
+                <button class="sdock-theme is-on" type="button" data-theme="oled" data-i18n="studio.t.oled">Noir OLED</button>
+                <button class="sdock-theme" type="button" data-theme="rim">Liquid Rim</button>
+                <button class="sdock-theme" type="button" data-theme="glow" data-i18n="studio.t.glow">Lueur accent</button>
+                <button class="sdock-theme" type="button" data-theme="sync" data-i18n="studio.t.sync">Teinte pochette</button>
+              </div>
+            </div>
+            <div class="sdock-sec">
+              <span class="sdock-lbl" data-i18n="studio.colors">Accent</span>
+              <div class="sdock-swatches">
+                <button class="sdock-sw is-on" type="button" data-accent="#3b82f6" data-rgb="59 130 246" style="--sw:#3b82f6" aria-label="Blue"></button>
+                <button class="sdock-sw" type="button" data-accent="#6366f1" data-rgb="99 102 241" style="--sw:#6366f1" aria-label="Indigo"></button>
+                <button class="sdock-sw" type="button" data-accent="#ec4899" data-rgb="236 72 153" style="--sw:#ec4899" aria-label="Pink"></button>
+                <button class="sdock-sw" type="button" data-accent="#f59e0b" data-rgb="245 158 11" style="--sw:#f59e0b" aria-label="Amber"></button>
+                <button class="sdock-sw" type="button" data-accent="#10b981" data-rgb="16 185 129" style="--sw:#10b981" aria-label="Emerald"></button>
+                <button class="sdock-sw" type="button" data-accent="#e5e7eb" data-rgb="229 231 235" style="--sw:#e5e7eb" aria-label="Silver"></button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="features">
       <div class="wrap">
         <h2 class="headline reveal" data-i18n="feat.title">Et ce n'est <span class="soft">que le début</span></h2>
@@ -163,10 +500,7 @@
           <article class="bento-card reveal">
             <div class="bento-top">
               <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M5 4.5h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2h-8l-4.5 3.5V17.5H5a2 2 0 0 1-2-2v-9a2 2 0 0 1 2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M7 9h10M7 12.5h6" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
-              <div class="bento-top-right">
-                <span class="mini-eq" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
-                <span class="bento-kicker" data-i18n="bento.1.k">Musique</span>
-              </div>
+              <span class="bento-kicker" data-i18n="bento.1.k">Musique</span>
             </div>
             <h3 data-i18n="bento.1.t">Écran verrouillé, paroles &amp; À suivre</h3>
             <p data-i18n="bento.1.d">Lecteur sur l'écran verrouillé en carte ou en plein écran façon Apple Music, paroles synchronisées mot par mot (LRCLIB ou Apple Music), pochettes animées, fondu de pochette sans flash, spectre temps réel 6 barres, transitions AutoMix et file À suivre avec miniatures.</p>
@@ -175,10 +509,7 @@
           <article class="bento-card reveal">
             <div class="bento-top">
               <div class="tile-icon"><svg viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="15" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 9.5l2.5 2.5L7 14.5M12 15h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-              <div class="bento-top-right">
-                <span class="mini-agent" aria-hidden="true"><i class="ma-dot"></i><span class="ma-diff"><i class="ma-add"></i><i class="ma-del"></i></span></span>
-                <span class="bento-kicker" data-i18n="bento.2.k">Agents IA</span>
-              </div>
+              <span class="bento-kicker" data-i18n="bento.2.k">Agents IA</span>
             </div>
             <h3 data-i18n="bento.2.t">Claude Code, Codex &amp; Antigravity en direct</h3>
             <p data-i18n="bento.2.d">Suivez localement l'étape active avec son chrono en direct, les durées figées de chaque action terminée, le contexte et la barre de diff par fichier. Cliquez un fichier pour l'ouvrir dans votre IDE (ou ⌥-clic pour le Finder) ; si vous stoppez l'agent, l'encoche s'arrête aussitôt.</p>
@@ -187,10 +518,7 @@
           <article class="bento-card reveal">
             <div class="bento-top">
               <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M7.5 4a3.5 3.5 0 0 0-3.5 3.5V9a3.5 3.5 0 0 0 2 3.16V19a1.5 1.5 0 0 0 3 0V7.5A3.5 3.5 0 0 0 7.5 4zM16.5 4A3.5 3.5 0 0 1 20 7.5V9a3.5 3.5 0 0 1-2 3.16V19a1.5 1.5 0 0 1-3 0V7.5A3.5 3.5 0 0 1 16.5 4z" fill="currentColor"/></svg></div>
-              <div class="bento-top-right">
-                <span class="mini-hud" aria-hidden="true"><i></i></span>
-                <span class="bento-kicker" data-i18n="bento.3.k">Système &amp; Audio</span>
-              </div>
+              <span class="bento-kicker" data-i18n="bento.3.k">Système &amp; Audio</span>
             </div>
             <h3 data-i18n="bento.3.t">HUD système, AirPods &amp; notifications</h3>
             <p data-i18n="bento.3.d">Volume, luminosité, rétroéclairage clavier et Verr. Maj dans l'encoche (macOS 14 à macOS 27). Live Activity AirPods avec anneau de batterie au survol, bascule de sortie audio en un clic et alertes discrètes Concentration, Presse-papiers universel et clavier.</p>
@@ -199,10 +527,7 @@
           <article class="bento-card reveal">
             <div class="bento-top">
               <div class="tile-icon"><svg viewBox="0 0 24 24"><path d="M3.5 9.5 6 5h12l2.5 4.5v8a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M3.5 10h5l1 2h5l1-2h5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></div>
-              <div class="bento-top-right">
-                <span class="mini-ocr" aria-hidden="true"><i></i></span>
-                <span class="bento-kicker" data-i18n="bento.4.k">Productivité</span>
-              </div>
+              <span class="bento-kicker" data-i18n="bento.4.k">Productivité</span>
             </div>
             <h3 data-i18n="bento.4.t">Shelf, Clips &amp; capture OCR</h3>
             <p data-i18n="bento.4.d">Glissez des fichiers dans le Shelf pour les compresser en ZIP, convertir en PNG, détourer le fond ou extraire leur texte. Capturez du texte partout à l'écran via Apple Vision, et retrouvez vos copies dans Clips avec recherche et épinglage.</p>
@@ -366,7 +691,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=18"></script>
-  <script src="script.js?v=17"></script>
+  <script src="i18n.js?v=19"></script>
+  <script src="script.js?v=18"></script>
 </body>
 </html>

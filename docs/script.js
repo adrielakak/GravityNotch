@@ -26,8 +26,15 @@
       }
     };
 
+    const applyHeroSurface = (atHero) => {
+      nav?.classList.toggle("light", !atHero);
+      root.classList.toggle("at-hero", atHero);
+      if (themeMeta) themeMeta.content = atHero ? "#070910" : "#f5f5f7";
+    };
+    applyHeroSurface(window.scrollY < hero.offsetHeight - 60);
+
     new IntersectionObserver(([entry]) => {
-      nav?.classList.toggle("light", !entry.isIntersecting);
+      applyHeroSurface(entry.isIntersecting);
       if (!heroVideo || reduceMotion) return;
       if (entry.isIntersecting) tryPlayHero();
       else heroVideo.pause();
@@ -46,32 +53,6 @@
       document.addEventListener("click", resumeOnGesture, { passive: true });
       document.addEventListener("touchend", resumeOnGesture, { passive: true });
     }
-
-    let tintPending = false;
-    let lastAtHero = null;
-    let heroBottomThreshold = hero.offsetTop + hero.offsetHeight - 2;
-    const measureHero = () => {
-      heroBottomThreshold = hero.offsetTop + hero.offsetHeight - 2;
-    };
-    const updateHeroTint = () => {
-      tintPending = false;
-      const atHero = window.scrollY < heroBottomThreshold;
-      if (atHero === lastAtHero) return;
-      lastAtHero = atHero;
-      root.classList.toggle("at-hero", atHero);
-      if (themeMeta) themeMeta.content = atHero ? "#070910" : "#f5f5f7";
-    };
-    const scheduleHeroTint = () => {
-      if (!tintPending) {
-        tintPending = true;
-        requestAnimationFrame(updateHeroTint);
-      }
-    };
-    window.addEventListener("scroll", scheduleHeroTint, { passive: true });
-    window.addEventListener("resize", () => { measureHero(); scheduleHeroTint(); }, { passive: true });
-    window.addEventListener("pageshow", () => { measureHero(); updateHeroTint(); });
-    i18n.onChange(() => { measureHero(); scheduleHeroTint(); });
-    updateHeroTint();
   }
   if (heroVideo && reduceMotion) {
     heroVideo.removeAttribute("autoplay");
@@ -95,9 +76,10 @@
     const sections = (declared.length ? declared : [
       { id: "hero", index: "00" },
       { id: "demo", index: "01" },
-      { id: "features", index: "02" },
-      { id: "install", index: "03" },
-      { id: "faq", index: "04" }
+      { id: "studio", index: "02" },
+      { id: "features", index: "03" },
+      { id: "install", index: "04" },
+      { id: "faq", index: "05" }
     ]).map((s) => ({ ...s, el: document.getElementById(s.id) })).filter((s) => s.el);
 
     const hoverMedia = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -406,9 +388,15 @@
       });
     });
 
+    let railPlayTimer = 0;
     new IntersectionObserver(([entry]) => {
+      clearTimeout(railPlayTimer);
       inView = entry.isIntersecting;
-      syncPlayback();
+      if (inView) {
+        railPlayTimer = setTimeout(syncPlayback, 180);
+      } else {
+        syncPlayback();
+      }
     }, { threshold: 0.35 }).observe(rail);
 
     document.addEventListener("visibilitychange", () => {
@@ -428,647 +416,422 @@
     activate(0);
   }
 
-  /* ---------- Notch Live Studio (Interactive Sandbox) ---------- */
+  /* ---------- Notch Live Preview (1:1 Hardware & SwiftUI Engine) ---------- */
   const studio = document.getElementById("live-studio");
   if (studio) {
     const stage = document.getElementById("studio-stage");
     const simNotch = document.getElementById("sim-notch");
-    const modeBtns = [...studio.querySelectorAll("[data-studio-mode]")];
-    const themeBtns = [...studio.querySelectorAll("[data-studio-theme]")];
-    const swatchBtns = [...studio.querySelectorAll(".sw[data-color]")];
-    const tabBtns = [...studio.querySelectorAll("[data-sim-tab]")];
-    const panels = [...studio.querySelectorAll("[data-sim-panel]")];
-    const autoBtn = document.getElementById("studio-auto-btn");
-
-    // Music DOM
-    const coverEl = document.getElementById("sim-cover");
-    const coverArtEl = coverEl?.querySelector(".sim-cover-art");
-    const closedArtEl = document.getElementById("sim-closed-art");
-    const titleEl = document.getElementById("sim-title");
-    const artistEl = document.getElementById("sim-artist");
-    const lyricEl = document.getElementById("sim-lyric");
-    const barFillEl = document.getElementById("sim-bar-fill");
-    const curTimeEl = document.getElementById("sim-t-cur");
-    const durTimeEl = document.getElementById("sim-t-dur");
-    const playBtn = document.getElementById("sim-play");
-    const prevBtn = document.getElementById("sim-prev");
-    const nextBtn = document.getElementById("sim-next");
-    const automixBtn = document.getElementById("sim-automix-btn");
-    const nextTrackChip = document.getElementById("studio-next-track");
-    const triggerMixChip = document.getElementById("studio-trigger-mix");
-    const closedPlayChip = document.getElementById("studio-closed-play");
-    const closedMixChip = document.getElementById("studio-closed-mix");
-
-    // Header tool DOM
-    const ocrToolBtn = document.getElementById("sim-tool-ocr");
-    const caffeineToolBtn = document.getElementById("sim-tool-caffeine");
-    const timerToolBtn = document.getElementById("sim-tool-timer");
-    const timerBtnDefaultHTML = timerToolBtn?.innerHTML || "";
-
-    // Calendar, Agent, HUD, Notifs DOM
-    const calDayEls = [...studio.querySelectorAll(".sim-cal-days span")];
-    const calEvTitle = studio.querySelector(".sim-cal-ev-body b");
-    const calEvSub = studio.querySelector(".sim-cal-ev-body span");
-    const calEvStart = studio.querySelector(".sim-cal-ev-time b");
-    const calEvEnd = studio.querySelector(".sim-cal-ev-time span");
-    const agentTimerEl = document.getElementById("sim-agent-timer");
-    const agentStepEl = studio.querySelector(".sim-agent-step");
-
-    const hudBtns = [...studio.querySelectorAll("[data-hud-kind]")];
-    const hudSlider = document.getElementById("studio-hud-slider");
-    const hudIcoEl = document.getElementById("sim-hud-ico");
-    const hudLabelEl = document.getElementById("sim-hud-label");
-    const hudFillEl = document.getElementById("sim-hud-fill");
-    const hudPctEl = document.getElementById("sim-hud-pct");
-
-    const notifBtns = [...studio.querySelectorAll("[data-notif-kind]")];
-    const notifIcoEl = document.getElementById("sim-notif-ico");
-    const notifTitleEl = document.getElementById("sim-notif-title");
-    const notifSubEl = document.getElementById("sim-notif-sub");
-    const notifRingEl = document.getElementById("sim-ring-arc");
-    const notifBadgeEl = document.getElementById("sim-notif-badge");
-
-    const clipSwatchCardText = studio.querySelector(".sim-clip-card:last-child p");
-    const spectrumCanvas = document.getElementById("sim-spectrum");
-
-    // Stage ephemeral toast + OCR scan overlay
-    const toastEl = document.createElement("div");
-    toastEl.className = "studio-toast";
-    toastEl.setAttribute("role", "status");
-    toastEl.setAttribute("aria-live", "polite");
-    stage?.appendChild(toastEl);
-
-    const scanEl = document.createElement("div");
-    scanEl.className = "studio-scan";
-    scanEl.setAttribute("aria-hidden", "true");
-    stage?.appendChild(scanEl);
-
-    let toastTimer = 0;
-    const showToast = (msg) => {
-      if (!toastEl) return;
-      toastEl.textContent = msg;
-      toastEl.classList.add("is-show");
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove("is-show"), 1850);
-    };
-
+    const mkArt = (c1, c2, lbl) => `data:image/svg+xml;utf8,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="${c1}"/><stop offset="1" stop-color="${c2}"/></linearGradient></defs><rect width="120" height="120" fill="url(#g)"/><circle cx="92" cy="28" r="34" fill="#fff" fill-opacity=".14"/><text x="14" y="102" fill="#fff" font-family="-apple-system,sans-serif" font-size="17" font-weight="700" opacity=".9">${lbl}</text></svg>`)}`;
     const TRACKS = [
-      {
-        title: "Midnight City",
-        artist: "M83",
-        duration: 243,
-        albumColor: "#60a5fa",
-        art: "radial-gradient(circle at 28% 26%, #93c5fd 0%, transparent 52%), radial-gradient(circle at 78% 76%, #ec4899 0%, transparent 54%), linear-gradient(135deg, #1d4ed8 0%, #312e81 55%, #0f172a 100%)",
-        lyrics: [
-          "Waiting in a car, waiting for a ride in the dark…",
-          "The night city grows, look and see her eyes, they glow",
-          "Waiting in a car, waiting for a ride in the dark",
-          "Drinking in the lounge, following the neon signs"
-        ]
-      },
-      {
-        title: "Resonance",
-        artist: "HOME",
-        duration: 212,
-        albumColor: "#f472b6",
-        art: "radial-gradient(circle at 24% 28%, #fda4af 0%, transparent 52%), radial-gradient(circle at 76% 74%, #f59e0b 0%, transparent 56%), linear-gradient(135deg, #9d174d 0%, #4c1d95 55%, #111827 100%)",
-        lyrics: [
-          "Analog warmth drifting across late-night synths…",
-          "Soft arpeggios shimmering in 4:4 stereo",
-          "Tape saturation · lossless ambient pulse",
-          "Floating smoothly into the next transition…"
-        ]
-      },
-      {
-        title: "Veridis Quo",
-        artist: "Daft Punk",
-        duration: 345,
-        albumColor: "#34d399",
-        art: "radial-gradient(circle at 30% 24%, #6ee7b7 0%, transparent 52%), radial-gradient(circle at 76% 78%, #38bdf8 0%, transparent 56%), linear-gradient(135deg, #047857 0%, #115e59 52%, #090d16 100%)",
-        lyrics: [
-          "Classic organ chords echoing through the notch…",
-          "Discovery · Paris 2001 · Synced waveform",
-          "Crisp 6-bar Canvas spectrogram following live audio",
-          "Zero flicker cover crossfade ready"
-        ]
-      },
-      {
-        title: "Nightcall",
-        artist: "Kavinsky",
-        duration: 258,
-        albumColor: "#fb923c",
-        art: "radial-gradient(circle at 26% 24%, #fdba74 0%, transparent 50%), radial-gradient(circle at 78% 76%, #e11d48 0%, transparent 55%), linear-gradient(135deg, #9a3412 0%, #450a0a 56%, #09090b 100%)",
-        lyrics: [
-          "I'm giving you a nightcall to tell you how I feel…",
-          "I wanna drive you through the night, down the hills",
-          "There's something inside you, it's hard to explain",
-          "They're talking about you, boy, but you're still the same"
-        ]
-      }
+      { title: "Love Is A Long Road", artist: "Tom Petty · GTA VI", shortArtist: "Tom Petty", dur: 210, pos: 102, rgb: "218 82 132", sw: "#e11d48", art: "assets/studio-cover.jpg", lyrics: ["There was a girl I knew, she said she cared about me", "She tried to make my world the way she thought it should be", "Yeah, we were desperate then to have each other to hold", "But love is a long, long road"] },
+      { title: "Midnight City", artist: "M83 · Hurry Up, We're Dreaming", shortArtist: "M83", dur: 243, pos: 84, rgb: "99 102 241", sw: "#4f46e5", art: mkArt("#312e81", "#ec4899", "M83"), lyrics: ["Waiting in a car, waiting for a ride in the dark", "The night city grows, look and see her eyes, they glow", "Waiting in a car, waiting for the right time"] },
+      { title: "Veridis Quo", artist: "Daft Punk · Discovery", shortArtist: "Daft Punk", dur: 345, pos: 128, rgb: "56 189 248", sw: "#0284c7", art: mkArt("#0f172a", "#38bdf8", "DP"), lyrics: ["Instrumental · Analog synthesizer arpeggio", "6-bar real-time Canvas spectrogram active", "Synced with macOS CoreAudio output"] },
+      { title: "Nights", artist: "Frank Ocean · Blonde", shortArtist: "Frank Ocean", dur: 307, pos: 176, rgb: "16 185 129", sw: "#059669", art: mkArt("#064e3b", "#34d399", "BLND"), lyrics: ["Round your city, round the clock", "Everybody needs you, no you can't make everybody equal", "Every night fucks every day up, every day patches the night up"] }
     ];
-
-    const CAL_EVENTS = [
-      { title: "Sprint Planning", sub: "Linear · Room A", start: "10:00", end: "10:45" },
-      { title: "SwiftUI CoreAudio", sub: "Pair Coding", start: "11:30", end: "12:15" },
-      { title: "Design Review", sub: "Studio · 303", start: "14:30", end: "15:30" },
-      { title: "Release v1.8.1", sub: "GitHub · Tap", start: "16:00", end: "16:30" },
-      { title: "Demo Friday", sub: "All-hands", start: "17:00", end: "17:45" }
+    const CAL_DAYS = [
+      { d: "LUN", n: "23", evts: [["Design Review · Notch", "10:30"], ["Release v1.8.4 DMG", "16:00"]] },
+      { d: "MAR", n: "24", evts: [["CoreAudio Latency Sync", "11:00"], ["Lock Screen Lyrics QA", "15:30"]] },
+      { d: "MER", n: "25", evts: [[" Repos · Noël", "Toute la journée"]] },
+      { d: "JEU", n: "26", evts: [["Claude Code Hook PR", "14:00"]] },
+      { d: "VEN", n: "27", evts: [["Safari Compositor Bench", "09:30"], ["Ship Homebrew Cask", "17:00"]] }
     ];
-
-    const AGENT_STEPS = [
-      { verb: "Editing", file: "NotchLiveStudioView.swift" },
-      { verb: "Running", file: "swift build -c release" },
-      { verb: "Checking", file: "MusicSpectrogramView.swift" }
+    const AUDIO_OUTS = [
+      { id: "airpods", name: "AirPods Pro", meta: "Bluetooth · 94%" },
+      { id: "mac", name: "Haut-parleurs MacBook Pro", meta: "Interne" },
+      { id: "display", name: "Studio Display", meta: "USB-C Audio" }
     ];
-
-    const HUD_ICONS = {
-      volume: '<path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
-      brightness: '<circle cx="12" cy="12" r="4.2" fill="currentColor"/><path d="M12 2.5v2.4M12 19.1v2.4M4.9 4.9l1.7 1.7M17.4 17.4l1.7 1.7M2.5 12h2.4M19.1 12h2.4M4.9 19.1l1.7-1.7M17.4 6.6l1.7-1.7" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>'
+    const CLIPS_DATA = [
+      { id: 1, kind: "Swift", pinned: true, text: "brew install --cask adrielakak/tap/gravitynotch" },
+      { id: 2, kind: "URL", pinned: false, text: "https://github.com/adrielakak/GravityNotch/releases" },
+      { id: 3, kind: "Color", pinned: false, color: "#1219ed", text: "#1219ED · Ultramarine" }
+    ];
+    const AGENTS_DATA = [
+      { id: "claude", pill: "Claude · adriel", name: "Claude Code", ws: "BoringNotch · main", logo: "✻", color: "#d97757", state: "Editing", ctx: "42.8K / 200K · 21%", pct: 21, edits: "6 files", cache: "94%", out: "3.1K", hdr: "Progress · Step #12", file: "NotchView.swift", add: "+148", del: "-32", steps: [["Read NotchCustomizationModels.swift", "0.4s", false], ["Patch 6-bar spectrogram smoothing", "1.8s", false], ["Verify LockScreen lyrics transition", null, true]] },
+      { id: "agy", pill: "AGY · Antigravity", name: "Antigravity", ws: "docs · safari-fix", logo: "✦", color: "#3b82f6", state: "Thinking", ctx: "68.4K / 1M · 7%", pct: 14, edits: "3 files", cache: "97%", out: "1.9K", hdr: "Progress · Step #8", file: "styles.css", add: "+96", del: "-142", steps: [["Audit WebKit layer promotion tree", "0.6s", false], ["Remove :not(.in) will-change teardown", "1.1s", false], ["Run headless CDP frame check", null, true]] },
+      { id: "codex", pill: "Codex · core", name: "Codex CLI", ws: "AppleMusic · ipc", logo: "⌘", color: "#a855f7", state: "Testing", ctx: "29.1K / 128K · 23%", pct: 23, edits: "2 files", cache: "89%", out: "1.2K", hdr: "Progress · Step #5", file: "MusicController.swift", add: "+54", del: "-11", steps: [["Inspect MediaRemote track change hook", "0.3s", false], ["Crossfade artwork without white flash", "0.9s", false], ["xcodebuild test -scheme GravityNotch", null, true]] }
+    ];
+    const HUD_META = {
+      volume: { key: "studio.hud.vol", val: 68, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M3.5 7.5h3.2l4.3-3.5v12l-4.3-3.5H3.5z" fill="currentColor"/><path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.6 5.1a7 7 0 0 1 0 9.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      brightness: { key: "studio.hud.bright", val: 82, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 2.3v2.1M10 15.6v2.1M2.3 10h2.1M15.6 10h2.1M4.6 4.6l1.5 1.5M13.9 13.9l1.5 1.5M15.4 4.6l-1.5 1.5M6.1 13.9l-1.5 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      backlight: { key: "studio.hud.kb", val: 54, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 14.5h12M6 11.5h8M10 4.5v2.2M5.2 6.5l1.4 1.4M14.8 6.5l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      capslock: { key: "studio.hud.caps", val: 100, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M10 3.5 3.8 10h3.7v4h5v-4h3.7zM6.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>' }
     };
-
     const NOTIF_META = {
-      airpods: {
-        icon: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7.5 4a3.5 3.5 0 0 0-3.5 3.5V9a3.5 3.5 0 0 0 2 3.16V19a1.5 1.5 0 0 0 3 0V7.5A3.5 3.5 0 0 0 7.5 4zM16.5 4A3.5 3.5 0 0 1 20 7.5V9a3.5 3.5 0 0 1-2 3.16V19a1.5 1.5 0 0 1-3 0V7.5A3.5 3.5 0 0 1 16.5 4z" fill="currentColor"/></svg>',
-        titleKey: "studio.n.airpods.t",
-        subKey: "studio.n.airpods.s",
-        stroke: "#34d399",
-        offset: 7,
-        badge: "92%"
-      },
-      focus: {
-        icon: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M20 14.5A8.5 8.5 0 0 1 9.5 4a7 7 0 1 0 10.5 10.5z" fill="currentColor"/></svg>',
-        titleKey: "studio.n.focus.t",
-        subKey: "studio.n.focus.s",
-        stroke: "#818cf8",
-        offset: 0,
-        badge: "ON"
-      },
-      handoff: {
-        icon: '<svg viewBox="0 0 24 24" width="15" height="15"><rect x="7" y="2.5" width="10" height="19" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.9"/><path d="M10.5 18h3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>',
-        titleKey: "studio.n.handoff.t",
-        subKey: "studio.n.handoff.s",
-        stroke: "#60a5fa",
-        offset: 18,
-        badge: "⌘V"
-      }
+      airpods: { tKey: "studio.n.airpods.t", sKey: "studio.n.airpods.s", end: "94%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7.5 4.5a3.5 3.5 0 0 0-3.5 3.5v1.3A3.5 3.5 0 0 0 6 12.4V19a1.4 1.4 0 0 0 2.8 0V8a3.5 3.5 0 0 0-1.3-3.5zm9 0A3.5 3.5 0 0 1 20 8v1.3a3.5 3.5 0 0 1-2 3.1V19a1.4 1.4 0 0 1-2.8 0V8a3.5 3.5 0 0 1 1.3-3.5z" fill="currentColor"/></svg>' },
+      focus: { tKey: "studio.n.focus.t", sKey: "studio.n.focus.s", end: "ON", color: "#a78bfa", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M14.5 3.5a7.5 7.5 0 1 0 6 12A6.5 6.5 0 0 1 14.5 3.5z" fill="currentColor"/></svg>' },
+      handoff: { tKey: "studio.n.handoff.t", sKey: "studio.n.handoff.s", end: "Clips ↗", color: "#60a5fa", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+      keyboard: { tKey: "studio.n.kb.t", sKey: "studio.n.kb.s", end: "FR", color: "#e5e7eb", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="6" width="18" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 10h2m2 0h2m2 0h2M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+      charging: { tKey: "studio.n.charge.t", sKey: "studio.n.charge.s", end: "84%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M13 3 6 13h5l-1 8 8-11h-5z" fill="currentColor"/></svg>' }
+    };
+    let mode = "open", tab = "home", side = "queue", trackIdx = 0, isPlaying = true, shuffleOn = false;
+    let trackSec = TRACKS[0].pos, lyricIdx = 0, wordProg = 0.45, autoMixOn = false, sneakPeek = false, focusBadge = false;
+    let calIdx = 0, audioId = "airpods", cafActive = false, tmrTotal = 900, tmrLeft = 900, tmrRunning = false;
+    let agentIdx = 0, agentLiveSec = 14, hudKind = "volume", hudVal = 68, capsOn = true, notifKind = "airpods", lockLayout = "full";
+    let autoTour = !reduceMotion, studioVisible = false, toastTimer = 0, mixTimer = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const fmt = (s) => { const m = Math.floor(Math.abs(s) / 60), r = Math.floor(Math.abs(s) % 60); return `${s < 0 ? "-" : ""}${m}:${String(r).padStart(2, "0")}`; };
+    const showToast = (msg) => {
+      const el = $("sim-toast"); if (!el) return;
+      el.textContent = msg; el.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 1900);
     };
 
-    // State
-    let mode = "open";
-    let tab = "home";
-    let theme = "oled";
-    let trackIdx = 0;
-    let trackElapsed = 74;
-    let lyricIdx = 0;
-    let isPlaying = true;
-    let isAutomix = false;
-    let automixTimer = 0;
-    let hudKind = "volume";
-    let hudValue = 68;
-    let notifKind = "airpods";
-    let agentSeconds = 14;
-    let agentStepIdx = 0;
-    let countdownActive = false;
-    let countdownRemaining = 300;
-    let studioInView = false;
-    let autoDemo = !reduceMotion;
-    let demoStep = 0;
-    let demoTimer = 0;
-    let secInterval = 0;
-
-    const fmtTime = (sec) => {
-      const m = Math.floor(sec / 60);
-      const s = Math.floor(sec % 60);
-      return `${m}:${String(s).padStart(2, "0")}`;
+    const renderLockLyrics = () => {
+      const box = $("sim-lock-lyrics"); if (!box) return;
+      const lines = TRACKS[trackIdx].lyrics;
+      box.innerHTML = lines.map((ln, idx) => {
+        if (idx !== lyricIdx) return `<div class="sim-ll-line">${ln}</div>`;
+        const words = ln.split(" ");
+        const litCount = Math.max(1, Math.round(words.length * wordProg));
+        return `<div class="sim-ll-line is-cur">${words.map((w, wi) => wi < litCount ? `<span class="w-lit">${w}</span>` : w).join(" ")}</div>`;
+      }).join("");
     };
 
-    const setAutoDemo = (on) => {
-      autoDemo = Boolean(on) && !reduceMotion;
-      autoBtn?.classList.toggle("is-on", autoDemo);
-      autoBtn?.setAttribute("aria-pressed", String(autoDemo));
-      clearTimeout(demoTimer);
-      if (autoDemo && studioInView && !document.hidden) scheduleNextDemoStep(2600);
+    const syncProgressUI = () => {
+      const tr = TRACKS[trackIdx], pct = `${Math.min(100, Math.max(0, (trackSec / tr.dur) * 100)).toFixed(1)}%`;
+      if ($("sim-prog-fill")) $("sim-prog-fill").style.width = pct;
+      if ($("sim-lock-fill")) $("sim-lock-fill").style.width = pct;
+      if ($("sim-time-cur")) $("sim-time-cur").textContent = fmt(trackSec);
+      if ($("sim-time-rem")) $("sim-time-rem").textContent = fmt(-(tr.dur - trackSec));
+      if ($("sim-lock-cur")) $("sim-lock-cur").textContent = fmt(trackSec);
+      if ($("sim-lock-rem")) $("sim-lock-rem").textContent = fmt(-(tr.dur - trackSec));
+      if ($("sim-lyric")) $("sim-lyric").textContent = `♪ ${tr.lyrics[lyricIdx % tr.lyrics.length]}`;
+      renderLockLyrics();
     };
 
-    const pauseAutoOnUserAction = () => {
-      if (autoDemo) setAutoDemo(false);
+    const renderQueue = () => {
+      const list = $("sim-queue-list"); if (!list) return;
+      const items = [1, 2, 3].map((off) => ({ idx: (trackIdx + off) % TRACKS.length, tr: TRACKS[(trackIdx + off) % TRACKS.length] }));
+      list.innerHTML = items.map(({ idx, tr }) => `<button class="sim-q-item" type="button" data-qidx="${idx}"><span class="sim-q-sw" style="background:${tr.sw}">${tr.shortArtist.slice(0, 2).toUpperCase()}</span><span class="sim-q-txt"><strong>${tr.title}</strong><small>${tr.shortArtist}</small></span><span class="sim-q-dur">${fmt(tr.dur)}</span></button>`).join("");
     };
 
-    const applyTrack = (animate = false) => {
+    const renderTrack = () => {
       const tr = TRACKS[trackIdx];
-      studio.style.setProperty("--studio-album", tr.albumColor);
-      if (animate && coverEl) {
-        coverEl.classList.add("is-switching");
-        setTimeout(() => coverEl.classList.remove("is-switching"), 240);
-      }
-      if (coverArtEl) coverArtEl.style.background = tr.art;
-      if (closedArtEl) closedArtEl.style.background = tr.art;
-      if (titleEl) titleEl.textContent = tr.title;
-      if (artistEl) artistEl.textContent = tr.artist;
-      if (lyricEl) lyricEl.textContent = tr.lyrics[lyricIdx % tr.lyrics.length];
-      if (durTimeEl) durTimeEl.textContent = fmtTime(tr.duration);
-      updateProgress();
+      stage.style.setProperty("--song-rgb", tr.rgb);
+      ["sim-art", "sim-cl-art", "sim-lock-art", "sim-lock-bg-img"].forEach((id) => { if ($(id)) $(id).src = tr.art; });
+      ["sim-title", "sim-cl-title", "sim-lock-title"].forEach((id) => { if ($(id)) $(id).textContent = tr.title; });
+      if ($("sim-artist")) $("sim-artist").textContent = tr.artist;
+      if ($("sim-lock-artist")) $("sim-lock-artist").textContent = tr.artist;
+      if ($("sim-cl-artist")) $("sim-cl-artist").textContent = tr.shortArtist;
+      renderQueue();
+      syncProgressUI();
     };
 
-    const updateProgress = () => {
-      const tr = TRACKS[trackIdx];
-      const ratio = Math.min(1, Math.max(0, trackElapsed / tr.duration));
-      if (barFillEl) barFillEl.style.transform = `scaleX(${ratio.toFixed(4)})`;
-      if (curTimeEl) curTimeEl.textContent = fmtTime(trackElapsed);
+    const renderCalendar = () => {
+      if ($("sim-cal-days")) $("sim-cal-days").innerHTML = CAL_DAYS.map((c, i) => `<button class="sim-cal-d${i === calIdx ? " is-on" : ""}" type="button" data-cal="${i}"><span>${c.d}</span><b>${c.n}</b></button>`).join("");
+      if ($("sim-cal-evts")) $("sim-cal-evts").innerHTML = CAL_DAYS[calIdx].evts.map(([n, h]) => `<div class="sim-cal-e"><i></i><span>${n}</span><small>${h}</small></div>`).join("");
     };
 
-    const setPlayingState = (next) => {
-      isPlaying = next;
-      playBtn?.classList.toggle("is-paused", !isPlaying);
-      coverEl?.classList.toggle("is-paused", !isPlaying);
-      syncSpectrumLoop();
+    const renderAudioOuts = () => {
+      if ($("sim-out-list")) $("sim-out-list").innerHTML = AUDIO_OUTS.map((o) => `<button class="sim-out-item${o.id === audioId ? " is-on" : ""}" type="button" data-out="${o.id}"><span>${o.name}</span><small>${o.meta}</small></button>`).join("");
     };
 
-    const switchTrack = (delta) => {
-      trackIdx = (trackIdx + delta + TRACKS.length) % TRACKS.length;
-      trackElapsed = Math.floor(TRACKS[trackIdx].duration * 0.22);
-      lyricIdx = 0;
-      applyTrack(true);
+    const renderClips = () => {
+      const q = ($("sim-clips-input")?.value || "").trim().toLowerCase();
+      const rows = [...CLIPS_DATA].sort((a, b) => Number(b.pinned) - Number(a.pinned)).filter((c) => !q || c.text.toLowerCase().includes(q) || c.kind.toLowerCase().includes(q));
+      if ($("sim-clips-grid")) $("sim-clips-grid").innerHTML = rows.map((c) => `<div class="sim-clip" data-clip-id="${c.id}"><div class="sim-clip-h"><span>${c.kind}</span><button class="sim-clip-pin${c.pinned ? " is-on" : ""}" type="button" data-pin="${c.id}" aria-label="Pin">★</button></div><p>${c.color ? `<i class="sim-clip-sw" style="background:${c.color}"></i>` : ""}${c.text}</p></div>`).join("");
     };
 
-    const triggerAutoMix = () => {
-      clearTimeout(automixTimer);
-      isAutomix = true;
-      if (!isPlaying) setPlayingState(true);
-      simNotch?.classList.add("is-automix");
-      syncSpectrumLoop();
-      automixTimer = setTimeout(() => {
-        switchTrack(1);
-        setTimeout(() => {
-          isAutomix = false;
-          simNotch?.classList.remove("is-automix");
-        }, 1250);
-      }, 1050);
+    const renderAgents = () => {
+      const ag = AGENTS_DATA[agentIdx];
+      if ($("sim-ag-pills")) $("sim-ag-pills").innerHTML = AGENTS_DATA.map((a, i) => `<button class="sim-ag-pill${i === agentIdx ? " is-on" : ""}" type="button" data-ag="${i}" style="--ag-c:${a.color}"><i></i><span>${a.pill}</span></button>`).join("");
+      if ($("sim-ag-logo")) { $("sim-ag-logo").textContent = ag.logo; $("sim-ag-logo").style.color = ag.color; $("sim-ag-logo").style.background = `${ag.color}2e`; }
+      if ($("sim-ag-name")) $("sim-ag-name").textContent = ag.name;
+      if ($("sim-ag-ws")) $("sim-ag-ws").textContent = ag.ws;
+      if ($("sim-ag-state")) $("sim-ag-state").textContent = ag.state;
+      if ($("sim-ag-ctx-txt")) $("sim-ag-ctx-txt").textContent = ag.ctx;
+      if ($("sim-ag-ctx-fill")) { $("sim-ag-ctx-fill").style.width = `${ag.pct}%`; $("sim-ag-ctx-fill").style.background = ag.color; }
+      if ($("sim-ag-edits")) $("sim-ag-edits").textContent = ag.edits;
+      if ($("sim-ag-cache")) $("sim-ag-cache").textContent = ag.cache;
+      if ($("sim-ag-out")) $("sim-ag-out").textContent = ag.out;
+      if ($("sim-ag-step-hdr")) $("sim-ag-step-hdr").textContent = ag.hdr;
+      if ($("sim-ag-fname")) $("sim-ag-fname").textContent = ag.file;
+      if ($("sim-ag-add")) $("sim-ag-add").textContent = ag.add;
+      if ($("sim-ag-del")) $("sim-ag-del").textContent = ag.del;
+      if ($("sim-ag-steps")) $("sim-ag-steps").innerHTML = ag.steps.map(([txt, dur, live]) => `<div class="sim-ag-step${live ? " is-live" : ""}"><span>${live ? "●" : "✓"}</span><span>${txt}</span><b${live ? ' id="sim-ag-live-t"' : ""}>${live ? `${agentLiveSec}s` : dur}</b></div>`).join("");
+    };
+    const setSide = (next) => {
+      side = next;
+      studio.querySelectorAll("[data-side]").forEach((v) => v.classList.toggle("is-active", v.dataset.side === next));
+      studio.querySelector('[data-mctrl="queue"]')?.classList.toggle("is-on", next === "queue" || next === "calendar");
+      studio.querySelector('[data-mctrl="audio"]')?.classList.toggle("is-on", next === "audio");
+      ["mirror", "caffeine", "timer"].forEach((k) => studio.querySelector(`[data-tool="${k}"]`)?.classList.toggle("is-active", next === k));
     };
 
-    const setMode = (nextMode) => {
-      mode = nextMode;
-      studio.dataset.mode = mode;
-      modeBtns.forEach((b) => b.setAttribute("aria-selected", String(b.dataset.studioMode === mode)));
-      syncSpectrumLoop();
+    const setTab = (next) => {
+      tab = next;
+      studio.querySelectorAll(".sim-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === next));
+      studio.querySelectorAll(".sim-panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === next));
     };
 
-    const setTab = (nextTab) => {
-      tab = nextTab;
-      tabBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.simTab === tab));
-      panels.forEach((p) => p.classList.toggle("is-active", p.dataset.simPanel === tab));
-    };
-
-    const setTheme = (nextTheme) => {
-      theme = nextTheme;
-      studio.dataset.theme = theme;
-      themeBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.studioTheme === theme));
-    };
-
-    const setAccent = (hex) => {
-      studio.style.setProperty("--studio-accent", hex);
-      swatchBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.color === hex));
-      if (clipSwatchCardText) clipSwatchCardText.textContent = hex.toUpperCase();
+    const setMode = (next) => {
+      mode = next;
+      stage.dataset.mode = next;
+      studio.querySelectorAll(".studio-mode").forEach((b) => {
+        const on = b.dataset.mode === next;
+        b.classList.toggle("is-active", on);
+        b.setAttribute("aria-selected", String(on));
+      });
+      if ($("sim-view-open")) $("sim-view-open").hidden = next !== "open";
+      if ($("sim-view-closed")) $("sim-view-closed").hidden = !(next === "closed" || next === "lock");
+      if ($("sim-view-hud")) $("sim-view-hud").hidden = next !== "hud";
+      if ($("sim-view-notifs")) $("sim-view-notifs").hidden = next !== "notifs";
+      if ($("sim-lock-scene")) $("sim-lock-scene").hidden = next !== "lock";
+      if ($("sim-cl-peek")) $("sim-cl-peek").hidden = !(next === "closed" && sneakPeek);
+      studio.querySelectorAll(".sctx-group").forEach((g) => g.classList.toggle("is-active", g.dataset.ctx === next));
+      simNotch.classList.toggle("has-peek", next === "closed" && sneakPeek);
     };
 
     const setHud = (kind, val) => {
       hudKind = kind;
-      if (typeof val === "number") hudValue = Math.max(0, Math.min(100, Math.round(val)));
-      hudBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.hudKind === hudKind));
-      if (hudIcoEl) hudIcoEl.innerHTML = HUD_ICONS[hudKind] || HUD_ICONS.volume;
-      if (hudLabelEl) hudLabelEl.textContent = t(hudKind === "brightness" ? "studio.hud.bright" : "studio.hud.vol");
-      if (hudFillEl) hudFillEl.style.transform = `scaleX(${(hudValue / 100).toFixed(3)})`;
-      if (hudPctEl) hudPctEl.textContent = `${hudValue}%`;
-      if (hudSlider && Number(hudSlider.value) !== hudValue) hudSlider.value = String(hudValue);
+      const meta = HUD_META[kind];
+      if (typeof val === "number") hudVal = Math.max(0, Math.min(100, val));
+      else if (kind !== "capslock") hudVal = meta.val;
+      studio.querySelectorAll("[data-hud]").forEach((b) => b.classList.toggle("is-on", b.dataset.hud === kind));
+      if ($("sim-hud-ico")) $("sim-hud-ico").innerHTML = meta.svg;
+      if ($("sim-hud-lbl")) $("sim-hud-lbl").textContent = t(meta.key);
+      if ($("sim-hud-range")) { $("sim-hud-range").hidden = kind === "capslock"; $("sim-hud-range").value = String(hudVal); }
+      if (kind === "capslock") {
+        if ($("sim-hud-fill")) $("sim-hud-fill").style.width = capsOn ? "100%" : "0%";
+        if ($("sim-hud-val")) $("sim-hud-val").textContent = t(capsOn ? "studio.hud.caps.on" : "studio.hud.caps.off");
+      } else {
+        if ($("sim-hud-fill")) $("sim-hud-fill").style.width = `${hudVal}%`;
+        if ($("sim-hud-val")) $("sim-hud-val").textContent = `${hudVal}%`;
+      }
     };
 
     const setNotif = (kind) => {
       notifKind = kind;
-      const meta = NOTIF_META[kind] || NOTIF_META.airpods;
-      notifBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.notifKind === kind));
-      if (notifIcoEl) notifIcoEl.innerHTML = meta.icon;
-      if (notifTitleEl) notifTitleEl.textContent = t(meta.titleKey);
-      if (notifSubEl) notifSubEl.textContent = t(meta.subKey);
-      if (notifRingEl) {
-        notifRingEl.setAttribute("stroke", meta.stroke);
-        notifRingEl.setAttribute("stroke-dashoffset", String(meta.offset));
-      }
-      if (notifBadgeEl) notifBadgeEl.textContent = meta.badge;
+      const m = NOTIF_META[kind];
+      studio.querySelectorAll("[data-notif]").forEach((b) => b.classList.toggle("is-on", b.dataset.notif === kind));
+      if ($("sim-ntf-ico")) { $("sim-ntf-ico").innerHTML = m.svg; $("sim-ntf-ico").style.color = m.color; }
+      if ($("sim-ntf-title")) $("sim-ntf-title").textContent = t(m.tKey);
+      if ($("sim-ntf-sub")) $("sim-ntf-sub").textContent = t(m.sKey);
+      if ($("sim-ntf-end")) { $("sim-ntf-end").textContent = m.end; $("sim-ntf-end").style.color = m.color; $("sim-ntf-end").style.background = `${m.color}24`; }
     };
 
-    // 6-Bar Apple-style Canvas Spectrogram (runs ONLY while Closed mode & visible)
-    let specRaf = 0;
-    const BAR_COUNT = 6;
-    const barHeights = new Float32Array(BAR_COUNT).fill(0.14);
-    const barTargets = new Float32Array(BAR_COUNT).fill(0.14);
-    const barPhases = [0.2, 1.3, 2.5, 0.8, 3.1, 1.9];
-    const barWeights = [0.68, 0.94, 1.0, 0.9, 0.78, 0.6];
-
-    const stopSpectrum = () => {
-      if (specRaf) {
-        cancelAnimationFrame(specRaf);
-        specRaf = 0;
-      }
+    const setPlayingState = (on) => {
+      isPlaying = on;
+      simNotch.classList.toggle("is-paused", !on);
+      stage.classList.toggle("is-paused", !on);
     };
 
-    const renderSpectrum = (now) => {
-      specRaf = 0;
-      if (!spectrumCanvas) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      const cssW = 34;
-      const cssH = 22;
-      if (spectrumCanvas.width !== cssW * dpr || spectrumCanvas.height !== cssH * dpr) {
-        spectrumCanvas.width = cssW * dpr;
-        spectrumCanvas.height = cssH * dpr;
+    const stepTrack = (dir = 1) => {
+      trackIdx = (trackIdx + dir + TRACKS.length) % TRACKS.length;
+      trackSec = Math.min(36, Math.floor(TRACKS[trackIdx].dur * 0.18));
+      lyricIdx = 0; wordProg = 0.25;
+      renderTrack();
+    };
+
+    const triggerAutoMix = () => {
+      autoMixOn = !autoMixOn;
+      if ($("sim-mix-tag")) $("sim-mix-tag").hidden = !autoMixOn;
+      if ($("sim-cl-rings")) $("sim-cl-rings").hidden = !autoMixOn;
+      if ($("sim-spectrum")) $("sim-spectrum").style.display = autoMixOn ? "none" : "block";
+      studio.querySelectorAll('[data-act="automix"]').forEach((b) => b.classList.toggle("is-on", autoMixOn));
+      clearTimeout(mixTimer);
+      if (autoMixOn) mixTimer = setTimeout(() => { stepTrack(1); triggerAutoMix(); }, 2200);
+    };
+    const stopAutoTour = () => {
+      autoTour = false;
+      $("studio-auto-btn")?.classList.remove("is-on");
+      $("studio-auto-btn")?.setAttribute("aria-pressed", "false");
+    };
+
+    studio.addEventListener("click", (e) => {
+      const btn = e.target.closest("button, .sim-clip, .sim-notif, .sim-prog-track, .sim-hud-bar");
+      if (!btn) return;
+      if (btn.id === "studio-auto-btn") {
+        autoTour = !autoTour;
+        btn.classList.toggle("is-on", autoTour);
+        btn.setAttribute("aria-pressed", String(autoTour));
+        return;
       }
-      const ctx = spectrumCanvas.getContext("2d");
-      if (!ctx) return;
+      if (autoTour && e.isTrusted) stopAutoTour();
 
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      ctx.clearRect(0, 0, cssW, cssH);
-
-      const sec = now * 0.001;
-      const boost = isAutomix ? 1.24 : 1.0;
-      const color = getComputedStyle(studio).getPropertyValue("--studio-album").trim() || "#60a5fa";
-
-      let stillMoving = false;
-      const barW = 3.2;
-      const gap = 2.6;
-      const totalW = BAR_COUNT * barW + (BAR_COUNT - 1) * gap;
-      const startX = (cssW - totalW) * 0.5;
-      const maxH = 16;
-      const minH = 2.6;
-
-      ctx.fillStyle = color;
-      for (let i = 0; i < BAR_COUNT; i++) {
-        if (isPlaying && !reduceMotion) {
-          const wave =
-            0.5 +
-            0.3 * Math.sin(sec * (4.2 + i * 0.65) + barPhases[i]) +
-            0.2 * Math.cos(sec * (7.1 - i * 0.45) + barPhases[i] * 1.7);
-          barTargets[i] = Math.min(1, Math.max(0.14, wave * barWeights[i] * boost));
-          stillMoving = true;
+      if (btn.dataset.mode) return setMode(btn.dataset.mode);
+      if (btn.dataset.tab) return setTab(btn.dataset.tab);
+      if (btn.dataset.sideGo) return setSide(btn.dataset.sideGo);
+      if (btn.dataset.qidx != null) { trackIdx = Number(btn.dataset.qidx); trackSec = 18; lyricIdx = 0; return renderTrack(); }
+      if (btn.dataset.cal != null) { calIdx = Number(btn.dataset.cal); return renderCalendar(); }
+      if (btn.dataset.out) { audioId = btn.dataset.out; return renderAudioOuts(); }
+      if (btn.dataset.ag != null) { agentIdx = Number(btn.dataset.ag); agentLiveSec = 9; return renderAgents(); }
+      if (btn.dataset.hud) { if (btn.dataset.hud === "capslock" && hudKind === "capslock") capsOn = !capsOn; return setHud(btn.dataset.hud); }
+      if (btn.dataset.notif) return setNotif(btn.dataset.notif);
+      if (btn.dataset.lockMode) {
+        lockLayout = btn.dataset.lockMode;
+        if ($("sim-lock-scene")) $("sim-lock-scene").dataset.layout = lockLayout;
+        studio.querySelectorAll("[data-lock-mode]").forEach((b) => b.classList.toggle("is-on", b.dataset.lockMode === lockLayout));
+        return;
+      }
+      if (btn.dataset.lockAct) {
+        if (btn.dataset.lockAct === "play") setPlayingState(!isPlaying);
+        else stepTrack(btn.dataset.lockAct === "next" ? 1 : -1);
+        return;
+      }
+      if (btn.dataset.theme) {
+        stage.dataset.theme = btn.dataset.theme;
+        studio.querySelectorAll(".sdock-theme").forEach((b) => b.classList.toggle("is-on", b.dataset.theme === btn.dataset.theme));
+        return;
+      }
+      if (btn.dataset.accent) {
+        stage.style.setProperty("--n-accent", btn.dataset.accent);
+        stage.style.setProperty("--n-rgb", btn.dataset.rgb);
+        studio.querySelectorAll(".sdock-sw").forEach((b) => b.classList.toggle("is-on", b === btn));
+        return;
+      }
+      if (btn.dataset.mctrl) {
+        const c = btn.dataset.mctrl;
+        if (c === "play") setPlayingState(!isPlaying);
+        else if (c === "prev" || c === "next") stepTrack(c === "next" ? 1 : -1);
+        else if (c === "shuffle") { shuffleOn = !shuffleOn; btn.classList.toggle("is-on", shuffleOn); }
+        else if (c === "audio") setSide(side === "audio" ? "queue" : "audio");
+        else if (c === "queue") setSide(side === "queue" ? "calendar" : "queue");
+        return;
+      }
+      if (btn.dataset.tool) {
+        const tl = btn.dataset.tool;
+        if (tl === "ocr") {
+          const ov = $("sim-ocr-overlay");
+          if (ov) { ov.hidden = false; setTimeout(() => { ov.hidden = true; showToast(t("studio.toast.ocr")); }, 720); }
         } else {
-          barTargets[i] = 0.0;
+          setTab("home"); setSide(tl);
+          if (tl === "caffeine" && !cafActive) { cafActive = true; btn.classList.add("is-amber"); showToast(t("studio.toast.caf.on")); }
         }
-        const lerp = isPlaying ? 0.24 : 0.16;
-        barHeights[i] += (barTargets[i] - barHeights[i]) * lerp;
-        if (!isPlaying && barHeights[i] > 0.015) stillMoving = true;
-
-        const h = minH + barHeights[i] * (maxH - minH);
-        const x = startX + i * (barW + gap);
-        const y = (cssH - h) * 0.5;
-        ctx.beginPath();
-        ctx.roundRect(x, y, barW, h, barW * 0.5);
-        ctx.fill();
+        return;
       }
-
-      if (studioInView && !document.hidden && mode === "closed" && stillMoving) {
-        specRaf = requestAnimationFrame(renderSpectrum);
+      if (btn.dataset.caf) {
+        cafActive = true;
+        studio.querySelector('[data-tool="caffeine"]')?.classList.add("is-amber");
+        studio.querySelectorAll("[data-caf]").forEach((b) => b.classList.toggle("is-on", b === btn));
+        showToast(`${t("studio.toast.caf.on")} (${btn.dataset.caf})`);
+        return;
       }
-    };
-
-    const syncSpectrumLoop = () => {
-      if (studioInView && !document.hidden && mode === "closed") {
-        if (!specRaf) specRaf = requestAnimationFrame(renderSpectrum);
-      } else {
-        stopSpectrum();
+      if (btn.id === "sim-tmr-toggle") {
+        tmrRunning = !tmrRunning;
+        btn.textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start");
+        if ($("sim-timer-chip")) { $("sim-timer-chip").hidden = !tmrRunning; $("sim-timer-chip").textContent = fmt(tmrLeft); }
+        return;
       }
-    };
-
-    // 1-second lightweight heartbeat while Studio is in view
-    const startClock = () => {
-      if (secInterval) return;
-      secInterval = setInterval(() => {
-        if (!studioInView || document.hidden) return;
-        if (isPlaying) {
-          trackElapsed += 1;
-          if (trackElapsed >= TRACKS[trackIdx].duration) {
-            switchTrack(1);
-          } else {
-            updateProgress();
-            if (trackElapsed % 4 === 0 && lyricEl) {
-              lyricIdx = (lyricIdx + 1) % TRACKS[trackIdx].lyrics.length;
-              lyricEl.style.opacity = "0";
-              setTimeout(() => {
-                lyricEl.textContent = TRACKS[trackIdx].lyrics[lyricIdx];
-                lyricEl.style.opacity = "1";
-              }, 160);
-            }
-          }
-        }
-        agentSeconds += 1;
-        if (agentTimerEl) agentTimerEl.textContent = `${agentSeconds}s`;
-        if (agentSeconds % 7 === 0 && agentStepEl) {
-          agentStepIdx = (agentStepIdx + 1) % AGENT_STEPS.length;
-          const st = AGENT_STEPS[agentStepIdx];
-          agentStepEl.innerHTML = `${st.verb} <code>${st.file}</code>`;
-        }
-        if (countdownActive && timerToolBtn) {
-          countdownRemaining = Math.max(0, countdownRemaining - 1);
-          if (countdownRemaining === 0) countdownRemaining = 300;
-          const span = timerToolBtn.querySelector("span");
-          if (span) span.textContent = fmtTime(countdownRemaining);
-        }
-      }, 1000);
-    };
-
-    const stopClock = () => {
-      if (secInterval) {
-        clearInterval(secInterval);
-        secInterval = 0;
+      if (btn.id === "sim-tmr-reset") {
+        tmrRunning = false; tmrLeft = tmrTotal;
+        if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+        if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t("studio.timer.start");
+        if ($("sim-timer-chip")) $("sim-timer-chip").hidden = true;
+        return;
       }
-    };
+      if (btn.id === "sim-airdrop-btn") return showToast(t("studio.toast.airdrop"));
+      if (btn.dataset.fact) return showToast(`${btn.dataset.fact} · OK`);
+      if (btn.dataset.pin) {
+        e.stopPropagation();
+        const item = CLIPS_DATA.find((c) => c.id === Number(btn.dataset.pin));
+        if (item) { item.pinned = !item.pinned; renderClips(); }
+        return;
+      }
+      if (btn.classList.contains("sim-clip")) return showToast(t("studio.toast.clip"));
+      if (btn.id === "sim-ag-file") return showToast(`${t("studio.toast.ide")} · ${AGENTS_DATA[agentIdx].file}`);
+      if (btn.classList.contains("sim-notif") && notifKind === "handoff") { setMode("open"); setTab("clips"); return; }
+      if (btn.id === "sim-prog-track") {
+        const r = btn.getBoundingClientRect();
+        trackSec = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[trackIdx].dur);
+        return syncProgressUI();
+      }
+      if (btn.id === "sim-hud-bar" && hudKind !== "capslock") {
+        const r = btn.getBoundingClientRect();
+        return setHud(hudKind, Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100));
+      }
+      if (btn.dataset.act) {
+        const a = btn.dataset.act;
+        if (a === "next-track") stepTrack(1);
+        else if (a === "automix") triggerAutoMix();
+        else if (a === "play-toggle") setPlayingState(!isPlaying);
+        else if (a === "sneak-peek") { sneakPeek = !sneakPeek; btn.classList.toggle("is-on", sneakPeek); if ($("sim-cl-peek")) $("sim-cl-peek").hidden = !sneakPeek; simNotch.classList.toggle("has-peek", mode === "closed" && sneakPeek); }
+        else if (a === "focus-badge") { focusBadge = !focusBadge; btn.classList.toggle("is-on", focusBadge); if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; }
+      }
+    });
+    $("sim-hud-range")?.addEventListener("input", (e) => { stopAutoTour(); setHud(hudKind, Number(e.target.value)); });
+    $("sim-tmr-ruler")?.addEventListener("input", (e) => {
+      stopAutoTour();
+      tmrTotal = Number(e.target.value) * 60; tmrLeft = tmrTotal;
+      if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+      if (tmrRunning && $("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
+    });
+    $("sim-clips-input")?.addEventListener("input", renderClips);
+    $("sim-view-notifs")?.addEventListener("pointerenter", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.hover"); });
+    $("sim-view-notifs")?.addEventListener("pointerleave", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.s"); });
 
-    // Choreographed Auto Demo (runs while visible until user interacts)
-    const DEMO_STEPS = [
-      { delay: 3200, run: () => { setMode("open"); setTab("agents"); } },
-      { delay: 3000, run: () => { setMode("open"); setTab("shelf"); } },
-      { delay: 2800, run: () => { setMode("open"); setTab("clips"); } },
-      { delay: 3200, run: () => { setMode("closed"); triggerAutoMix(); } },
-      { delay: 2600, run: () => { setMode("hud"); setHud("volume", 82); } },
-      { delay: 2000, run: () => { setMode("hud"); setHud("brightness", 64); } },
-      { delay: 2500, run: () => { setMode("notifs"); setNotif("airpods"); } },
-      { delay: 2300, run: () => { setMode("notifs"); setNotif("focus"); } },
-      { delay: 2300, run: () => { setMode("notifs"); setNotif("handoff"); } },
-      { delay: 3400, run: () => { setTheme("sync"); setMode("open"); setTab("home"); } },
-      { delay: 3000, run: () => { setTheme("rim"); switchTrack(1); } },
-      { delay: 3200, run: () => { setTheme("oled"); setMode("open"); setTab("home"); } }
+    // 6-bar Apple Canvas spectrogram + 1Hz clock/lyrics/timer/agents + Auto tour (paused offscreen)
+    const specCanvas = $("sim-spectrum");
+    const specCtx = specCanvas?.getContext("2d");
+    let specRaf = 0, secTimer = 0, tourTimer = 0, tourIdx = 0;
+    const TOUR_STEPS = [
+      () => { setMode("open"); setTab("home"); setSide("queue"); },
+      () => { setMode("open"); setTab("agents"); },
+      () => { setMode("closed"); sneakPeek = true; if ($("sim-cl-peek")) $("sim-cl-peek").hidden = false; simNotch.classList.add("has-peek"); },
+      () => { setMode("hud"); setHud("volume", 76); },
+      () => { setMode("notifs"); setNotif("airpods"); },
+      () => { setMode("lock"); }
     ];
 
-    const scheduleNextDemoStep = (waitMs) => {
-      clearTimeout(demoTimer);
-      if (!autoDemo || !studioInView || document.hidden) return;
-      demoTimer = setTimeout(() => {
-        if (!autoDemo || !studioInView || document.hidden) return;
-        const step = DEMO_STEPS[demoStep % DEMO_STEPS.length];
-        demoStep += 1;
-        step.run();
-        scheduleNextDemoStep(step.delay);
-      }, waitMs);
+    const drawSpectrum = (now) => {
+      specRaf = 0;
+      if (!specCtx || !studioVisible || document.hidden) return;
+      specCtx.clearRect(0, 0, 44, 28);
+      const rgb = TRACKS[trackIdx].rgb.split(" ").join(",");
+      for (let i = 0; i < 6; i++) {
+        const h = isPlaying && !reduceMotion ? 5 + Math.abs(Math.sin(now * 0.0048 + i * 1.15) * Math.cos(now * 0.0029 - i * 0.7)) * 19 : 3.5;
+        const x = 3 + i * 6.8, y = (28 - h) / 2;
+        specCtx.fillStyle = i % 2 === 0 ? `rgba(${rgb},0.95)` : "rgba(255,255,255,0.88)";
+        specCtx.beginPath();
+        specCtx.roundRect(x, y, 4.2, h, 2.1);
+        specCtx.fill();
+      }
+      if ((mode === "closed" || mode === "lock") && isPlaying && !reduceMotion) specRaf = requestAnimationFrame(drawSpectrum);
     };
 
-    // Bind controls
-    modeBtns.forEach((b) => b.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      setMode(b.dataset.studioMode);
-    }));
-
-    tabBtns.forEach((b) => b.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      setMode("open");
-      setTab(b.dataset.simTab);
-    }));
-
-    themeBtns.forEach((b) => b.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      setTheme(b.dataset.studioTheme);
-    }));
-
-    swatchBtns.forEach((b) => b.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      setAccent(b.dataset.color);
-    }));
-
-    autoBtn?.addEventListener("click", () => setAutoDemo(!autoDemo));
-
-    playBtn?.addEventListener("click", () => { pauseAutoOnUserAction(); setPlayingState(!isPlaying); });
-    closedPlayChip?.addEventListener("click", () => { pauseAutoOnUserAction(); setPlayingState(!isPlaying); });
-    prevBtn?.addEventListener("click", () => { pauseAutoOnUserAction(); switchTrack(-1); });
-    nextBtn?.addEventListener("click", () => { pauseAutoOnUserAction(); switchTrack(1); });
-    nextTrackChip?.addEventListener("click", () => { pauseAutoOnUserAction(); switchTrack(1); });
-    automixBtn?.addEventListener("click", () => { pauseAutoOnUserAction(); triggerAutoMix(); });
-    triggerMixChip?.addEventListener("click", () => { pauseAutoOnUserAction(); triggerAutoMix(); });
-    closedMixChip?.addEventListener("click", () => { pauseAutoOnUserAction(); triggerAutoMix(); });
-
-    ocrToolBtn?.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      scanEl.classList.remove("is-active");
-      void scanEl.offsetWidth;
-      scanEl.classList.add("is-active");
-      showToast(i18n.lang === "en" ? "Text captured · Apple Vision" : "Texte capturé · Apple Vision");
-    });
-
-    caffeineToolBtn?.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      const on = caffeineToolBtn.classList.toggle("is-on");
-      caffeineToolBtn.setAttribute("aria-pressed", String(on));
-      showToast(on
-        ? (i18n.lang === "en" ? "Caffeine active · Mac stays awake" : "Caffeine actif · Mac éveillé")
-        : (i18n.lang === "en" ? "Caffeine off" : "Caffeine désactivé"));
-    });
-
-    timerToolBtn?.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      countdownActive = !countdownActive;
-      timerToolBtn.classList.toggle("is-on", countdownActive);
-      timerToolBtn.setAttribute("aria-pressed", String(countdownActive));
-      if (countdownActive) {
-        countdownRemaining = 299;
-        timerToolBtn.innerHTML = `${timerBtnDefaultHTML}<span>${fmtTime(countdownRemaining)}</span>`;
-      } else {
-        timerToolBtn.innerHTML = timerBtnDefaultHTML;
-      }
-    });
-
-    calDayEls.forEach((dayEl, idx) => {
-      dayEl.addEventListener("click", () => {
-        pauseAutoOnUserAction();
-        calDayEls.forEach((el, j) => el.classList.toggle("is-today", j === idx));
-        const ev = CAL_EVENTS[idx] || CAL_EVENTS[2];
-        if (calEvTitle) calEvTitle.textContent = ev.title;
-        if (calEvSub) calEvSub.textContent = ev.sub;
-        if (calEvStart) calEvStart.textContent = ev.start;
-        if (calEvEnd) calEvEnd.textContent = ev.end;
-      });
-    });
-
-    studio.querySelector(".sim-drop-zone")?.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      showToast(i18n.lang === "en" ? "AirDrop ready · Drop files here" : "AirDrop prêt · Déposez vos fichiers");
-    });
-
-    studio.querySelectorAll(".sim-file-acts span").forEach((chip) => {
-      chip.addEventListener("click", () => {
-        pauseAutoOnUserAction();
-        const act = chip.textContent.trim();
-        const file = chip.closest(".sim-file")?.querySelector("b")?.textContent || "File";
-        showToast(`${act} · ${file} ✓`);
-      });
-    });
-
-    studio.querySelectorAll(".sim-clip-card").forEach((card) => {
-      card.addEventListener("click", () => {
-        pauseAutoOnUserAction();
-        showToast(i18n.lang === "en" ? "Copied from Clips ✓" : "Copié depuis Clips ✓");
-      });
-    });
-
-    hudBtns.forEach((b) => b.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      setHud(b.dataset.hudKind, b.dataset.hudKind === "brightness" ? 76 : 68);
-    }));
-
-    hudSlider?.addEventListener("input", () => {
-      pauseAutoOnUserAction();
-      setHud(hudKind, Number(hudSlider.value));
-    });
-
-    notifBtns.forEach((b) => b.addEventListener("click", () => {
-      pauseAutoOnUserAction();
-      setNotif(b.dataset.notifKind);
-    }));
-
-    i18n.onChange(() => {
-      setHud(hudKind, hudValue);
-      setNotif(notifKind);
-    });
-
-    // Visibility & lifecycle gating (zero idle CPU when scrolled away or tab hidden)
-    const onStudioVisibility = (visible) => {
-      studioInView = visible;
-      studio.classList.toggle("is-inview", visible && !document.hidden);
-      if (visible && !document.hidden) {
-        startClock();
-        syncSpectrumLoop();
-        if (autoDemo) scheduleNextDemoStep(2200);
-      } else {
-        stopClock();
-        stopSpectrum();
-        clearTimeout(demoTimer);
+    const syncLoops = () => {
+      clearInterval(secTimer); clearInterval(tourTimer);
+      if (specRaf) { cancelAnimationFrame(specRaf); specRaf = 0; }
+      if (!studioVisible || document.hidden) return;
+      drawSpectrum(performance.now());
+      secTimer = setInterval(() => {
+        if (isPlaying) {
+          trackSec = (trackSec + 1) % TRACKS[trackIdx].dur;
+          wordProg += 0.22;
+          if (wordProg > 1.05) { wordProg = 0.2; lyricIdx = (lyricIdx + 1) % TRACKS[trackIdx].lyrics.length; }
+          syncProgressUI();
+        }
+        if (tmrRunning && tmrLeft > 0) {
+          tmrLeft--;
+          if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+          if ($("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
+        }
+        agentLiveSec++;
+        if ($("sim-ag-live-t")) $("sim-ag-live-t").textContent = `${agentLiveSec}s`;
+      }, 1000);
+      if (autoTour && !reduceMotion) {
+        tourTimer = setInterval(() => {
+          if (!autoTour) return;
+          tourIdx = (tourIdx + 1) % TOUR_STEPS.length;
+          TOUR_STEPS[tourIdx]();
+          drawSpectrum(performance.now());
+        }, 4400);
       }
     };
 
     if ("IntersectionObserver" in window) {
-      new IntersectionObserver(([entry]) => {
-        onStudioVisibility(entry.isIntersecting);
-      }, { threshold: 0.2 }).observe(studio);
+      new IntersectionObserver(([entry]) => { studioVisible = entry.isIntersecting; syncLoops(); }, { threshold: 0.15 }).observe(studio);
     } else {
-      onStudioVisibility(true);
+      studioVisible = true;
     }
+    document.addEventListener("visibilitychange", syncLoops);
+    i18n.onChange(() => { setHud(hudKind); setNotif(notifKind); if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start"); });
 
-    document.addEventListener("visibilitychange", () => {
-      onStudioVisibility(studioInView);
-    });
-
-    // Initial render
-    applyTrack(false);
-    setMode("open");
-    setTab("home");
-    setTheme("oled");
-    setHud("volume", 68);
-    setNotif("airpods");
-    setAutoDemo(!reduceMotion);
-  }
-
-  /* Pause Bento micro-animations when scrolled offscreen */
-  const bentoCore = document.querySelector(".bento-core");
-  if (bentoCore && "IntersectionObserver" in window) {
-    new IntersectionObserver(([entry]) => {
-      bentoCore.classList.toggle("is-inview", entry.isIntersecting);
-    }, { threshold: 0.1 }).observe(bentoCore);
-  } else if (bentoCore) {
-    bentoCore.classList.add("is-inview");
+    renderTrack(); renderCalendar(); renderAudioOuts(); renderClips(); renderAgents();
+    setMode("open"); setTab("home"); setSide("queue"); setHud("volume", 68); setNotif("airpods");
+    if (reduceMotion) stopAutoTour();
+    syncLoops();
   }
 
   const writeClipboard = async (text) => {
@@ -1134,15 +897,21 @@
   const revealEls = document.querySelectorAll(".reveal");
   if ("IntersectionObserver" in window && !reduceMotion) {
     const io = new IntersectionObserver((entries) => {
-      entries
+      const visible = entries
         .filter((e) => e.isIntersecting)
-        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left)
-        .forEach((e, i) => {
-          e.target.style.setProperty("--reveal-delay", `${Math.min(i, 4) * 45}ms`);
+        .sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top || a.boundingClientRect.left - b.boundingClientRect.left);
+      if (!visible.length) return;
+      visible.forEach((e) => io.unobserve(e.target));
+      requestAnimationFrame(() => {
+        visible.forEach((e, i) => {
+          const delay = Math.min(i, 4) * 40;
+          if (delay > 0) e.target.style.transitionDelay = `${delay}ms`;
           e.target.classList.add("in");
-          e.target.addEventListener("transitionend", () => e.target.style.removeProperty("--reveal-delay"), { once: true });
-          io.unobserve(e.target);
+          if (delay > 0) {
+            e.target.addEventListener("transitionend", () => { e.target.style.transitionDelay = ""; }, { once: true });
+          }
         });
+      });
     }, { threshold: 0, rootMargin: "0px 0px -8% 0px" });
     revealEls.forEach((el) => io.observe(el));
   } else {
