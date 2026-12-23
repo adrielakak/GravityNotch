@@ -77,9 +77,10 @@
     const sections = (declared.length ? declared : [
       { id: "hero", index: "00" },
       { id: "demo", index: "01" },
-      { id: "features", index: "02" },
-      { id: "install", index: "03" },
-      { id: "faq", index: "04" }
+      { id: "studio", index: "02" },
+      { id: "features", index: "03" },
+      { id: "install", index: "04" },
+      { id: "faq", index: "05" }
     ]).map((s) => ({ ...s, el: document.getElementById(s.id) })).filter((s) => s.el);
 
     const hoverMedia = window.matchMedia("(hover: hover) and (pointer: fine)");
@@ -123,11 +124,11 @@
 
     const updateIsland = () => {
       rafPending = false;
-      const scrollY = window.scrollY;
+      const scrollY = Math.max(0, window.scrollY);
       const direction = scrollY >= lastScrollY ? 1 : -1;
       lastScrollY = scrollY;
 
-      const isCompact = scrollY > 80;
+      const isCompact = lastCompact ? scrollY > 44 : scrollY > 96;
       if (isCompact !== lastCompact) {
         lastCompact = isCompact;
         nav.classList.toggle("island-compact", isCompact);
@@ -414,6 +415,539 @@
     });
     setPlaying(playing);
     activate(0);
+  }
+
+  /* ---------- Notch Live Preview (1:1 Hardware & SwiftUI Engine) ---------- */
+  const studio = document.getElementById("live-studio");
+  if (studio) {
+    const stage = document.getElementById("studio-stage");
+    const simNotch = document.getElementById("sim-notch");
+    const TRACKS = [
+      { title: "Love Is A Long Road", artist: "Tom Petty · GTA VI", shortArtist: "Tom Petty", dur: 210, pos: 102, rgb: "218 82 132", art: "assets/studio-cover.jpg", lyrics: ["There was a girl I knew, she said she cared about me", "She tried to make my world the way she thought it should be", "Yeah, we were desperate then to have each other to hold", "But love is a long, long road"] },
+      { title: "Midnight City", artist: "M83 · Hurry Up, We're Dreaming", shortArtist: "M83", dur: 243, pos: 84, rgb: "129 140 248", art: "assets/studio-cover-2.jpg", lyrics: ["Waiting in a car, waiting for a ride in the dark", "The night city grows, look and see her eyes, they glow", "Waiting in a car, waiting for the right time"] },
+      { title: "Holocene", artist: "Bon Iver · Alpine Sessions", shortArtist: "Bon Iver", dur: 336, pos: 128, rgb: "96 165 250", art: "assets/studio-cover-3.jpg", lyrics: ["Someway, baby, it's part of me, apart from me", "You're laying waste to Halloween", "And at once I knew I was not magnificent"] }
+    ];
+    const CAL_DAYS = [
+      { dFr: "LUN", dEn: "MON", n: "23", evts: [["Design Review · Notch", "10:30"], ["Release v1.8.4 DMG", "16:00"]] },
+      { dFr: "MAR", dEn: "TUE", n: "24", evts: [["CoreAudio Latency Sync", "11:00"], ["Lock Screen Lyrics QA", "15:30"]] },
+      { dFr: "MER", dEn: "WED", n: "25", evts: [["Winter Break", "All day"]] },
+      { dFr: "JEU", dEn: "THU", n: "26", evts: [["Claude Code Hook PR", "14:00"]] },
+      { dFr: "VEN", dEn: "FRI", n: "27", evts: [["Safari Compositor Bench", "09:30"], ["Ship Homebrew Cask", "17:00"]] }
+    ];
+    const CLIPS_DATA = [
+      { id: 1, kind: "Swift", pinned: true, text: "brew install --cask adrielakak/tap/gravitynotch" },
+      { id: 2, kind: "URL", pinned: false, text: "https://github.com/adrielakak/GravityNotch/releases" },
+      { id: 3, kind: "Color", pinned: false, color: "#1219ed", text: "#1219ED · Ultramarine" }
+    ];
+    const AGENTS_DATA = [
+      { id: "claude", pill: "Claude · adriel", name: "Claude Code", ws: "BoringNotch · main", logo: "✻", color: "#d97757", state: "Editing", ctx: "42.8K / 200K · 21%", pct: 21, edits: "6 files", cache: "94%", out: "3.1K", hdr: "Progress · Step #12", file: "NotchView.swift", add: "+148", del: "-32", steps: [["Read NotchCustomizationModels.swift", "0.4s", false], ["Patch 6-bar spectrogram smoothing", "1.8s", false], ["Verify LockScreen lyrics transition", null, true]] },
+      { id: "agy", pill: "AGY · Antigravity", name: "Antigravity", ws: "docs · safari-fix", logo: "✦", color: "#3b82f6", state: "Thinking", ctx: "68.4K / 1M · 7%", pct: 14, edits: "3 files", cache: "97%", out: "1.9K", hdr: "Progress · Step #8", file: "styles.css", add: "+96", del: "-142", steps: [["Audit WebKit layer promotion tree", "0.6s", false], ["Remove :not(.in) will-change teardown", "1.1s", false], ["Run headless CDP frame check", null, true]] },
+      { id: "codex", pill: "Codex · core", name: "Codex CLI", ws: "AppleMusic · ipc", logo: "⌘", color: "#a855f7", state: "Testing", ctx: "29.1K / 128K · 23%", pct: 23, edits: "2 files", cache: "89%", out: "1.2K", hdr: "Progress · Step #5", file: "MusicController.swift", add: "+54", del: "-11", steps: [["Inspect MediaRemote track change hook", "0.3s", false], ["Crossfade artwork without white flash", "0.9s", false], ["xcodebuild test -scheme GravityNotch", null, true]] }
+    ];
+    const HUD_META = {
+      volume: { key: "studio.hud.vol", val: 68, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M3.5 7.5h3.2l4.3-3.5v12l-4.3-3.5H3.5z" fill="currentColor"/><path d="M13.5 7.2a4 4 0 0 1 0 5.6M15.6 5.1a7 7 0 0 1 0 9.8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      brightness: { key: "studio.hud.bright", val: 82, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><circle cx="10" cy="10" r="3.6" fill="currentColor"/><path d="M10 2.3v2.1M10 15.6v2.1M2.3 10h2.1M15.6 10h2.1M4.6 4.6l1.5 1.5M13.9 13.9l1.5 1.5M15.4 4.6l-1.5 1.5M6.1 13.9l-1.5 1.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      backlight: { key: "studio.hud.kb", val: 54, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M4 14.5h12M6 11.5h8M10 4.5v2.2M5.2 6.5l1.4 1.4M14.8 6.5l-1.4 1.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      capslock: { key: "studio.hud.caps", val: 100, svg: '<svg viewBox="0 0 20 20" width="15" height="15"><path d="M10 3.5 3.8 10h3.7v4h5v-4h3.7zM6.5 16.5h7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>' }
+    };
+    const NOTIF_META = {
+      airpods: { tKey: "studio.n.airpods.t", sKey: "studio.n.airpods.s", end: "94%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M7.5 4.5a3.5 3.5 0 0 0-3.5 3.5v1.3A3.5 3.5 0 0 0 6 12.4V19a1.4 1.4 0 0 0 2.8 0V8a3.5 3.5 0 0 0-1.3-3.5zm9 0A3.5 3.5 0 0 1 20 8v1.3a3.5 3.5 0 0 1-2 3.1V19a1.4 1.4 0 0 1-2.8 0V8a3.5 3.5 0 0 1 1.3-3.5z" fill="currentColor"/></svg>' },
+      focus: { tKey: "studio.n.focus.t", sKey: "studio.n.focus.s", end: "ON", color: "#a78bfa", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M14.5 3.5a7.5 7.5 0 1 0 6 12A6.5 6.5 0 0 1 14.5 3.5z" fill="currentColor"/></svg>' },
+      handoff: { tKey: "studio.n.handoff.t", sKey: "studio.n.handoff.s", end: "Clips ↗", color: "#60a5fa", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="6" y="3" width="12" height="18" rx="2.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M10 6h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+      keyboard: { tKey: "studio.n.kb.t", sKey: "studio.n.kb.s", end: "FR", color: "#e5e7eb", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><rect x="3" y="6" width="18" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 10h2m2 0h2m2 0h2M7 14h10" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>' },
+      charging: { tKey: "studio.n.charge.t", sKey: "studio.n.charge.s", end: "84%", color: "#34d399", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M13 3 6 13h5l-1 8 8-11h-5z" fill="currentColor"/></svg>' }
+    };
+    let mode = "closed", tab = "home", side = "queue", trackIdx = 0, isPlaying = true, shuffleOn = false;
+    let trackSec = TRACKS[0].pos, lyricIdx = 0, wordProg = 0.45, autoMixOn = false, sneakPeek = false, focusBadge = false;
+    let calIdx = 0, audioId = "airpods", cafActive = false, tmrTotal = 900, tmrLeft = 900, tmrRunning = false;
+    let agentIdx = 0, agentLiveSec = 14, hudKind = "volume", hudVal = 68, capsOn = true, notifKind = "airpods", lockLayout = "full";
+    let studioVisible = false, pinnedOpen = false, isDraggingFile = false, justDropped = false;
+    let toastTimer = 0, mixTimer = 0, leaveTimer = 0, transientTimer = 0;
+
+    const $ = (id) => document.getElementById(id);
+    const hideHint = () => $("sim-hint")?.classList.add("is-gone");
+    const fmt = (s) => { const m = Math.floor(Math.abs(s) / 60), r = Math.floor(Math.abs(s) % 60); return `${s < 0 ? "-" : ""}${m}:${String(r).padStart(2, "0")}`; };
+    const showToast = (msg) => {
+      const el = $("sim-toast"); if (!el) return;
+      el.textContent = msg; el.hidden = false;
+      clearTimeout(toastTimer); toastTimer = setTimeout(() => { el.hidden = true; }, 2000);
+    };
+
+    const renderLockLyrics = () => {
+      const lines = TRACKS[trackIdx].lyrics;
+      const box = $("sim-lock-lyrics");
+      if (box) {
+        box.innerHTML = lines.map((ln, idx) => {
+          if (idx !== lyricIdx) return `<div class="sim-ll-line">${ln}</div>`;
+          const words = ln.split(" ");
+          const litCount = Math.max(1, Math.round(words.length * wordProg));
+          return `<div class="sim-ll-line is-cur">${words.map((w, wi) => wi < litCount ? `<span class="w-lit">${w}</span>` : w).join(" ")}</div>`;
+        }).join("");
+      }
+      const cardLyr = $("sim-lock-card-lyrics");
+      if (cardLyr) {
+        const prev = lines[(lyricIdx - 1 + lines.length) % lines.length];
+        const cur = lines[lyricIdx % lines.length];
+        const next = lines[(lyricIdx + 1) % lines.length];
+        cardLyr.innerHTML = `<span>${prev}</span><b>${cur}</b><span>${next}</span>`;
+      }
+    };
+
+    const syncProgressUI = () => {
+      const tr = TRACKS[trackIdx], pct = `${Math.min(100, Math.max(0, (trackSec / tr.dur) * 100)).toFixed(1)}%`;
+      if ($("sim-prog-fill")) $("sim-prog-fill").style.width = pct;
+      if ($("sim-lock-fill")) $("sim-lock-fill").style.width = pct;
+      if ($("sim-time-cur")) $("sim-time-cur").textContent = fmt(trackSec);
+      if ($("sim-time-rem")) $("sim-time-rem").textContent = fmt(-(tr.dur - trackSec));
+      if ($("sim-lock-cur")) $("sim-lock-cur").textContent = fmt(trackSec);
+      if ($("sim-lock-rem")) $("sim-lock-rem").textContent = fmt(-(tr.dur - trackSec));
+      if ($("sim-lyric")) $("sim-lyric").textContent = `♪ ${tr.lyrics[lyricIdx % tr.lyrics.length]}`;
+      renderLockLyrics();
+    };
+
+    const renderQueue = () => {
+      const list = $("sim-queue-list"); if (!list) return;
+      const items = [1, 2].map((off) => ({ n: off, idx: (trackIdx + off) % TRACKS.length, tr: TRACKS[(trackIdx + off) % TRACKS.length] }));
+      list.innerHTML = items.map(({ n, idx, tr }) => `<button class="sim-q-item" type="button" data-qidx="${idx}"><span class="sim-q-num">${n}</span><img class="sim-q-thumb" src="${tr.art}" alt="" width="24" height="24"><span class="sim-q-txt"><strong>${tr.title}</strong><small>${tr.shortArtist}</small></span><span class="sim-q-dur">${fmt(tr.dur)}</span></button>`).join("");
+    };
+
+    const renderTrack = () => {
+      const tr = TRACKS[trackIdx];
+      stage.style.setProperty("--song-rgb", tr.rgb);
+      ["sim-art", "sim-cl-art", "sim-lock-art", "sim-lock-bg-img"].forEach((id) => { if ($(id)) $(id).src = tr.art; });
+      ["sim-title", "sim-cl-title", "sim-lock-title"].forEach((id) => { if ($(id)) $(id).textContent = tr.title; });
+      if ($("sim-artist")) $("sim-artist").textContent = tr.artist;
+      if ($("sim-lock-artist")) $("sim-lock-artist").textContent = tr.artist;
+      if ($("sim-cl-artist")) $("sim-cl-artist").textContent = tr.shortArtist;
+      renderQueue();
+      syncProgressUI();
+    };
+
+    const renderCalendar = () => {
+      const isEn = i18n.lang === "en";
+      if ($("sim-cal-days")) $("sim-cal-days").innerHTML = CAL_DAYS.map((c, i) => `<button class="sim-cal-d${i === calIdx ? " is-on" : ""}" type="button" data-cal="${i}"><span>${isEn ? c.dEn : c.dFr}</span><b>${c.n}</b></button>`).join("");
+      if ($("sim-cal-evts")) $("sim-cal-evts").innerHTML = CAL_DAYS[calIdx].evts.map(([n, h]) => `<div class="sim-cal-e"><i></i><span>${n}</span><small>${h}</small></div>`).join("");
+    };
+
+    const renderAudioOuts = () => {
+      const outs = [
+        { id: "airpods", name: "AirPods Pro", meta: "Bluetooth · 94%" },
+        { id: "mac", name: t("studio.out.mac"), meta: t("studio.out.int") },
+        { id: "display", name: "Studio Display", meta: "USB-C Audio" }
+      ];
+      if ($("sim-out-list")) $("sim-out-list").innerHTML = outs.map((o) => `<button class="sim-out-item${o.id === audioId ? " is-on" : ""}" type="button" data-out="${o.id}"><span>${o.name}</span><small>${o.meta}</small></button>`).join("");
+    };
+
+    const renderClips = () => {
+      const q = ($("sim-clips-input")?.value || "").trim().toLowerCase();
+      const rows = [...CLIPS_DATA].sort((a, b) => Number(b.pinned) - Number(a.pinned)).filter((c) => !q || c.text.toLowerCase().includes(q) || c.kind.toLowerCase().includes(q));
+      if ($("sim-clips-grid")) $("sim-clips-grid").innerHTML = rows.map((c) => `<div class="sim-clip" data-clip-id="${c.id}"><div class="sim-clip-h"><span>${c.kind}</span><button class="sim-clip-pin${c.pinned ? " is-on" : ""}" type="button" data-pin="${c.id}" aria-label="Pin">★</button></div><p>${c.color ? `<i class="sim-clip-sw" style="background:${c.color}"></i>` : ""}${c.text}</p></div>`).join("");
+    };
+
+    const renderAgents = () => {
+      const ag = AGENTS_DATA[agentIdx];
+      if ($("sim-ag-pills")) $("sim-ag-pills").innerHTML = AGENTS_DATA.map((a, i) => `<button class="sim-ag-pill${i === agentIdx ? " is-on" : ""}" type="button" data-ag="${i}" style="--ag-c:${a.color}"><i></i><span>${a.pill}</span></button>`).join("");
+      if ($("sim-ag-logo")) { $("sim-ag-logo").textContent = ag.logo; $("sim-ag-logo").style.color = ag.color; $("sim-ag-logo").style.background = `${ag.color}2e`; }
+      if ($("sim-ag-name")) $("sim-ag-name").textContent = ag.name;
+      if ($("sim-ag-ws")) $("sim-ag-ws").textContent = ag.ws;
+      if ($("sim-ag-state")) $("sim-ag-state").textContent = ag.state;
+      if ($("sim-ag-ctx-txt")) $("sim-ag-ctx-txt").textContent = ag.ctx;
+      if ($("sim-ag-ctx-fill")) { $("sim-ag-ctx-fill").style.width = `${ag.pct}%`; $("sim-ag-ctx-fill").style.background = ag.color; }
+      if ($("sim-ag-edits")) $("sim-ag-edits").textContent = ag.edits;
+      if ($("sim-ag-cache")) $("sim-ag-cache").textContent = ag.cache;
+      if ($("sim-ag-out")) $("sim-ag-out").textContent = ag.out;
+      if ($("sim-ag-step-hdr")) $("sim-ag-step-hdr").textContent = ag.hdr;
+      if ($("sim-ag-fname")) $("sim-ag-fname").textContent = ag.file;
+      if ($("sim-ag-add")) $("sim-ag-add").textContent = ag.add;
+      if ($("sim-ag-del")) $("sim-ag-del").textContent = ag.del;
+      if ($("sim-ag-steps")) $("sim-ag-steps").innerHTML = ag.steps.map(([txt, dur, live]) => `<div class="sim-ag-step${live ? " is-live" : ""}"><span>${live ? "●" : "✓"}</span><span>${txt}</span><b${live ? ' id="sim-ag-live-t"' : ""}>${live ? `${agentLiveSec}s` : dur}</b></div>`).join("");
+    };
+    const setSide = (next) => {
+      side = next;
+      studio.querySelectorAll("[data-side]").forEach((v) => v.classList.toggle("is-active", v.dataset.side === next));
+      studio.querySelector('[data-mctrl="queue"]')?.classList.toggle("is-on", next === "queue" || next === "calendar");
+      studio.querySelector('[data-mctrl="audio"]')?.classList.toggle("is-on", next === "audio");
+      ["mirror", "caffeine", "timer"].forEach((k) => studio.querySelector(`[data-tool="${k}"]`)?.classList.toggle("is-active", next === k));
+    };
+
+    const setTab = (next) => {
+      tab = next;
+      studio.querySelectorAll(".sim-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === next));
+      studio.querySelectorAll(".sim-panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === next));
+    };
+
+    let kickSpectrum = () => {};
+    const setMode = (next) => {
+      mode = next;
+      stage.dataset.mode = next;
+      if ($("sim-view-open")) $("sim-view-open").hidden = next !== "open";
+      if ($("sim-view-closed")) $("sim-view-closed").hidden = !(next === "closed" || next === "lock");
+      if ($("sim-view-hud")) $("sim-view-hud").hidden = next !== "hud";
+      if ($("sim-view-notifs")) $("sim-view-notifs").hidden = next !== "notifs";
+      if ($("sim-lock-scene")) $("sim-lock-scene").hidden = next !== "lock";
+      if ($("sim-cl-peek")) $("sim-cl-peek").hidden = !(next === "closed" && sneakPeek);
+      simNotch.classList.toggle("has-peek", next === "closed" && sneakPeek);
+      if (next === "closed" || next === "lock") kickSpectrum();
+    };
+
+    const setHud = (kind, val) => {
+      hudKind = kind;
+      const meta = HUD_META[kind];
+      if (typeof val === "number") hudVal = Math.max(0, Math.min(100, val));
+      else if (kind !== "capslock") hudVal = meta.val;
+      studio.querySelectorAll("[data-hud]").forEach((b) => b.classList.toggle("is-on", b.dataset.hud === kind));
+      if ($("sim-hud-ico")) $("sim-hud-ico").innerHTML = meta.svg;
+      if ($("sim-hud-lbl")) $("sim-hud-lbl").textContent = t(meta.key);
+      if ($("sim-hud-range")) { $("sim-hud-range").hidden = kind === "capslock"; $("sim-hud-range").value = String(hudVal); }
+      if (kind === "capslock") {
+        if ($("sim-hud-fill")) $("sim-hud-fill").style.width = capsOn ? "100%" : "0%";
+        if ($("sim-hud-val")) $("sim-hud-val").textContent = t(capsOn ? "studio.hud.caps.on" : "studio.hud.caps.off");
+      } else {
+        if ($("sim-hud-fill")) $("sim-hud-fill").style.width = `${hudVal}%`;
+        if ($("sim-hud-val")) $("sim-hud-val").textContent = `${hudVal}%`;
+      }
+    };
+
+    const setNotif = (kind) => {
+      notifKind = kind;
+      const m = NOTIF_META[kind];
+      studio.querySelectorAll("[data-notif]").forEach((b) => b.classList.toggle("is-on", b.dataset.notif === kind));
+      if ($("sim-ntf-ico")) { $("sim-ntf-ico").innerHTML = m.svg; $("sim-ntf-ico").style.color = m.color; }
+      if ($("sim-ntf-title")) $("sim-ntf-title").textContent = t(m.tKey);
+      if ($("sim-ntf-sub")) $("sim-ntf-sub").textContent = t(m.sKey);
+      if ($("sim-ntf-end")) { $("sim-ntf-end").textContent = m.end; $("sim-ntf-end").style.color = m.color; $("sim-ntf-end").style.background = `${m.color}24`; }
+    };
+
+    const setPlayingState = (on) => {
+      isPlaying = on;
+      simNotch.classList.toggle("is-paused", !on);
+      stage.classList.toggle("is-paused", !on);
+      if (on) kickSpectrum();
+    };
+
+    const stepTrack = (dir = 1) => {
+      trackIdx = (trackIdx + dir + TRACKS.length) % TRACKS.length;
+      trackSec = Math.min(36, Math.floor(TRACKS[trackIdx].dur * 0.18));
+      lyricIdx = 0; wordProg = 0.25;
+      renderTrack();
+    };
+
+    const triggerAutoMix = () => {
+      autoMixOn = !autoMixOn;
+      if ($("sim-mix-tag")) $("sim-mix-tag").hidden = !autoMixOn;
+      if ($("sim-cl-rings")) $("sim-cl-rings").hidden = !autoMixOn;
+      if ($("sim-spectrum")) $("sim-spectrum").style.display = autoMixOn ? "none" : "block";
+      studio.querySelectorAll('[data-act="automix"]').forEach((b) => b.classList.toggle("is-on", autoMixOn));
+      clearTimeout(mixTimer);
+      if (autoMixOn) mixTimer = setTimeout(() => { stepTrack(1); triggerAutoMix(); }, 2200);
+    };
+    const scheduleTransientClose = (ms = 2400) => {
+      clearTimeout(transientTimer);
+      transientTimer = setTimeout(() => {
+        if (mode === "hud" || mode === "notifs") setMode("closed");
+      }, ms);
+    };
+
+    const showTransient = (nextMode, ms = 2400) => {
+      hideHint();
+      pinnedOpen = false;
+      clearTimeout(leaveTimer);
+      setMode(nextMode);
+      scheduleTransientClose(ms);
+    };
+
+    const runOcrScan = () => {
+      hideHint();
+      const ov = $("sim-ocr-overlay");
+      if (ov) { ov.hidden = false; setTimeout(() => { ov.hidden = true; showToast(t("studio.toast.ocr")); }, 760); }
+    };
+
+    studio.addEventListener("click", (e) => {
+      if (justDropped) return;
+      if (e.target === stage || e.target.classList.contains("studio-wp")) {
+        if (mode === "open") { pinnedOpen = false; setMode("closed"); }
+        return;
+      }
+      const btn = e.target.closest("button, .sim-closed, .sim-clip, .sim-notif, .sim-prog-track, .sim-hud-bar");
+      if (!btn) return;
+      hideHint();
+
+      if (btn.classList.contains("sim-closed")) {
+        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
+        return;
+      }
+      if (btn.dataset.dock) {
+        const d = btn.dataset.dock;
+        if (d === "vol-down") { hudVal = hudKind === "volume" ? (hudVal >= 92 ? 24 : hudVal + 14) : 68; setHud("volume", hudVal); showTransient("hud", 2400); }
+        else if (d === "bright") { hudVal = hudKind === "brightness" ? (hudVal >= 92 ? 30 : hudVal + 14) : 80; setHud("brightness", hudVal); showTransient("hud", 2400); }
+        else if (d === "caps") { capsOn = !capsOn; setHud("capslock"); showTransient("hud", 2200); }
+        else if (d === "airpods") { setNotif("airpods"); showTransient("notifs", 4000); }
+        else if (d === "focus") { focusBadge = !focusBadge; if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; btn.classList.toggle("is-on", focusBadge); setNotif("focus"); showTransient("notifs", 3200); }
+        else if (d === "handoff") { setNotif("handoff"); showTransient("notifs", 4200); }
+        else if (d === "agents") { pinnedOpen = true; setMode("open"); setTab("agents"); }
+        else if (d === "ocr") { runOcrScan(); }
+        else if (d === "lock") { pinnedOpen = false; clearTimeout(transientTimer); setMode("lock"); }
+        return;
+      }
+      if (btn.dataset.tab) return setTab(btn.dataset.tab);
+      if (btn.dataset.sideGo) return setSide(btn.dataset.sideGo);
+      if (btn.dataset.qidx != null) { trackIdx = Number(btn.dataset.qidx); trackSec = 18; lyricIdx = 0; return renderTrack(); }
+      if (btn.dataset.cal != null) { calIdx = Number(btn.dataset.cal); return renderCalendar(); }
+      if (btn.dataset.out) { audioId = btn.dataset.out; return renderAudioOuts(); }
+      if (btn.dataset.ag != null) { agentIdx = Number(btn.dataset.ag); agentLiveSec = 9; return renderAgents(); }
+      if (btn.dataset.lockMode) {
+        lockLayout = btn.dataset.lockMode;
+        if ($("sim-lock-scene")) $("sim-lock-scene").dataset.layout = lockLayout;
+        studio.querySelectorAll("[data-lock-mode]").forEach((b) => b.classList.toggle("is-on", b.dataset.lockMode === lockLayout));
+        return;
+      }
+      if (btn.dataset.lockAct) {
+        if (btn.dataset.lockAct === "unlock") return setMode("closed");
+        if (btn.dataset.lockAct === "play") setPlayingState(!isPlaying);
+        else stepTrack(btn.dataset.lockAct === "next" ? 1 : -1);
+        return;
+      }
+      if (btn.dataset.theme) {
+        stage.dataset.theme = btn.dataset.theme;
+        studio.querySelectorAll(".sdock-theme").forEach((b) => b.classList.toggle("is-on", b.dataset.theme === btn.dataset.theme));
+        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
+        return;
+      }
+      if (btn.dataset.accent) {
+        stage.style.setProperty("--n-accent", btn.dataset.accent);
+        stage.style.setProperty("--n-rgb", btn.dataset.rgb);
+        studio.querySelectorAll(".sdock-sw").forEach((b) => b.classList.toggle("is-on", b === btn));
+        if (mode === "closed") { pinnedOpen = true; setMode("open"); }
+        return;
+      }
+      if (btn.dataset.mctrl) {
+        const c = btn.dataset.mctrl;
+        if (c === "play") setPlayingState(!isPlaying);
+        else if (c === "prev" || c === "next") stepTrack(c === "next" ? 1 : -1);
+        else if (c === "shuffle") { shuffleOn = !shuffleOn; btn.classList.toggle("is-on", shuffleOn); }
+        else if (c === "audio") setSide(side === "audio" ? "queue" : "audio");
+        else if (c === "queue") setSide(side === "queue" ? "calendar" : "queue");
+        return;
+      }
+      if (btn.dataset.tool) {
+        const tl = btn.dataset.tool;
+        if (tl === "ocr") runOcrScan();
+        else {
+          setTab("home"); setSide(tl);
+          if (tl === "caffeine" && !cafActive) { cafActive = true; btn.classList.add("is-amber"); showToast(t("studio.toast.caf.on")); }
+        }
+        return;
+      }
+      if (btn.dataset.caf) {
+        cafActive = true;
+        studio.querySelector('[data-tool="caffeine"]')?.classList.add("is-amber");
+        studio.querySelectorAll("[data-caf]").forEach((b) => b.classList.toggle("is-on", b === btn));
+        showToast(`${t("studio.toast.caf.on")} (${btn.dataset.caf})`);
+        return;
+      }
+      if (btn.id === "sim-tmr-toggle") {
+        tmrRunning = !tmrRunning;
+        btn.textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start");
+        if ($("sim-timer-chip")) { $("sim-timer-chip").hidden = !tmrRunning; $("sim-timer-chip").textContent = fmt(tmrLeft); }
+        return;
+      }
+      if (btn.id === "sim-tmr-reset") {
+        tmrRunning = false; tmrLeft = tmrTotal;
+        if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+        if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t("studio.timer.start");
+        if ($("sim-timer-chip")) $("sim-timer-chip").hidden = true;
+        return;
+      }
+      if (btn.id === "sim-airdrop-btn") return showToast(t("studio.toast.airdrop"));
+      if (btn.dataset.fact) return showToast(`${btn.dataset.fact} · OK`);
+      if (btn.dataset.pin) {
+        e.stopPropagation();
+        const item = CLIPS_DATA.find((c) => c.id === Number(btn.dataset.pin));
+        if (item) { item.pinned = !item.pinned; renderClips(); }
+        return;
+      }
+      if (btn.classList.contains("sim-clip")) return showToast(t("studio.toast.clip"));
+      if (btn.id === "sim-ag-file") return showToast(`${t("studio.toast.ide")} · ${AGENTS_DATA[agentIdx].file}`);
+      if (btn.classList.contains("sim-notif") && notifKind === "handoff") { setMode("open"); setTab("clips"); return; }
+      if (btn.id === "sim-prog-track") {
+        const r = btn.getBoundingClientRect();
+        trackSec = Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * TRACKS[trackIdx].dur);
+        return syncProgressUI();
+      }
+      if (btn.id === "sim-hud-bar" && hudKind !== "capslock") {
+        const r = btn.getBoundingClientRect();
+        return setHud(hudKind, Math.round(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)) * 100));
+      }
+      if (btn.dataset.act) {
+        const a = btn.dataset.act;
+        if (a === "next-track") stepTrack(1);
+        else if (a === "automix") triggerAutoMix();
+        else if (a === "play-toggle") setPlayingState(!isPlaying);
+        else if (a === "sneak-peek") { sneakPeek = !sneakPeek; btn.classList.toggle("is-on", sneakPeek); if ($("sim-cl-peek")) $("sim-cl-peek").hidden = !sneakPeek; simNotch.classList.toggle("has-peek", mode === "closed" && sneakPeek); }
+        else if (a === "focus-badge") { focusBadge = !focusBadge; btn.classList.toggle("is-on", focusBadge); if ($("sim-cl-focus")) $("sim-cl-focus").hidden = !focusBadge; }
+      }
+    });
+    $("sim-tmr-ruler")?.addEventListener("input", (e) => {
+      tmrTotal = Number(e.target.value) * 60; tmrLeft = tmrTotal;
+      if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+      if (tmrRunning && $("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
+    });
+    $("sim-clips-input")?.addEventListener("input", renderClips);
+    $("sim-view-notifs")?.addEventListener("pointerenter", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.hover"); });
+    $("sim-view-notifs")?.addEventListener("pointerleave", () => { if (notifKind === "airpods" && $("sim-ntf-sub")) $("sim-ntf-sub").textContent = t("studio.n.airpods.s"); });
+
+    // Real macOS Notch Behavior: Hover to Open, Leave to Close (420ms grace)
+    const finePtr = window.matchMedia("(hover: hover) and (pointer: fine)");
+    simNotch.addEventListener("pointerenter", (e) => {
+      clearTimeout(leaveTimer);
+      clearTimeout(transientTimer);
+      if (finePtr.matches && e.pointerType !== "touch" && mode === "closed") {
+        hideHint();
+        setMode("open");
+      }
+    });
+    simNotch.addEventListener("pointerleave", (e) => {
+      if (!finePtr.matches || e.pointerType === "touch" || isDraggingFile) return;
+      if (mode === "open" && document.activeElement !== $("sim-clips-input")) {
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(() => { pinnedOpen = false; setMode("closed"); drawSpectrum(performance.now()); }, 420);
+      } else if (mode === "hud" || mode === "notifs") {
+        scheduleTransientClose(1400);
+      }
+    });
+
+    // Real Pointer-Driven Drag & Drop of Desktop Files into the Notch Shelf
+    const dragGhost = $("sim-drag-ghost");
+    studio.querySelectorAll(".sim-dfile").forEach((fileEl) => {
+      fileEl.addEventListener("pointerdown", (startEvt) => {
+        if (startEvt.button !== 0 && startEvt.pointerType === "mouse") return;
+        const sx = startEvt.clientX, sy = startEvt.clientY;
+        const fname = fileEl.dataset.dfile, fext = fileEl.dataset.dext, fsize = fileEl.dataset.dsize;
+        const fimg = fileEl.querySelector("img")?.src || "assets/studio-cover.jpg";
+        let activeDrag = false;
+
+        const onMove = (ev) => {
+          if (!activeDrag && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+            activeDrag = true; isDraggingFile = true; hideHint();
+            fileEl.classList.add("is-dragging");
+            if (dragGhost) { dragGhost.innerHTML = `<img src="${fimg}" alt=""><span>${fname}</span>`; dragGhost.hidden = false; }
+            clearTimeout(leaveTimer); clearTimeout(transientTimer);
+            setMode("open"); setTab("shelf");
+          }
+          if (!activeDrag || !dragGhost) return;
+          const sr = stage.getBoundingClientRect();
+          dragGhost.style.left = `${ev.clientX - sr.left}px`;
+          dragGhost.style.top = `${ev.clientY - sr.top}px`;
+          const nr = simNotch.getBoundingClientRect();
+          const over = ev.clientX >= nr.left - 24 && ev.clientX <= nr.right + 24 && ev.clientY >= nr.top - 24 && ev.clientY <= nr.bottom + 36;
+          simNotch.classList.toggle("is-drop-ready", over);
+        };
+
+        const onUp = (ev) => {
+          window.removeEventListener("pointermove", onMove);
+          window.removeEventListener("pointerup", onUp);
+          window.removeEventListener("pointercancel", onUp);
+          fileEl.classList.remove("is-dragging");
+          if (dragGhost) dragGhost.hidden = true;
+          const wasOver = simNotch.classList.contains("is-drop-ready");
+          simNotch.classList.remove("is-drop-ready");
+          isDraggingFile = false;
+          if (!activeDrag) return;
+          if (wasOver && $("sim-shelf-files")) {
+            clearTimeout(leaveTimer);
+            clearTimeout(transientTimer);
+            const card = document.createElement("div");
+            card.className = "sim-file";
+            card.innerHTML = `<div class="sim-file-top"><span class="sim-fext">${fext}</span><strong>${fname}</strong><small>${fsize}</small></div><div class="sim-file-acts"><button type="button" data-fact="OCR">OCR</button><button type="button" data-fact="BG">Remove BG</button><button type="button" data-fact="ZIP">ZIP</button><button type="button" data-fact="0x0">0x0.st</button></div>`;
+            $("sim-shelf-files").prepend(card);
+            while ($("sim-shelf-files").children.length > 2) $("sim-shelf-files").lastElementChild.remove();
+            showToast(t("studio.toast.dropped", { name: fname }));
+            pinnedOpen = true;
+            justDropped = true;
+            setTimeout(() => { justDropped = false; }, 160);
+            setMode("open");
+            setTab("shelf");
+          } else {
+            setMode("closed"); drawSpectrum(performance.now());
+          }
+        };
+        window.addEventListener("pointermove", onMove);
+        window.addEventListener("pointerup", onUp);
+        window.addEventListener("pointercancel", onUp);
+      });
+    });
+
+    stage.addEventListener("keydown", (e) => {
+      if (e.target.tagName === "INPUT") return;
+      if (e.key === "ArrowUp" || e.key === "ArrowDown") {
+        e.preventDefault();
+        hudVal = Math.max(0, Math.min(100, (hudKind === "volume" ? hudVal : 68) + (e.key === "ArrowUp" ? 8 : -8)));
+        setHud("volume", hudVal); showTransient("hud", 2200);
+      } else if (e.key === " ") {
+        e.preventDefault(); setPlayingState(!isPlaying);
+      } else if (e.key === "Escape" && (mode === "lock" || mode === "open")) {
+        pinnedOpen = false; setMode("closed"); drawSpectrum(performance.now());
+      }
+    });
+
+    // 6-bar Apple Canvas spectrogram + 1Hz live ticker (paused offscreen)
+    const specCanvas = $("sim-spectrum");
+    const specCtx = specCanvas?.getContext("2d");
+    let specRaf = 0, secTimer = 0;
+
+    const drawSpectrum = (now) => {
+      specRaf = 0;
+      if (!specCtx || !studioVisible || document.hidden) return;
+      specCtx.clearRect(0, 0, 44, 28);
+      const rgb = TRACKS[trackIdx].rgb.split(" ").join(",");
+      for (let i = 0; i < 6; i++) {
+        const h = isPlaying && !reduceMotion ? 5 + Math.abs(Math.sin(now * 0.0048 + i * 1.15) * Math.cos(now * 0.0029 - i * 0.7)) * 19 : 3.5;
+        const x = 3 + i * 6.8, y = (28 - h) / 2;
+        specCtx.fillStyle = i % 2 === 0 ? `rgba(${rgb},0.95)` : "rgba(255,255,255,0.88)";
+        specCtx.beginPath();
+        specCtx.roundRect(x, y, 4.2, h, 2.1);
+        specCtx.fill();
+      }
+      if ((mode === "closed" || mode === "lock") && isPlaying && !reduceMotion) specRaf = requestAnimationFrame(drawSpectrum);
+    };
+    kickSpectrum = () => { if (!specRaf && studioVisible && !document.hidden) drawSpectrum(performance.now()); };
+
+    const syncLoops = () => {
+      clearInterval(secTimer);
+      if (specRaf) { cancelAnimationFrame(specRaf); specRaf = 0; }
+      if (!studioVisible || document.hidden) return;
+      drawSpectrum(performance.now());
+      secTimer = setInterval(() => {
+        if (isPlaying) {
+          trackSec = (trackSec + 1) % TRACKS[trackIdx].dur;
+          wordProg += 0.22;
+          if (wordProg > 1.05) { wordProg = 0.2; lyricIdx = (lyricIdx + 1) % TRACKS[trackIdx].lyrics.length; }
+          syncProgressUI();
+        }
+        if (tmrRunning && tmrLeft > 0) {
+          tmrLeft--;
+          if ($("sim-tmr-readout")) $("sim-tmr-readout").textContent = fmt(tmrLeft);
+          if ($("sim-timer-chip")) $("sim-timer-chip").textContent = fmt(tmrLeft);
+        }
+        agentLiveSec++;
+        if ($("sim-ag-live-t")) $("sim-ag-live-t").textContent = `${agentLiveSec}s`;
+      }, 1000);
+    };
+
+    if ("IntersectionObserver" in window) {
+      new IntersectionObserver(([entry]) => { studioVisible = entry.isIntersecting; syncLoops(); }, { threshold: 0.15 }).observe(studio);
+    } else {
+      studioVisible = true;
+    }
+    document.addEventListener("visibilitychange", syncLoops);
+    i18n.onChange(() => {
+      renderCalendar(); renderAudioOuts(); setHud(hudKind); setNotif(notifKind);
+      if ($("sim-tmr-toggle")) $("sim-tmr-toggle").textContent = t(tmrRunning ? "studio.timer.pause" : "studio.timer.start");
+    });
+
+    renderTrack(); renderCalendar(); renderAudioOuts(); renderClips(); renderAgents();
+    setMode("closed"); setTab("home"); setSide("queue"); setHud("volume", 68); setNotif("airpods");
+    syncLoops();
   }
 
   const writeClipboard = async (text) => {
