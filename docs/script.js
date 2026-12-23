@@ -423,9 +423,9 @@
     const stage = document.getElementById("studio-stage");
     const simNotch = document.getElementById("sim-notch");
     const TRACKS = [
-      { title: "Love Is A Long Road", artist: "Tom Petty · GTA VI", shortArtist: "Tom Petty", dur: 210, pos: 102, rgb: "218 82 132", art: "assets/studio-cover.jpg", lyrics: ["There was a girl I knew, she said she cared about me", "She tried to make my world the way she thought it should be", "Yeah, we were desperate then to have each other to hold", "But love is a long, long road"] },
-      { title: "Midnight City", artist: "M83 · Hurry Up, We're Dreaming", shortArtist: "M83", dur: 243, pos: 84, rgb: "129 140 248", art: "assets/studio-cover-2.jpg", lyrics: ["Waiting in a car, waiting for a ride in the dark", "The night city grows, look and see her eyes, they glow", "Waiting in a car, waiting for the right time"] },
-      { title: "Holocene", artist: "Bon Iver · Alpine Sessions", shortArtist: "Bon Iver", dur: 336, pos: 128, rgb: "96 165 250", art: "assets/studio-cover-3.jpg", lyrics: ["Someway, baby, it's part of me, apart from me", "You're laying waste to Halloween", "And at once I knew I was not magnificent"] }
+      { title: "Love Is A Long Road", artist: "Tom Petty · GTA VI", shortArtist: "Tom Petty", dur: 210, pos: 102, rgb: "218 82 132", art: "assets/studio-cover.jpg", lockBg: "assets/studio-lock-1.jpg", lyrics: ["There was a girl I knew, she said she cared about me", "She tried to make my world the way she thought it should be", "Yeah, we were desperate then to have each other to hold", "But love is a long, long road"] },
+      { title: "Midnight City", artist: "M83 · Hurry Up, We're Dreaming", shortArtist: "M83", dur: 243, pos: 84, rgb: "129 140 248", art: "assets/studio-cover-2.jpg", lockBg: "assets/studio-lock-2.jpg", lyrics: ["Waiting in a car, waiting for a ride in the dark", "The night city grows, look and see her eyes, they glow", "Waiting in a car, waiting for the right time"] },
+      { title: "Holocene", artist: "Bon Iver · Alpine Sessions", shortArtist: "Bon Iver", dur: 336, pos: 128, rgb: "96 165 250", art: "assets/studio-cover-3.jpg", lockBg: "assets/studio-lock-3.jpg", lyrics: ["Someway, baby, it's part of me, apart from me", "You're laying waste to Halloween", "And at once I knew I was not magnificent"] }
     ];
     const CAL_DAYS = [
       { dFr: "LUN", dEn: "MON", n: "23", evts: [["Design Review · Notch", "10:30"], ["Release v1.8.4 DMG", "16:00"]] },
@@ -558,7 +558,8 @@
     const renderTrack = () => {
       const tr = TRACKS[trackIdx];
       stage.style.setProperty("--song-rgb", tr.rgb);
-      ["sim-art", "sim-cl-art", "sim-lock-art", "sim-lock-bg-img"].forEach((id) => { if ($(id)) $(id).src = tr.art; });
+      ["sim-art", "sim-cl-art", "sim-lock-art"].forEach((id) => { if ($(id)) $(id).src = tr.art; });
+      if ($("sim-lock-bg-img")) $("sim-lock-bg-img").src = tr.lockBg || tr.art;
       ["sim-title", "sim-cl-title", "sim-lock-title"].forEach((id) => { if ($(id)) $(id).textContent = tr.title; });
       if ($("sim-artist")) $("sim-artist").textContent = tr.artist;
       if ($("sim-lock-artist")) $("sim-lock-artist").textContent = tr.artist;

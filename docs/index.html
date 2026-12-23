@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=27">
+  <link rel="stylesheet" href="styles.css?v=28">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");})(document.documentElement,navigator);</script>
 </head>
 <body>
@@ -161,8 +161,9 @@
         <p class="sub reveal" data-i18n="studio.sub">Survolez l'encoche pour l'ouvrir, glissez un fichier du bureau dedans, ou utilisez le Dock macOS ci-dessous pour les HUD, AirPods et l'écran verrouillé.</p>
 
         <div class="studio-shell reveal" id="live-studio">
-          <div class="studio-bezel">
-            <div class="studio-stage" id="studio-stage" data-mode="closed" data-theme="oled" tabindex="0" style="--n-accent:#3b82f6; --n-rgb:59 130 246; --song-rgb:218 82 132;">
+          <div class="studio-macbook">
+            <div class="studio-bezel">
+              <div class="studio-stage" id="studio-stage" data-mode="closed" data-theme="oled" tabindex="0" style="--n-accent:#3b82f6; --n-rgb:59 130 246; --song-rgb:218 82 132;">
               <img class="studio-wp" src="assets/studio-wallpaper.jpg" alt="" width="1280" height="720" loading="lazy">
               <div class="studio-menubar" aria-hidden="true">
                 <div class="smb-l">
@@ -197,7 +198,7 @@
 
               <!-- Lock Screen overlay (1:1 lock-fullscreen.jpg & lock-card.jpg) -->
               <div class="sim-lock-scene" id="sim-lock-scene" data-layout="full" hidden>
-                <div class="sim-lock-bg"><img id="sim-lock-bg-img" src="assets/studio-cover.jpg" alt=""></div>
+                <div class="sim-lock-bg"><img id="sim-lock-bg-img" src="assets/studio-lock-1.jpg" alt=""></div>
                 <div class="sim-lock-clock">
                   <strong>09:41</strong>
                   <small id="sim-lock-date" data-i18n="studio.lock.date">Lundi 23 décembre</small>
@@ -507,7 +508,10 @@
                 </button>
               </div>
             </div>
+            <div class="studio-chin" aria-hidden="true"></div>
           </div>
+          <div class="studio-base" aria-hidden="true"></div>
+        </div>
 
           <div class="studio-dock">
             <div class="sdock-sec">
@@ -735,7 +739,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=23"></script>
-  <script src="script.js?v=22"></script>
+  <script src="i18n.js?v=24"></script>
+  <script src="script.js?v=23"></script>
 </body>
 </html>
