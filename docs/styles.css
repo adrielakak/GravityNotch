@@ -857,16 +857,27 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   box-shadow: 0 10px 24px rgb(0 0 0 / 0.4);
 }
 
-/* 1:1 Hardware Notch + Concave Top Ears */
+/* 1:1 Hardware Notch + Concave Top Ears (Exact SwiftUI spring: response 0.36, damping 0.86) */
 .sim-notch {
+  --gn-spring: cubic-bezier(0.22, 1.08, 0.36, 1);
   position: absolute; top: 0; left: 50%; z-index: 6;
   transform: translate3d(-50%, 0, 0);
   width: 640px; min-height: 204px;
   background: #000;
   border-radius: 0 0 22px 22px;
   box-shadow: 0 22px 48px rgb(0 0 0 / 0.62);
-  transition: width 260ms var(--ease-out), min-height 260ms var(--ease-out), border-radius 240ms var(--ease-out), box-shadow 240ms ease;
+  transition: width 360ms var(--gn-spring), min-height 360ms var(--gn-spring), border-radius 300ms var(--ease-out), box-shadow 260ms ease;
 }
+@keyframes gn-open-pop {
+  from { opacity: 0; transform: scale(0.88); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes gn-chip-pop {
+  from { opacity: 0; transform: scale(0.82); }
+  to { opacity: 1; transform: scale(1); }
+}
+.sim-open:not([hidden]) { transform-origin: top center; animation: gn-open-pop 320ms var(--gn-spring) both; }
+.sim-wing-notif:not([hidden]), .sim-wing-tmr:not([hidden]), .sim-hud:not([hidden]) { animation: gn-chip-pop 280ms var(--gn-spring) both; }
 .sim-notch::before, .sim-notch::after {
   content: ""; position: absolute; top: 0; width: 12px; height: 12px; pointer-events: none;
 }
@@ -1263,13 +1274,93 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 .smd-item.is-on { background: rgb(var(--n-rgb) / 0.34); color: #fff; box-shadow: inset 0 0 0 1px rgb(var(--n-rgb) / 0.6); }
 .sim-closed { cursor: pointer; }
 
+/* Editable Notch Studio items: drag-to-reorder & hover × hide badge (NotchLiveStudioView 1:1) */
+.sim-tab, .sim-tool, .sim-bat, .sim-mc { position: relative; }
+.sim-tab[draggable="true"], .sim-tool[draggable="true"], .sim-bat[draggable="true"], .sim-mc[draggable="true"] { cursor: grab; }
+.sim-tab.is-drag-over, .sim-tool.is-drag-over, .sim-bat.is-drag-over, .sim-mc.is-drag-over {
+  outline: 1.5px solid #3b82f6; background: rgb(59 130 246 / 0.24) !important; transform: scale(1.06);
+}
+.sim-mc.is-empty {
+  border: 1px dashed rgb(255 255 255 / 0.24); color: rgb(255 255 255 / 0.32);
+}
+.sim-x {
+  position: absolute; top: -4px; right: -4px; z-index: 4;
+  width: 13px; height: 13px; border-radius: 50%; border: 0; padding: 0;
+  background: rgb(32 34 42 / 0.94); color: rgb(255 255 255 / 0.9);
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.22);
+  font: 700 9px/1 var(--font-text); display: grid; place-items: center; cursor: pointer;
+  opacity: 0; transform: scale(0.7); pointer-events: none;
+  transition: opacity 120ms ease, transform 160ms var(--gn-spring), background-color 120ms ease;
+}
+.sim-tab:hover .sim-x, .sim-tool:hover .sim-x, .sim-bat:hover .sim-x, .sim-mc:hover .sim-x {
+  opacity: 1; transform: scale(1); pointer-events: auto;
+}
+.sim-x:hover { background: #ef4444; color: #fff; }
+.sim-mc.is-fav { color: #fb7185; }
+.sim-mc:active, .sim-tab:active, .sim-tool:active { transform: scale(0.92); }
+
 .studio-dock {
   width: min(100%, 1020px);
   margin-inline: auto;
-  padding: 12px 18px; border-radius: 20px;
+  padding: 14px 18px; border-radius: 20px;
   background: #fff; border: 1px solid rgb(17 19 29 / 0.06);
-  display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  display: flex; flex-direction: column; gap: 12px;
 }
+.sdock-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
+.sdock-edit-bar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding-top: 11px; border-top: 1px solid rgb(17 19 29 / 0.07);
+}
+.sdock-add-wrap { display: flex; align-items: center; gap: 8px; flex: 1; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.sdock-add-wrap::-webkit-scrollbar { display: none; }
+.sdock-hint, .sdock-add-lbl { font-size: 12px; color: var(--ink-3); white-space: nowrap; }
+.sdock-add-pills { display: flex; align-items: center; gap: 7px; }
+.sdock-add-pills[hidden], .sdock-hint[hidden], .sdock-palette[hidden] { display: none !important; }
+.sdock-add-list { display: flex; align-items: center; gap: 6px; }
+.sdock-add-pill {
+  height: 26px; padding: 0 10px; border-radius: 8px; border: 1px solid rgb(37 99 235 / 0.22);
+  background: rgb(37 99 235 / 0.08); color: var(--ultra); font-size: 12px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; white-space: nowrap;
+  animation: gn-chip-pop 240ms var(--ease-out) both;
+  transition: background-color 120ms ease, transform 120ms var(--ease-out);
+}
+.sdock-add-pill:hover { background: rgb(37 99 235 / 0.16); }
+.sdock-add-pill:active { transform: scale(0.96); }
+.sdock-ed-acts { display: flex; align-items: center; gap: 6px; flex: none; }
+.sdock-ed-btn {
+  height: 28px; padding: 0 11px; border-radius: 8px; border: 1px solid rgb(17 19 29 / 0.12);
+  background: #f5f5f7; color: var(--ink); font-size: 12px; font-weight: 500;
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer;
+  transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+}
+.sdock-ed-btn:hover { background: #ebebef; border-color: rgb(17 19 29 / 0.2); }
+.sdock-ed-btn.is-open { background: rgb(37 99 235 / 0.1); border-color: rgb(37 99 235 / 0.28); color: var(--ultra); }
+.sdock-ed-btn svg { transition: transform 220ms var(--ease-out); }
+.sdock-ed-btn.is-open svg { transform: rotate(180deg); }
+.sdock-reset { width: 28px; padding: 0; justify-content: center; color: var(--ultra); }
+.sdock-palette {
+  padding: 12px 14px; border-radius: 14px;
+  background: #f5f5f7; border: 1px solid rgb(17 19 29 / 0.07);
+  display: flex; flex-direction: column; gap: 9px;
+  animation: gn-chip-pop 260ms var(--ease-out) both;
+}
+.sdock-pal-cap { margin: 0; font-size: 11.5px; color: var(--ink-2); }
+.sdock-pal-grid { display: flex; align-items: flex-start; gap: 8px; overflow-x: auto; padding: 2px 0; scrollbar-width: none; }
+.sdock-pal-grid::-webkit-scrollbar { display: none; }
+.sdock-pal-item {
+  width: 62px; flex: none; border: 0; background: transparent; padding: 0;
+  display: flex; flex-direction: column; align-items: center; gap: 5px; cursor: grab; color: var(--ink);
+}
+.sdock-pal-ico {
+  width: 40px; height: 34px; border-radius: 9px;
+  background: #fff; border: 1px solid rgb(17 19 29 / 0.1);
+  box-shadow: 0 1px 2px rgb(17 19 29 / 0.06);
+  display: grid; place-items: center; color: var(--ink);
+  transition: transform 160ms var(--ease-out), border-color 140ms ease, color 140ms ease;
+}
+.sdock-pal-item:hover .sdock-pal-ico { transform: translateY(-2px); border-color: var(--ultra); color: var(--ultra); }
+.sdock-pal-item:active .sdock-pal-ico { transform: scale(0.94); }
+.sdock-pal-item span { font-size: 10px; font-weight: 500; color: var(--ink-2); text-align: center; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .sdock-sec { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 .sdock-lbl { font-size: 12px; font-weight: 600; color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.03em; }
 .sdock-themes { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }

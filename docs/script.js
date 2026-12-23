@@ -511,6 +511,67 @@
       if ($("sim-caf-toggle")) $("sim-caf-toggle").textContent = t(cafActive ? "studio.caf.off" : "studio.caf.on");
       studio.querySelector('[data-tool="caffeine"]')?.classList.toggle("is-amber", cafActive);
     };
+    const TABS_META = {
+      home: { svg: '<svg viewBox="0 0 20 20" width="14" height="14"><path d="M3.2 9.2 10 3.6l6.8 5.6v6.6a1.2 1.2 0 0 1-1.2 1.2h-3.6v-4.5H8V17H4.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"/></svg>' },
+      shelf: { key: "studio.item.shelf", svg: '<svg viewBox="0 0 20 20" width="14" height="14"><path d="M3 8.4 5.1 4.5h9.8L17 8.4v6.6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.2 9h4.1l.9 1.7h3.6l.9-1.7h4.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>' },
+      clips: { key: "studio.item.clips", svg: '<svg viewBox="0 0 20 20" width="14" height="14"><rect x="4.5" y="4" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 4V3.2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V4M7.3 9h5.4M7.3 12.2h3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg>' },
+      agents: { key: "studio.item.agents", svg: '<svg viewBox="0 0 20 20" width="14" height="14"><rect x="2.8" y="4" width="14.4" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 8.2 8.3 10l-2.1 1.8M10.2 12h3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>' }
+    };
+    const TOOLS_META = {
+      mirror: { key: "studio.item.mirror", svg: '<svg viewBox="0 0 20 20" width="13" height="13"><rect x="2.5" y="5" width="11" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.5 8.6 4-2.2v7.2l-4-2.2z" fill="currentColor"/></svg>' },
+      ocr: { key: "studio.item.ocr", svg: '<svg viewBox="0 0 20 20" width="13" height="13"><path d="M3.5 6.8V4.8A1.3 1.3 0 0 1 4.8 3.5h2M13.2 3.5h2a1.3 1.3 0 0 1 1.3 1.3v2M16.5 13.2v2a1.3 1.3 0 0 1-1.3 1.3h-2M6.8 16.5h-2a1.3 1.3 0 0 1-1.3-1.3v-2M6.8 10h6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      caffeine: { key: "studio.item.caffeine", svg: '<svg viewBox="0 0 20 20" width="13" height="13"><path d="M4 8h9.5v4.2a4.3 4.3 0 0 1-4.3 4.3H8.3A4.3 4.3 0 0 1 4 12.2z" fill="currentColor"/><path d="M13.5 9h1.3a2 2 0 0 1 0 4h-1.3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>' },
+      timer: { key: "studio.item.timer", svg: '<svg viewBox="0 0 20 20" width="13" height="13"><circle cx="10" cy="11.2" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 11.2V8M8.3 2.8h3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>' },
+      battery: { key: "studio.item.battery", svg: '<svg viewBox="0 0 22 11" width="16" height="8"><rect x="0.8" y="0.8" width="17.4" height="9.4" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.72"/><rect x="2.5" y="2.5" width="13.5" height="6" rx="1.2" fill="#34d399"/><path d="M19.5 3.6v3.8a1.6 1.6 0 0 0 0-3.8z" fill="currentColor" opacity="0.65"/></svg>' }
+    };
+    const CTRL_META = {
+      shuffle: { key: "studio.c.shuffle", svg: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      prev: { key: "studio.c.prev", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6h2.2v12H6zm3.8 6 9.2 6V6z" fill="currentColor"/></svg>' },
+      play: { key: "studio.c.play", svg: '<svg class="mc-pause" viewBox="0 0 24 24" width="19" height="19"><rect x="6.5" y="5" width="3.8" height="14" rx="1.1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.1" fill="currentColor"/></svg><svg class="mc-play" viewBox="0 0 24 24" width="19" height="19"><path d="M8 5.4v13.2a1 1 0 0 0 1.52.85l10.6-6.6a1 1 0 0 0 0-1.7L9.52 4.55A1 1 0 0 0 8 5.4z" fill="currentColor"/></svg>', palSvg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M5 6.5v11l8.5-5.5zM16 6.5h2v11h-2zM20 6.5h2v11h-2z" fill="currentColor"/></svg>' },
+      next: { key: "studio.c.next", svg: '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M15.8 6H18v12h-2.2zM5 18l9.2-6L5 6z" fill="currentColor"/></svg>' },
+      queue: { key: "studio.c.queue", svg: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 6h11M4 11h11M4 16h7M17 14v6l4.5-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      repeat: { key: "studio.c.repeat", svg: '<svg viewBox="0 0 24 24" width="14" height="14"><path d="M17 2l4 4-4 4M3 11V9a4 4 0 0 1 4-4h14M7 22l-4-4 4-4M21 13v2a4 4 0 0 1-4 4H3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>' },
+      fav: { key: "studio.c.fav", svg: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 20.4S4 15.2 4 9.5a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 9.5c0 5.7-8 10.9-8 10.9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>' },
+      vol: { key: "studio.c.vol", svg: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M5 9.5h3.8L14 5.2v13.6L8.8 14.5H5z" fill="currentColor"/><path d="M17.2 9.2a4.2 4.2 0 0 1 0 5.6" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></svg>' },
+      audio: { key: "studio.c.audio", svg: '<svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 4a8 8 0 0 1 8 8 7.9 7.9 0 0 1-2.3 5.6l-1.4-1.4A6 6 0 1 0 6 12c0 1.6.6 3.1 1.7 4.2l-1.4 1.4A7.9 7.9 0 0 1 4 12a8 8 0 0 1 8-8zm0 4a4 4 0 0 1 2.8 6.8l-1.4-1.4a2 2 0 1 0-2.8 0l-1.4 1.4A4 4 0 0 1 12 8zm0 3.2a1.2 1.2 0 0 1 1.2 1.2V20h-2.4v-7.6A1.2 1.2 0 0 1 12 11.2z" fill="currentColor"/></svg>' }
+    };
+    const DEF_TABS = ["home", "shelf", "clips", "agents"];
+    const DEF_TOOLS = ["mirror", "ocr", "caffeine", "timer", "battery"];
+    const DEF_SLOTS = ["shuffle", "prev", "play", "next", "audio", "queue"];
+    let tabsOrder = [...DEF_TABS], hiddenTabs = new Set();
+    let toolsOrder = [...DEF_TOOLS], hiddenTools = new Set();
+    let musicSlots = [...DEF_SLOTS], repeatOn = false, favOn = false, palOpen = false;
+
+    const renderHeaderStudio = () => {
+      const tb = $("sim-tabs"), tl = $("sim-hdr-tools");
+      if (tb) tb.innerHTML = tabsOrder.filter((id) => !hiddenTabs.has(id)).map((id) => `<button class="sim-tab${tab === id ? " is-active" : ""}" type="button" draggable="true" data-drag="tab:${id}" data-tab="${id}" aria-label="${id}">${TABS_META[id].svg}${id !== "home" ? `<span class="sim-x" data-hide-tab="${id}" role="button" aria-label="Hide">×</span>` : ""}</button>`).join("");
+      if (tl) tl.innerHTML = toolsOrder.filter((id) => !hiddenTools.has(id)).map((id) => {
+        if (id === "battery") return `<span class="sim-bat" draggable="true" data-drag="tool:battery"><span>94%</span>${TOOLS_META.battery.svg}<span class="sim-x" data-hide-tool="battery" role="button" aria-label="Hide">×</span></span>`;
+        const extra = id === "timer" ? `<small id="sim-timer-chip"${tmrPhase === "idle" ? " hidden" : ""}>${fmt(tmrLeft)}</small>` : "";
+        const cls = `sim-tool${id === "caffeine" && cafActive ? " is-amber" : ""}${(tab === id || side === id) ? " is-active" : ""}`;
+        return `<button class="${cls}" type="button" draggable="true" data-drag="tool:${id}" data-tool="${id}" aria-label="${id}">${TOOLS_META[id].svg}${extra}<span class="sim-x" data-hide-tool="${id}" role="button" aria-label="Hide">×</span></button>`;
+      }).join("");
+      const hidden = [...tabsOrder.filter((id) => hiddenTabs.has(id)).map((id) => ({ kind: "tab", id, m: TABS_META[id] })), ...toolsOrder.filter((id) => hiddenTools.has(id)).map((id) => ({ kind: "tool", id, m: TOOLS_META[id] }))];
+      if ($("sim-ed-hint")) $("sim-ed-hint").hidden = hidden.length > 0;
+      if ($("sim-add-pills")) $("sim-add-pills").hidden = hidden.length === 0;
+      if ($("sim-add-list")) $("sim-add-list").innerHTML = hidden.map((h) => `<button class="sdock-add-pill" type="button" data-add-${h.kind}="${h.id}">${h.m.svg}<span>${t(h.m.key)}</span></button>`).join("");
+    };
+
+    const renderMusicSlots = () => {
+      const box = $("sim-m-ctrls"); if (!box) return;
+      box.innerHTML = musicSlots.map((id, idx) => {
+        if (!id) return `<button class="sim-mc is-empty" type="button" data-slot="${idx}" aria-label="Empty slot">+</button>`;
+        const on = (id === "shuffle" && shuffleOn) || (id === "repeat" && repeatOn) || (id === "audio" && side === "audio") || (id === "queue" && (side === "queue" || side === "calendar"));
+        const cls = `sim-mc${id === "play" ? " sim-mc-play" : ""}${on ? " is-on" : ""}${id === "fav" && favOn ? " is-fav" : ""}`;
+        return `<button class="${cls}" type="button" draggable="true" data-drag="slot:${idx}" data-slot="${idx}" data-mctrl="${id}" aria-label="${t(CTRL_META[id].key)}">${CTRL_META[id].svg}<span class="sim-x" data-clear-slot="${idx}" role="button" aria-label="Remove">×</span></button>`;
+      }).join("");
+    };
+
+    const renderControlsPalette = () => {
+      const grid = $("sim-pal-grid"); if (!grid) return;
+      grid.innerHTML = Object.entries(CTRL_META).map(([id, m]) => `<button class="sdock-pal-item" type="button" draggable="true" data-drag="control:${id}" data-pal-ctrl="${id}"><span class="sdock-pal-ico">${m.palSvg || m.svg}</span><span>${t(m.key)}</span></button>`).join("");
+    };
+
     const showToast = (msg) => {
       const el = $("sim-toast"); if (!el) return;
       el.textContent = msg; el.hidden = false;
@@ -610,16 +671,14 @@
     const setSide = (next) => {
       side = next;
       studio.querySelectorAll("[data-side]").forEach((v) => v.classList.toggle("is-active", v.dataset.side === next));
-      studio.querySelector('[data-mctrl="queue"]')?.classList.toggle("is-on", next === "queue" || next === "calendar");
-      studio.querySelector('[data-mctrl="audio"]')?.classList.toggle("is-on", next === "audio");
-      ["mirror", "caffeine", "timer"].forEach((k) => studio.querySelector(`[data-tool="${k}"]`)?.classList.toggle("is-active", next === k));
+      renderHeaderStudio();
+      renderMusicSlots();
     };
 
     const setTab = (next) => {
       tab = next;
-      studio.querySelectorAll(".sim-tab").forEach((b) => b.classList.toggle("is-active", b.dataset.tab === next));
       studio.querySelectorAll(".sim-panel").forEach((p) => p.classList.toggle("is-active", p.dataset.panel === next));
-      ["caffeine", "timer"].forEach((k) => studio.querySelector(`[data-tool="${k}"]`)?.classList.toggle("is-active", next === k));
+      renderHeaderStudio();
     };
 
     const closedFallbackMode = () => tmrPhase !== "idle" ? "timer-closed" : "closed";
@@ -718,9 +777,38 @@
         if (mode === "open") { pinnedOpen = false; setMode(closedFallbackMode()); }
         return;
       }
-      const btn = e.target.closest("button, .sim-closed, .sim-clip, .sim-wing-notif, .sim-prog-track, .sim-hud-bar");
+      const btn = e.target.closest("button, .sim-x, .sim-closed, .sim-clip, .sim-wing-notif, .sim-prog-track, .sim-hud-bar");
       if (!btn) return;
       hideHint();
+
+      if (btn.dataset.hideTab) { e.stopPropagation(); hiddenTabs.add(btn.dataset.hideTab); if (tab === btn.dataset.hideTab) setTab("home"); else renderHeaderStudio(); return; }
+      if (btn.dataset.hideTool) { e.stopPropagation(); hiddenTools.add(btn.dataset.hideTool); if (tab === btn.dataset.hideTool) setTab("home"); else renderHeaderStudio(); return; }
+      if (btn.dataset.clearSlot != null) { e.stopPropagation(); musicSlots[Number(btn.dataset.clearSlot)] = null; renderMusicSlots(); return; }
+      if (btn.dataset.addTab) { hiddenTabs.delete(btn.dataset.addTab); pinnedOpen = true; setMode("open"); renderHeaderStudio(); return; }
+      if (btn.dataset.addTool) { hiddenTools.delete(btn.dataset.addTool); pinnedOpen = true; setMode("open"); renderHeaderStudio(); return; }
+      if (btn.id === "sim-pal-toggle") {
+        palOpen = !palOpen;
+        btn.classList.toggle("is-open", palOpen);
+        btn.setAttribute("aria-expanded", String(palOpen));
+        if ($("sim-ctrl-palette")) $("sim-ctrl-palette").hidden = !palOpen;
+        if (palOpen) { pinnedOpen = true; setMode("open"); setTab("home"); }
+        else { pinnedOpen = false; }
+        return;
+      }
+      if (btn.id === "sim-layout-reset") {
+        tabsOrder = [...DEF_TABS]; hiddenTabs.clear();
+        toolsOrder = [...DEF_TOOLS]; hiddenTools.clear();
+        musicSlots = [...DEF_SLOTS];
+        renderHeaderStudio(); renderMusicSlots();
+        showToast(t("studio.toast.reset"));
+        return;
+      }
+      if (btn.dataset.palCtrl) {
+        const emptyIdx = musicSlots.indexOf(null);
+        musicSlots[emptyIdx !== -1 ? emptyIdx : 0] = btn.dataset.palCtrl;
+        pinnedOpen = true; setMode("open"); setTab("home"); renderMusicSlots();
+        return;
+      }
 
       if (btn.classList.contains("sim-closed")) {
         if (mode === "closed") { pinnedOpen = true; setMode("open"); }
@@ -781,7 +869,10 @@
         const c = btn.dataset.mctrl;
         if (c === "play") setPlayingState(!isPlaying);
         else if (c === "prev" || c === "next") stepTrack(c === "next" ? 1 : -1);
-        else if (c === "shuffle") { shuffleOn = !shuffleOn; btn.classList.toggle("is-on", shuffleOn); }
+        else if (c === "shuffle") { shuffleOn = !shuffleOn; renderMusicSlots(); }
+        else if (c === "repeat") { repeatOn = !repeatOn; renderMusicSlots(); }
+        else if (c === "fav") { favOn = !favOn; renderMusicSlots(); }
+        else if (c === "vol") { hudVal = hudKind === "volume" ? (hudVal >= 92 ? 24 : hudVal + 14) : 68; setHud("volume", hudVal); showTransient("hud", 2400); }
         else if (c === "audio") setSide(side === "audio" ? "queue" : "audio");
         else if (c === "queue") setSide(side === "queue" ? "calendar" : "queue");
         return;
@@ -858,19 +949,62 @@
       }
     });
     simNotch.addEventListener("pointerleave", (e) => {
-      if (!finePtr.matches || e.pointerType === "touch" || isDraggingFile) return;
+      if (!finePtr.matches || e.pointerType === "touch" || isDraggingFile || palOpen) return;
       if (mode === "notifs") {
         simNotch.classList.remove("is-wing-hover");
         scheduleTransientClose(1600);
         return;
       }
-      if (mode === "open" && document.activeElement !== $("sim-clips-input")) {
+      if (mode === "open" && !pinnedOpen && document.activeElement !== $("sim-clips-input")) {
         clearTimeout(leaveTimer);
-        leaveTimer = setTimeout(() => { pinnedOpen = false; setMode(closedFallbackMode()); }, 420);
+        leaveTimer = setTimeout(() => { setMode(closedFallbackMode()); }, 420);
       } else if (mode === "hud") {
         scheduleTransientClose(1400);
       }
     });
+
+    // Exact NotchLiveStudioView HTML5 Drag-and-Drop (Tabs, Tools, 6 Music Slots & Palette)
+    let dragPayload = "";
+    studio.addEventListener("dragstart", (e) => {
+      const el = e.target.closest("[data-drag]");
+      if (!el) return;
+      dragPayload = el.dataset.drag;
+      e.dataTransfer?.setData("text/plain", dragPayload);
+      if (dragPayload.startsWith("control:")) { pinnedOpen = true; setMode("open"); setTab("home"); }
+    });
+    studio.addEventListener("dragover", (e) => {
+      if (!dragPayload) return;
+      const target = e.target.closest(".sim-tab, .sim-tool, .sim-bat, .sim-mc");
+      if (!target) return;
+      const ok = (dragPayload.startsWith("tab:") && target.dataset.tab) ||
+        (dragPayload.startsWith("tool:") && target.dataset.drag?.startsWith("tool:")) ||
+        ((dragPayload.startsWith("slot:") || dragPayload.startsWith("control:")) && target.dataset.slot != null);
+      if (!ok) return;
+      e.preventDefault();
+      target.classList.add("is-drag-over");
+    });
+    studio.addEventListener("dragleave", (e) => { e.target.closest(".is-drag-over")?.classList.remove("is-drag-over"); });
+    studio.addEventListener("drop", (e) => {
+      const target = e.target.closest(".sim-tab, .sim-tool, .sim-bat, .sim-mc");
+      studio.querySelectorAll(".is-drag-over").forEach((n) => n.classList.remove("is-drag-over"));
+      if (!target || !dragPayload) { dragPayload = ""; return; }
+      e.preventDefault();
+      const [kind, val] = dragPayload.split(":");
+      dragPayload = "";
+      if (kind === "tab" && target.dataset.tab && val !== target.dataset.tab) {
+        const fi = tabsOrder.indexOf(val), ti = tabsOrder.indexOf(target.dataset.tab);
+        if (fi > -1 && ti > -1) { tabsOrder.splice(ti, 0, tabsOrder.splice(fi, 1)[0]); renderHeaderStudio(); }
+      } else if (kind === "tool" && target.dataset.drag?.startsWith("tool:")) {
+        const tid = target.dataset.drag.slice(5);
+        if (val !== tid) { const fi = toolsOrder.indexOf(val), ti = toolsOrder.indexOf(tid); if (fi > -1 && ti > -1) { toolsOrder.splice(ti, 0, toolsOrder.splice(fi, 1)[0]); renderHeaderStudio(); } }
+      } else if (kind === "slot" && target.dataset.slot != null) {
+        const fi = Number(val), ti = Number(target.dataset.slot);
+        if (fi !== ti) { [musicSlots[fi], musicSlots[ti]] = [musicSlots[ti], musicSlots[fi]]; renderMusicSlots(); }
+      } else if (kind === "control" && target.dataset.slot != null) {
+        musicSlots[Number(target.dataset.slot)] = val; renderMusicSlots();
+      }
+    });
+    studio.addEventListener("dragend", () => { dragPayload = ""; studio.querySelectorAll(".is-drag-over").forEach((n) => n.classList.remove("is-drag-over")); });
 
     // Real Pointer-Driven Drag & Drop of Desktop Files into the Notch Shelf
     const dragGhost = $("sim-drag-ghost");
@@ -996,10 +1130,10 @@
     }
     document.addEventListener("visibilitychange", syncLoops);
     i18n.onChange(() => {
-      renderCalendar(); renderAudioOuts(); setHud(hudKind); setNotif(notifKind); syncTimerUI(); syncCafUI();
+      renderHeaderStudio(); renderMusicSlots(); renderControlsPalette(); renderCalendar(); renderAudioOuts(); setHud(hudKind); setNotif(notifKind); syncTimerUI(); syncCafUI();
     });
 
-    renderTrack(); renderCalendar(); renderAudioOuts(); renderShelf(); renderClips(); renderAgents(); syncTimerUI(); syncCafUI();
+    renderHeaderStudio(); renderMusicSlots(); renderControlsPalette(); renderTrack(); renderCalendar(); renderAudioOuts(); renderShelf(); renderClips(); renderAgents(); syncTimerUI(); syncCafUI();
     setMode("closed"); setTab("home"); setSide("queue"); setHud("volume", 68); setNotif("airpods");
     syncLoops();
   }

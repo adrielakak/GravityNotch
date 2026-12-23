@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=28">
+  <link rel="stylesheet" href="styles.css?v=29">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");})(document.documentElement,navigator);</script>
 </head>
 <body>
@@ -235,20 +235,9 @@
                 <div class="sim-notch-bg" aria-hidden="true"></div>
                 <div class="sim-open" id="sim-view-open" hidden>
                   <div class="sim-hdr">
-                    <div class="sim-tabs" role="tablist">
-                      <button class="sim-tab is-active" type="button" data-tab="home" aria-label="Home"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M3.2 9.2 10 3.6l6.8 5.6v6.6a1.2 1.2 0 0 1-1.2 1.2h-3.6v-4.5H8V17H4.4a1.2 1.2 0 0 1-1.2-1.2z" fill="currentColor"/></svg></button>
-                      <button class="sim-tab" type="button" data-tab="shelf" aria-label="Shelf"><svg viewBox="0 0 20 20" width="14" height="14"><path d="M3 8.4 5.1 4.5h9.8L17 8.4v6.6a1.5 1.5 0 0 1-1.5 1.5h-11A1.5 1.5 0 0 1 3 15z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M3.2 9h4.1l.9 1.7h3.6l.9-1.7h4.1" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg></button>
-                      <button class="sim-tab" type="button" data-tab="clips" aria-label="Clips"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="4.5" y="4" width="11" height="13" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M7.5 4V3.2a1 1 0 0 1 1-1h3a1 1 0 0 1 1 1V4M7.3 9h5.4M7.3 12.2h3.6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-                      <button class="sim-tab" type="button" data-tab="agents" aria-label="Agents"><svg viewBox="0 0 20 20" width="14" height="14"><rect x="2.8" y="4" width="14.4" height="12" rx="2.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.2 8.2 8.3 10l-2.1 1.8M10.2 12h3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                    </div>
+                    <div class="sim-tabs" id="sim-tabs" role="tablist"></div>
                     <div class="sim-cam-cutout" aria-hidden="true"><span class="sim-lens"></span></div>
-                    <div class="sim-hdr-tools">
-                      <button class="sim-tool" type="button" data-tool="mirror" aria-label="Mirror"><svg viewBox="0 0 20 20" width="13" height="13"><rect x="2.5" y="5" width="11" height="10" rx="2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="m13.5 8.6 4-2.2v7.2l-4-2.2z" fill="currentColor"/></svg></button>
-                      <button class="sim-tool" type="button" data-tool="ocr" aria-label="OCR"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M3.5 6.8V4.8A1.3 1.3 0 0 1 4.8 3.5h2M13.2 3.5h2a1.3 1.3 0 0 1 1.3 1.3v2M16.5 13.2v2a1.3 1.3 0 0 1-1.3 1.3h-2M6.8 16.5h-2a1.3 1.3 0 0 1-1.3-1.3v-2M6.8 10h6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
-                      <button class="sim-tool" type="button" data-tool="caffeine" aria-label="Caffeine"><svg viewBox="0 0 20 20" width="13" height="13"><path d="M4 8h9.5v4.2a4.3 4.3 0 0 1-4.3 4.3H8.3A4.3 4.3 0 0 1 4 12.2z" fill="currentColor"/><path d="M13.5 9h1.3a2 2 0 0 1 0 4h-1.3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg></button>
-                      <button class="sim-tool" type="button" data-tool="timer" aria-label="Timer"><svg viewBox="0 0 20 20" width="13" height="13"><circle cx="10" cy="11.2" r="5.8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M10 11.2V8M8.3 2.8h3.4" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg><small id="sim-timer-chip" hidden>15:00</small></button>
-                      <span class="sim-bat" aria-hidden="true"><span>94%</span><svg viewBox="0 0 22 11" width="16" height="8"><rect x="0.8" y="0.8" width="17.4" height="9.4" rx="2.4" fill="none" stroke="currentColor" stroke-width="1.4" opacity="0.72"/><rect x="2.5" y="2.5" width="13.5" height="6" rx="1.2" fill="#34d399"/><path d="M19.5 3.6v3.8a1.6 1.6 0 0 0 0-3.8z" fill="currentColor" opacity="0.65"/></svg></span>
-                    </div>
+                    <div class="sim-hdr-tools" id="sim-hdr-tools"></div>
                   </div>
                   <div class="sim-panel is-active" data-panel="home">
                     <div class="sim-home">
@@ -270,14 +259,7 @@
                           <span class="sim-mix-tag" id="sim-mix-tag" hidden data-i18n="studio.mixing">Mixage…</span>
                           <span id="sim-time-rem">-1:48</span>
                         </div>
-                        <div class="sim-m-ctrls">
-                          <button class="sim-mc" type="button" data-mctrl="shuffle" aria-label="Shuffle"><svg viewBox="0 0 24 24" width="14" height="14"><path d="M16 3h5v5M4 20 21 3M21 16v5h-5M15 15l6 6M4 4l5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                          <button class="sim-mc" type="button" data-mctrl="prev" aria-label="Previous"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M6 6h2.2v12H6zm3.8 6 9.2 6V6z" fill="currentColor"/></svg></button>
-                          <button class="sim-mc sim-mc-play" type="button" data-mctrl="play" aria-label="Play / Pause"><svg class="mc-pause" viewBox="0 0 24 24" width="19" height="19"><rect x="6.5" y="5" width="3.8" height="14" rx="1.1" fill="currentColor"/><rect x="13.7" y="5" width="3.8" height="14" rx="1.1" fill="currentColor"/></svg><svg class="mc-play" viewBox="0 0 24 24" width="19" height="19"><path d="M8 5.4v13.2a1 1 0 0 0 1.52.85l10.6-6.6a1 1 0 0 0 0-1.7L9.52 4.55A1 1 0 0 0 8 5.4z" fill="currentColor"/></svg></button>
-                          <button class="sim-mc" type="button" data-mctrl="next" aria-label="Next"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M15.8 6H18v12h-2.2zM5 18l9.2-6L5 6z" fill="currentColor"/></svg></button>
-                          <button class="sim-mc" type="button" data-mctrl="audio" aria-label="Audio Output"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M12 4a8 8 0 0 1 8 8 7.9 7.9 0 0 1-2.3 5.6l-1.4-1.4A6 6 0 1 0 6 12c0 1.6.6 3.1 1.7 4.2l-1.4 1.4A7.9 7.9 0 0 1 4 12a8 8 0 0 1 8-8zm0 4a4 4 0 0 1 2.8 6.8l-1.4-1.4a2 2 0 1 0-2.8 0l-1.4 1.4A4 4 0 0 1 12 8zm0 3.2a1.2 1.2 0 0 1 1.2 1.2V20h-2.4v-7.6A1.2 1.2 0 0 1 12 11.2z" fill="currentColor"/></svg></button>
-                          <button class="sim-mc is-on" type="button" data-mctrl="queue" aria-label="Playing Next"><svg viewBox="0 0 24 24" width="15" height="15"><path d="M4 6h11M4 11h11M4 16h7M17 14v6l4.5-3z" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-                        </div>
+                        <div class="sim-m-ctrls" id="sim-m-ctrls"></div>
                       </div>
 
                       <div class="sim-side-card" id="sim-side-card">
@@ -514,25 +496,51 @@
         </div>
 
           <div class="studio-dock">
-            <div class="sdock-sec">
-              <span class="sdock-lbl" data-i18n="studio.themes">Apparence</span>
-              <div class="sdock-themes">
-                <button class="sdock-theme is-on" type="button" data-theme="oled" data-i18n="studio.t.oled">Noir OLED</button>
-                <button class="sdock-theme" type="button" data-theme="rim">Liquid Rim</button>
-                <button class="sdock-theme" type="button" data-theme="glow" data-i18n="studio.t.glow">Lueur accent</button>
-                <button class="sdock-theme" type="button" data-theme="sync" data-i18n="studio.t.sync">Teinte pochette</button>
+            <div class="sdock-row">
+              <div class="sdock-sec">
+                <span class="sdock-lbl" data-i18n="studio.themes">Apparence</span>
+                <div class="sdock-themes">
+                  <button class="sdock-theme is-on" type="button" data-theme="oled" data-i18n="studio.t.oled">Noir OLED</button>
+                  <button class="sdock-theme" type="button" data-theme="rim">Liquid Rim</button>
+                  <button class="sdock-theme" type="button" data-theme="glow" data-i18n="studio.t.glow">Lueur accent</button>
+                  <button class="sdock-theme" type="button" data-theme="sync" data-i18n="studio.t.sync">Teinte pochette</button>
+                </div>
+              </div>
+              <div class="sdock-sec">
+                <span class="sdock-lbl" data-i18n="studio.colors">Accent</span>
+                <div class="sdock-swatches">
+                  <button class="sdock-sw is-on" type="button" data-accent="#3b82f6" data-rgb="59 130 246" style="--sw:#3b82f6" aria-label="Blue"></button>
+                  <button class="sdock-sw" type="button" data-accent="#6366f1" data-rgb="99 102 241" style="--sw:#6366f1" aria-label="Indigo"></button>
+                  <button class="sdock-sw" type="button" data-accent="#ec4899" data-rgb="236 72 153" style="--sw:#ec4899" aria-label="Pink"></button>
+                  <button class="sdock-sw" type="button" data-accent="#f59e0b" data-rgb="245 158 11" style="--sw:#f59e0b" aria-label="Amber"></button>
+                  <button class="sdock-sw" type="button" data-accent="#10b981" data-rgb="16 185 129" style="--sw:#10b981" aria-label="Emerald"></button>
+                  <button class="sdock-sw" type="button" data-accent="#e5e7eb" data-rgb="229 231 235" style="--sw:#e5e7eb" aria-label="Silver"></button>
+                </div>
               </div>
             </div>
-            <div class="sdock-sec">
-              <span class="sdock-lbl" data-i18n="studio.colors">Accent</span>
-              <div class="sdock-swatches">
-                <button class="sdock-sw is-on" type="button" data-accent="#3b82f6" data-rgb="59 130 246" style="--sw:#3b82f6" aria-label="Blue"></button>
-                <button class="sdock-sw" type="button" data-accent="#6366f1" data-rgb="99 102 241" style="--sw:#6366f1" aria-label="Indigo"></button>
-                <button class="sdock-sw" type="button" data-accent="#ec4899" data-rgb="236 72 153" style="--sw:#ec4899" aria-label="Pink"></button>
-                <button class="sdock-sw" type="button" data-accent="#f59e0b" data-rgb="245 158 11" style="--sw:#f59e0b" aria-label="Amber"></button>
-                <button class="sdock-sw" type="button" data-accent="#10b981" data-rgb="16 185 129" style="--sw:#10b981" aria-label="Emerald"></button>
-                <button class="sdock-sw" type="button" data-accent="#e5e7eb" data-rgb="229 231 235" style="--sw:#e5e7eb" aria-label="Silver"></button>
+
+            <div class="sdock-edit-bar">
+              <div class="sdock-add-wrap" id="sim-add-wrap">
+                <span class="sdock-hint" id="sim-ed-hint" data-i18n="studio.ed.hint">Glissez pour réordonner sur la notch · × pour masquer</span>
+                <div class="sdock-add-pills" id="sim-add-pills" hidden>
+                  <span class="sdock-add-lbl" data-i18n="studio.ed.add">Ajouter :</span>
+                  <div class="sdock-add-list" id="sim-add-list"></div>
+                </div>
               </div>
+              <div class="sdock-ed-acts">
+                <button class="sdock-ed-btn" id="sim-pal-toggle" type="button" aria-expanded="false">
+                  <svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                  <span data-i18n="studio.ed.btns">Boutons lecteur</span>
+                </button>
+                <button class="sdock-ed-btn sdock-reset" id="sim-layout-reset" type="button" data-i18n-attr="aria-label:studio.ed.reset;title:studio.ed.reset" aria-label="Réinitialiser" title="Réinitialiser">
+                  <svg viewBox="0 0 16 16" width="13" height="13" aria-hidden="true"><path d="M3.2 8a4.8 4.8 0 1 0 1.4-3.4L3 6.2M3 3v3.2h3.2" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                </button>
+              </div>
+            </div>
+
+            <div class="sdock-palette" id="sim-ctrl-palette" hidden>
+              <p class="sdock-pal-cap" data-i18n="studio.ed.pal">Glissez un bouton sur l'un des 6 emplacements de la notch ci-dessus (ou cliquez pour remplir une case vide) :</p>
+              <div class="sdock-pal-grid" id="sim-pal-grid"></div>
             </div>
           </div>
         </div>
@@ -739,7 +747,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=24"></script>
-  <script src="script.js?v=23"></script>
+  <script src="i18n.js?v=25"></script>
+  <script src="script.js?v=24"></script>
 </body>
 </html>
