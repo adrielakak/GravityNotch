@@ -69,6 +69,45 @@ class BoringViewModel: NSObject, ObservableObject {
             .assign(to: &$anyDropZoneTargeting)
         
         setupDetectorObserver()
+        setupScreenMetricsObserver()
+    }
+
+    @MainActor
+    var effectiveOpenNotchSize: CGSize {
+        getOpenNotchSize(screenUUID: screenUUID)
+    }
+
+    private func setupScreenMetricsObserver() {
+        NotificationCenter.default.publisher(for: NSApplication.didChangeScreenParametersNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.refreshNotchMetrics()
+                }
+            }
+            .store(in: &cancellables)
+
+        $screenUUID
+            .dropFirst()
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] _ in
+                MainActor.assumeIsolated {
+                    self?.refreshNotchMetrics()
+                }
+            }
+            .store(in: &cancellables)
+    }
+
+    @MainActor
+    private func refreshNotchMetrics() {
+        let closed = getClosedNotchSize(screenUUID: screenUUID)
+        closedNotchSize = closed
+        if notchState == .open {
+            notchSize = getOpenNotchSize(screenUUID: screenUUID)
+        } else {
+            notchSize = closed
+        }
     }
     
     private func setupDetectorObserver() {
@@ -197,7 +236,7 @@ class BoringViewModel: NSObject, ObservableObject {
     func open() {
         guard !coordinator.isScreenLocked else { return }
         if notchState != .open { Self.openNotchCount += 1 }
-        self.notchSize = openNotchSize
+        self.notchSize = MainActor.assumeIsolated { getOpenNotchSize(screenUUID: self.screenUUID) }
         self.notchState = .open
         MainActor.assumeIsolated { AgentSpeechBubbleController.shared.notchDidOpen(self) }
 

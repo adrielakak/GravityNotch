@@ -67,6 +67,10 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     private var rollingPeakDB: Float = -16.0
     private var lastDispatchTime: CFAbsoluteTime = 0
     private let minDispatchInterval: CFAbsoluteTime = 1.0 / 60.0
+    private let lowPowerMinDispatchInterval: CFAbsoluteTime = 1.0 / 20.0
+    /// Owned strictly by `processingQueue` (never guarded by `consumersLock`).
+    private var isLowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
+    private var powerStateObserver: NSObjectProtocol?
 
     // 6 logarithmic music bands (Hz) ordered left -> right with crisp separation
     private let bandRanges: [(low: Float, high: Float)] = [
@@ -94,9 +98,22 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         splitImag = [Float](repeating: 0, count: fftSize / 2)
         magnitudes = [Float](repeating: 0, count: fftSize / 2)
         fftSetup = vDSP_create_fftsetup(log2n, FFTRadix(kFFTRadix2))
+        powerStateObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name.NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: nil
+        ) { [weak self] _ in
+            let enabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+            self?.processingQueue.async { [weak self] in
+                self?.isLowPowerMode = enabled
+            }
+        }
     }
 
     deinit {
+        if let powerStateObserver {
+            NotificationCenter.default.removeObserver(powerStateObserver)
+        }
         pendingStopWorkItem?.cancel()
         stopCaptureOnControlQueue()
         if let setup = fftSetup {
@@ -370,7 +387,8 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         }
 
         let now = CFAbsoluteTimeGetCurrent()
-        if samplesSinceLastFFT >= 384, (now - lastDispatchTime) >= minDispatchInterval {
+        let effectiveDispatchInterval = isLowPowerMode ? lowPowerMinDispatchInterval : minDispatchInterval
+        if samplesSinceLastFFT >= 384, (now - lastDispatchTime) >= effectiveDispatchInterval {
             samplesSinceLastFFT = 0
             lastDispatchTime = now
             computeAndBroadcastSpectrum()
@@ -542,7 +560,7 @@ private final class SpectrumController: ObservableObject {
     }
 
     private let consumerID = UUID()
-    private var settingCancellable: AnyCancellable?
+    private var cancellables = Set<AnyCancellable>()
     private var isPlaying = false
     private var isVisible = false
     private var allowSimulatedPreview = false
@@ -556,6 +574,8 @@ private final class SpectrumController: ObservableObject {
 
     /// True while playing or while bars are smoothly settling down to paused dots.
     @Published private(set) var needsAnimationFrames = false
+    @Published private(set) var isLowPowerMode: Bool = BoringViewCoordinator.shared.isLowPowerMode
+    @Published private(set) var isDisplayAsleep: Bool = BoringViewCoordinator.shared.isDisplayAsleep
 
     // Uncorrelated frequencies & phases so every bar jumps independently (0.10...1.0) in fallback mode
     private static let simFreqA: [Double] = [6.4, 8.9, 5.3, 9.7, 7.2, 6.1]
@@ -563,15 +583,41 @@ private final class SpectrumController: ObservableObject {
     private static let simPhase: [Double] = [0.3, 2.4, 4.9, 1.1, 3.7, 5.6]
 
     init() {
-        settingCancellable = Defaults.publisher(.realAudioSpectrogram)
+        Defaults.publisher(.realAudioSpectrogram)
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 self?.reconfigureTap()
             }
+            .store(in: &cancellables)
+
+        BoringViewCoordinator.shared.$isLowPowerMode
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] enabled in
+                self?.isLowPowerMode = enabled
+            }
+            .store(in: &cancellables)
+
+        BoringViewCoordinator.shared.$isDisplayAsleep
+            .removeDuplicates()
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] asleep in
+                guard let self else { return }
+                self.isDisplayAsleep = asleep
+                self.reconfigureTap()
+                if asleep {
+                    if self.needsAnimationFrames { self.needsAnimationFrames = false }
+                    self.lastFrameDate = nil
+                } else if self.isPlaying && self.isVisible {
+                    if !self.needsAnimationFrames { self.needsAnimationFrames = true }
+                }
+            }
+            .store(in: &cancellables)
     }
 
     deinit {
-        settingCancellable?.cancel()
+        cancellables.forEach { $0.cancel() }
+        cancellables.removeAll()
         if #available(macOS 14.2, *) {
             SystemAudioSpectrumAnalyzer.shared.removeConsumer(id: consumerID)
         }
@@ -586,9 +632,9 @@ private final class SpectrumController: ObservableObject {
         self.allowSimulatedPreview = allowSimulatedPreview
         if changed {
             reconfigureTap()
-            if isPlaying && isVisible {
+            if isPlaying && isVisible && !isDisplayAsleep {
                 if !needsAnimationFrames { needsAnimationFrames = true }
-            } else if !isVisible {
+            } else if !isVisible || isDisplayAsleep {
                 if needsAnimationFrames { needsAnimationFrames = false }
                 lastFrameDate = nil
             } else {
@@ -601,7 +647,7 @@ private final class SpectrumController: ObservableObject {
     }
 
     private func reconfigureTap() {
-        guard isPlaying && isVisible else {
+        guard isPlaying && isVisible && !isDisplayAsleep else {
             mode = .live
             liveTargets = Array(repeating: 0, count: Self.barCount)
             if #available(macOS 14.2, *) {
@@ -646,7 +692,8 @@ private final class SpectrumController: ObservableObject {
     func stepLevels(at date: Date, reduceMotion: Bool) -> [Double] {
         let rawDt = lastFrameDate.map { date.timeIntervalSince($0) } ?? (1.0 / 60.0)
         lastFrameDate = date
-        let dt = min(max(rawDt, 1.0 / 120.0), 0.05)
+        let maxStep = isLowPowerMode ? 0.1 : 0.05
+        let dt = min(max(rawDt, 1.0 / 120.0), maxStep)
 
         if reduceMotion {
             let staticLevels: [Double]
@@ -714,7 +761,9 @@ struct AudioSpectrumView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
-        TimelineView(.animation(paused: !controller.needsAnimationFrames || reduceMotion)) { timeline in
+        let isPaused = !controller.needsAnimationFrames || reduceMotion || controller.isDisplayAsleep
+        let interval: Double? = controller.isLowPowerMode ? (1.0 / 20.0) : nil
+        TimelineView(.animation(minimumInterval: interval, paused: isPaused)) { timeline in
             let levels = controller.stepLevels(at: timeline.date, reduceMotion: reduceMotion)
 
             Canvas(opaque: false, rendersAsynchronously: false) { context, size in

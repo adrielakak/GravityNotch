@@ -17,7 +17,6 @@ enum SneakContentType {
     case music
     case mic
     case battery
-    case download
     case bluetoothAudio
     case listeningMode
     case systemNotification
@@ -38,16 +37,10 @@ struct SharedSneakPeek: Codable {
     var icon: String
 }
 
-enum BrowserType {
-    case chromium
-    case safari
-}
-
 struct ExpandedItem {
     var show: Bool = false
     var type: SneakContentType = .battery
     var value: CGFloat = 0
-    var browser: BrowserType = .chromium
 }
 
 @MainActor
@@ -59,9 +52,14 @@ class BoringViewCoordinator: ObservableObject {
     /// While the session is locked the notch must not open: its tabs expose clipboard history,
     /// shelf files, agent sessions and calendar events to whoever is in front of the Mac.
     @Published var isScreenLocked: Bool = false
-    private var sneakPeekDispatch: DispatchWorkItem?
-    private var expandingViewDispatch: DispatchWorkItem?
+    @Published private(set) var isDisplayAsleep: Bool = false
+    @Published private(set) var isLowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
     private var hudEnableTask: Task<Void, Never>?
+
+    /// True whenever displays are asleep or the user session is locked and periodic background work should pause.
+    var shouldSuspendBackgroundMonitors: Bool {
+        isScreenLocked || isDisplayAsleep
+    }
 
     @AppStorage("firstLaunch") var firstLaunch: Bool = true
     @AppStorage("showWhatsNew") var showWhatsNew: Bool = false
@@ -106,8 +104,29 @@ class BoringViewCoordinator: ObservableObject {
 
     @Published var optionKeyPressed: Bool = true
     private var accessibilityObserver: Any?
+    private var powerStateObserver: NSObjectProtocol?
+    private var screensSleepObserver: NSObjectProtocol?
+    private var screensWakeObserver: NSObjectProtocol?
     private var hudReplacementCancellable: AnyCancellable?
     private var tabSettingsCancellable: AnyCancellable?
+
+    deinit {
+        if let accessibilityObserver {
+            NotificationCenter.default.removeObserver(accessibilityObserver)
+        }
+        if let powerStateObserver {
+            NotificationCenter.default.removeObserver(powerStateObserver)
+        }
+        if let screensSleepObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(screensSleepObserver)
+        }
+        if let screensWakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(screensWakeObserver)
+        }
+        hudEnableTask?.cancel()
+        sneakPeekTask?.cancel()
+        expandingViewTask?.cancel()
+    }
 
     private init() {
         // Perform migration from name-based to UUID-based storage
@@ -130,6 +149,40 @@ class BoringViewCoordinator: ObservableObject {
         }
         
         selectedScreenUUID = preferredScreenUUID ?? NSScreen.main?.displayUUID ?? ""
+        powerStateObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name.NSProcessInfoPowerStateDidChange,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            let enabled = ProcessInfo.processInfo.isLowPowerModeEnabled
+            MainActor.assumeIsolated {
+                guard let self, self.isLowPowerMode != enabled else { return }
+                self.isLowPowerMode = enabled
+            }
+        }
+
+        screensSleepObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.screensDidSleepNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, !self.isDisplayAsleep else { return }
+                self.isDisplayAsleep = true
+            }
+        }
+
+        screensWakeObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.screensDidWakeNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                guard let self, self.isDisplayAsleep else { return }
+                self.isDisplayAsleep = false
+            }
+        }
+
         // Observe changes to accessibility authorization and react accordingly
         accessibilityObserver = NotificationCenter.default.addObserver(
             forName: Notification.Name.accessibilityAuthorizationChanged,
@@ -298,8 +351,7 @@ class BoringViewCoordinator: ObservableObject {
     func toggleExpandingView(
         status: Bool,
         type: SneakContentType,
-        value: CGFloat = 0,
-        browser: BrowserType = .chromium
+        value: CGFloat = 0
     ) {
         let anim: Animation = (type == .bluetoothAudio || type == .listeningMode || type == .systemNotification)
             ? .spring(response: 0.40, dampingFraction: 0.84)
@@ -310,7 +362,6 @@ class BoringViewCoordinator: ObservableObject {
         if status {
             next.type = type
             next.value = value
-            next.browser = browser
         }
         withAnimation(anim) {
             self.expandingView = next
@@ -354,8 +405,6 @@ class BoringViewCoordinator: ObservableObject {
                 if !isHoveringExpandingView {
                     let duration: TimeInterval
                     switch expandingView.type {
-                    case .download:
-                        duration = 2
                     case .bluetoothAudio:
                         duration = 4.2
                     case .listeningMode:

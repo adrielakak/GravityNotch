@@ -12,6 +12,7 @@ import AVFoundation
 import Carbon.HIToolbox
 import Combine
 import CoreAudio
+import CoreServices
 import Defaults
 import IOKit.pwr_mgt
 import OSLog
@@ -2011,6 +2012,7 @@ final class AppleMusicAutoMixMonitor: ObservableObject {
 /// then pulse & thicken on the incoming ring until fading out cleanly.
 struct AutoMixAlchemyRingsView: View {
     @ObservedObject private var monitor = AppleMusicAutoMixMonitor.shared
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var diameter: CGFloat = 11
     var accent: Color = .white
@@ -2020,7 +2022,10 @@ struct AutoMixAlchemyRingsView: View {
         let width = diameter * 1.68
         let height = diameter * 1.24
 
-        TimelineView(.animation(paused: !monitor.isMixing || reduceMotion)) { context in
+        TimelineView(.animation(
+            minimumInterval: coordinator.isLowPowerMode ? (1.0 / 20.0) : nil,
+            paused: !monitor.isMixing || reduceMotion || coordinator.isDisplayAsleep
+        )) { context in
             let state = monitor.progress(at: context.date)
             let p = state?.progress ?? 0.5
             let pivot = state?.pivotFraction ?? 0.5
@@ -3914,6 +3919,7 @@ final class ClipboardHistoryManager: ObservableObject {
 
     private var lastChangeCount: Int = NSPasteboard.general.changeCount
     private var timer: Timer?
+    private var currentPollInterval: TimeInterval = 0
     private var deactivationObserver: NSObjectProtocol?
     private var terminationObserver: NSObjectProtocol?
     private var settingsCancellables = Set<AnyCancellable>()
@@ -3985,6 +3991,19 @@ final class ClipboardHistoryManager: ObservableObject {
                 }
             }
             .store(in: &settingsCancellables)
+        Publishers.CombineLatest3(
+            BoringViewCoordinator.shared.$isScreenLocked,
+            BoringViewCoordinator.shared.$isDisplayAsleep,
+            BoringViewCoordinator.shared.$isLowPowerMode
+        )
+        .removeDuplicates { $0 == $1 }
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] _, _, _ in
+            MainActor.assumeIsolated {
+                self?.updatePasteboardPolling()
+            }
+        }
+        .store(in: &settingsCancellables)
         updatePasteboardPolling()
         deactivationObserver = NSWorkspace.shared.notificationCenter.addObserver(
             forName: NSWorkspace.didDeactivateApplicationNotification,
@@ -4101,20 +4120,38 @@ final class ClipboardHistoryManager: ObservableObject {
     }
 
     private func updatePasteboardPolling() {
+        let coordinator = BoringViewCoordinator.shared
+        let shouldPoll = (Defaults[.showClipboardTab] || Defaults[.showUniversalClipboardLiveActivity])
+            && !coordinator.shouldSuspendBackgroundMonitors
+        guard shouldPoll else {
+            timer?.invalidate()
+            timer = nil
+            currentPollInterval = 0
+            return
+        }
+        let desiredInterval: TimeInterval = coordinator.isLowPowerMode ? 1.5 : 0.5
+        let desiredTolerance: TimeInterval = coordinator.isLowPowerMode ? 0.5 : 0.2
+        if timer != nil, currentPollInterval == desiredInterval {
+            return
+        }
+        let wasStopped = (timer == nil)
         timer?.invalidate()
         timer = nil
-        guard Defaults[.showClipboardTab] || Defaults[.showUniversalClipboardLiveActivity] else { return }
-        lastChangeCount = NSPasteboard.general.changeCount
-        let pollTimer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true) { [weak self] _ in
+        if wasStopped {
+            lastChangeCount = NSPasteboard.general.changeCount
+        }
+        currentPollInterval = desiredInterval
+        let pollTimer = Timer.scheduledTimer(withTimeInterval: desiredInterval, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated {
                 self?.pollPasteboard()
             }
         }
-        pollTimer.tolerance = 0.2
+        pollTimer.tolerance = desiredTolerance
         timer = pollTimer
     }
 
     private func pollPasteboard() {
+        guard !BoringViewCoordinator.shared.shouldSuspendBackgroundMonitors else { return }
         let current = NSPasteboard.general.changeCount
         guard current != lastChangeCount else { return }
         lastChangeCount = current
@@ -6827,6 +6864,170 @@ struct AgentSessionSnapshot: Identifiable, Equatable {
     }
 }
 
+/// Kernel-driven watcher for local AI coding agent directories.
+/// Uses one recursive `FSEventStream` on existing session roots, plus `DispatchSource` vnode monitors on
+/// nearest existing parent directories for roots that do not exist yet, with zero timers and clean teardown.
+private final class AgentDirectoryWatcher {
+    private final class CallbackBox {
+        let handler: @Sendable () -> Void
+        init(handler: @escaping @Sendable () -> Void) {
+            self.handler = handler
+        }
+    }
+
+    private let queue = DispatchQueue(label: "theboringteam.boringnotch.agent-fsevents", qos: .utility)
+    private var stream: FSEventStreamRef?
+    private var parentSources: [DispatchSourceFileSystemObject] = []
+    private var watchedHome: String = ""
+    private var watchedTargetPaths: [String] = []
+    private var watchedLatency: CFTimeInterval = 0
+    private var generation: UInt64 = 0
+    private var onChange: (@Sendable () -> Void)?
+
+    var isWatching: Bool {
+        stream != nil || !parentSources.isEmpty
+    }
+
+    private static func resolveTargets(home: String, paths: [String]) -> (existingRoots: [String], missingParents: [String]) {
+        let fm = FileManager.default
+        let normalizedHome = URL(fileURLWithPath: home).standardizedFileURL.path
+        var existingRoots: [String] = []
+        var missingParents = Set<String>()
+
+        for path in paths {
+            if fm.fileExists(atPath: path) {
+                existingRoots.append(path)
+            } else {
+                var cursor = URL(fileURLWithPath: path).standardizedFileURL.deletingLastPathComponent()
+                while cursor.path.hasPrefix(normalizedHome), cursor.path != "/" {
+                    if fm.fileExists(atPath: cursor.path) {
+                        missingParents.insert(cursor.path)
+                        break
+                    }
+                    if cursor.path == normalizedHome { break }
+                    cursor.deleteLastPathComponent()
+                }
+            }
+        }
+        return (existingRoots, missingParents.sorted())
+    }
+
+    func start(home: String, paths: [String], latency: CFTimeInterval, onChange: @escaping @Sendable () -> Void) {
+        if isWatching, watchedHome == home, watchedTargetPaths == paths, abs(watchedLatency - latency) < 0.01 {
+            return
+        }
+        stop()
+        generation &+= 1
+        let activeGeneration = generation
+        watchedHome = home
+        watchedTargetPaths = paths
+        watchedLatency = latency
+        self.onChange = onChange
+
+        let (existingRoots, missingParents) = Self.resolveTargets(home: home, paths: paths)
+
+        if !existingRoots.isEmpty {
+            let box = CallbackBox(handler: onChange)
+            let callback: FSEventStreamCallback = { _, clientCallBackInfo, _, _, _, _ in
+                guard let clientCallBackInfo else { return }
+                let box = Unmanaged<CallbackBox>.fromOpaque(clientCallBackInfo).takeUnretainedValue()
+                box.handler()
+            }
+            let flags = FSEventStreamCreateFlags(
+                kFSEventStreamCreateFlagFileEvents
+                | kFSEventStreamCreateFlagIgnoreSelf
+                | kFSEventStreamCreateFlagNoDefer
+            )
+            // Keep `box` strongly alive under `-O` until `FSEventStreamCreate` finishes calling `context.retain(info)`.
+            let createdStream: FSEventStreamRef? = withExtendedLifetime(box) {
+                var context = FSEventStreamContext(
+                    version: 0,
+                    info: Unmanaged.passUnretained(box).toOpaque(),
+                    retain: { info in
+                        guard let info else { return nil }
+                        return UnsafeRawPointer(Unmanaged<CallbackBox>.fromOpaque(info).retain().toOpaque())
+                    },
+                    release: { info in
+                        guard let info else { return }
+                        Unmanaged<CallbackBox>.fromOpaque(info).release()
+                    },
+                    copyDescription: nil
+                )
+                return FSEventStreamCreate(
+                    kCFAllocatorDefault,
+                    callback,
+                    &context,
+                    existingRoots as CFArray,
+                    FSEventStreamEventId(kFSEventStreamEventIdSinceNow),
+                    latency,
+                    flags
+                )
+            }
+            if let created = createdStream {
+                FSEventStreamSetDispatchQueue(created, queue)
+                if FSEventStreamStart(created) {
+                    stream = created
+                } else {
+                    FSEventStreamSetDispatchQueue(created, nil)
+                    FSEventStreamInvalidate(created)
+                    FSEventStreamRelease(created)
+                }
+            }
+        }
+
+        for parentPath in missingParents {
+            let fd = open(parentPath, O_EVTONLY)
+            guard fd >= 0 else { continue }
+            let source = DispatchSource.makeFileSystemObjectSource(
+                fileDescriptor: fd,
+                eventMask: [.write, .rename, .delete],
+                queue: queue
+            )
+            source.setEventHandler { [weak self] in
+                let next = Self.resolveTargets(home: home, paths: paths)
+                guard next.existingRoots != existingRoots || next.missingParents != missingParents else { return }
+                DispatchQueue.main.async { [weak self] in
+                    guard let self, self.generation == activeGeneration, let callback = self.onChange else { return }
+                    let currentHome = self.watchedHome
+                    let currentPaths = self.watchedTargetPaths
+                    let currentLatency = self.watchedLatency
+                    self.stop()
+                    self.start(home: currentHome, paths: currentPaths, latency: currentLatency, onChange: callback)
+                    callback()
+                }
+            }
+            source.setCancelHandler {
+                close(fd)
+            }
+            parentSources.append(source)
+            source.resume()
+        }
+    }
+
+    func stop() {
+        generation &+= 1
+        if let activeStream = stream {
+            stream = nil
+            FSEventStreamStop(activeStream)
+            FSEventStreamSetDispatchQueue(activeStream, nil)
+            FSEventStreamInvalidate(activeStream)
+            FSEventStreamRelease(activeStream)
+        }
+        for source in parentSources {
+            source.cancel()
+        }
+        parentSources.removeAll()
+        onChange = nil
+        watchedHome = ""
+        watchedTargetPaths = []
+        watchedLatency = 0
+    }
+
+    deinit {
+        stop()
+    }
+}
+
 @MainActor
 final class AntigravityAgentMonitor: ObservableObject {
     static let shared = AntigravityAgentMonitor()
@@ -6890,6 +7091,10 @@ final class AntigravityAgentMonitor: ObservableObject {
     private var timer: Timer?
     private var currentPollInterval: TimeInterval = 0
     private var settingsCancellable: AnyCancellable?
+    private var lifecycleCancellable: AnyCancellable?
+    private let directoryWatcher = AgentDirectoryWatcher()
+    private var eventRefreshTask: Task<Void, Never>?
+    private var needsFollowUpRefresh: Bool = false
     private var maxContextWindow: Double = 1_000_000.0
     private var sessionCache: [String: CachedSessionEntry] = [:]
     private var isRefreshing: Bool = false
@@ -6939,11 +7144,50 @@ final class AntigravityAgentMonitor: ObservableObject {
         Defaults[.showAgentsTab] || Defaults[.enableAgentLiveActivity] || Defaults[.agentSpeechBubbles]
     }
 
+    private var isSuspendedForPowerOrLock: Bool {
+        BoringViewCoordinator.shared.shouldSuspendBackgroundMonitors
+    }
+
+    private nonisolated static func watchedDirectoryPaths(home: String) -> [String] {
+        let base = URL(fileURLWithPath: home)
+        return [
+            base.appendingPathComponent(".gemini/antigravity/brain").path,
+            base.appendingPathComponent(".gemini/antigravity/annotations").path,
+            base.appendingPathComponent(".gemini/antigravity/log").path,
+            base.appendingPathComponent(".claude/projects").path,
+            base.appendingPathComponent(".codex/sessions").path
+        ]
+    }
+
+    private func stopPollingTimer() {
+        timer?.invalidate()
+        timer = nil
+        currentPollInterval = 0
+    }
+
+    private func scheduleEventDrivenRefresh() {
+        guard isMonitoringEnabled, !isSuspendedForPowerOrLock else { return }
+        if isRefreshing {
+            needsFollowUpRefresh = true
+            return
+        }
+        guard eventRefreshTask == nil else { return }
+        let debounceMs = BoringViewCoordinator.shared.isLowPowerMode ? 500 : 200
+        eventRefreshTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .milliseconds(debounceMs))
+            guard !Task.isCancelled, let self else { return }
+            self.eventRefreshTask = nil
+            self.refresh()
+        }
+    }
+
     private func schedulePolling() {
         guard isMonitoringEnabled else {
-            timer?.invalidate()
-            timer = nil
-            currentPollInterval = 0
+            stopPollingTimer()
+            eventRefreshTask?.cancel()
+            eventRefreshTask = nil
+            needsFollowUpRefresh = false
+            directoryWatcher.stop()
             completionPulseResetTask?.cancel()
             completionPulseResetTask = nil
             sessionCache.removeAll()
@@ -6956,9 +7200,48 @@ final class AntigravityAgentMonitor: ObservableObject {
             syncSummaryProperties()
             return
         }
-        // Keep 0.75 s responsiveness while actively working (so sequential file edits show one by one),
-        // 1.5 s while an agent session lingers active, and 5 s when idle.
-        let desired: TimeInterval = isWorkingNow ? 0.75 : (isActive ? 1.5 : 5.0)
+
+        // Suspend all timers and filesystem watches while displays are asleep or the session is locked.
+        guard !isSuspendedForPowerOrLock else {
+            stopPollingTimer()
+            eventRefreshTask?.cancel()
+            eventRefreshTask = nil
+            needsFollowUpRefresh = false
+            directoryWatcher.stop()
+            return
+        }
+
+        let lowPower = BoringViewCoordinator.shared.isLowPowerMode
+        let home = Self.realHomeDirectory()
+        let paths = Self.watchedDirectoryPaths(home: home)
+        let latency: CFTimeInterval = lowPower ? 0.75 : 0.25
+        directoryWatcher.start(home: home, paths: paths, latency: latency) { [weak self] in
+            DispatchQueue.main.async { [weak self] in
+                MainActor.assumeIsolated {
+                    self?.scheduleEventDrivenRefresh()
+                }
+            }
+        }
+
+        // When idle and kernel FSEvents/DispatchSource watches are active, keep ZERO periodic timers.
+        // Only run a low-frequency fallback timer while an agent session is actively running/lingering
+        // (to catch process exits and silence timeouts without disk-polling every 0.75 s).
+        let desired: TimeInterval
+        let desiredTolerance: TimeInterval
+        if isWorkingNow {
+            desired = lowPower ? 4.5 : 2.0
+            desiredTolerance = lowPower ? 1.0 : 0.4
+        } else if isActive {
+            desired = lowPower ? 5.0 : 2.5
+            desiredTolerance = lowPower ? 1.0 : 0.5
+        } else if !directoryWatcher.isWatching {
+            desired = lowPower ? 20.0 : 12.0
+            desiredTolerance = 3.0
+        } else {
+            stopPollingTimer()
+            return
+        }
+
         guard desired != currentPollInterval || timer == nil else { return }
         timer?.invalidate()
         currentPollInterval = desired
@@ -6967,7 +7250,7 @@ final class AntigravityAgentMonitor: ObservableObject {
                 self?.refresh()
             }
         }
-        pollTimer.tolerance = isWorkingNow ? 0.1 : (isActive ? 0.2 : 1.0)
+        pollTimer.tolerance = desiredTolerance
         timer = pollTimer
     }
 
@@ -6978,13 +7261,44 @@ final class AntigravityAgentMonitor: ObservableObject {
                 MainActor.assumeIsolated {
                     guard let self else { return }
                     self.schedulePolling()
-                    if self.isMonitoringEnabled { self.refresh() }
+                    if self.isMonitoringEnabled && !self.isSuspendedForPowerOrLock {
+                        self.refresh()
+                    }
                 }
             }
-        if isMonitoringEnabled {
+
+        var wasSuspended = isSuspendedForPowerOrLock
+        lifecycleCancellable = Publishers.CombineLatest3(
+            BoringViewCoordinator.shared.$isScreenLocked,
+            BoringViewCoordinator.shared.$isDisplayAsleep,
+            BoringViewCoordinator.shared.$isLowPowerMode
+        )
+        .removeDuplicates { $0 == $1 }
+        .receive(on: DispatchQueue.main)
+        .sink { [weak self] locked, asleep, _ in
+            MainActor.assumeIsolated {
+                guard let self else { return }
+                let isSuspended = locked || asleep
+                let didResume = wasSuspended && !isSuspended
+                wasSuspended = isSuspended
+                self.schedulePolling()
+                if didResume && self.isMonitoringEnabled {
+                    self.refresh()
+                }
+            }
+        }
+
+        if isMonitoringEnabled && !isSuspendedForPowerOrLock {
             refresh()
             schedulePolling()
         }
+    }
+
+    deinit {
+        timer?.invalidate()
+        eventRefreshTask?.cancel()
+        completionPulseResetTask?.cancel()
+        directoryWatcher.stop()
     }
 
     func selectSession(_ id: String) {
@@ -8822,12 +9136,15 @@ final class AntigravityAgentMonitor: ObservableObject {
     }
 
     func refresh() {
-        guard isMonitoringEnabled, !isRefreshing else { return }
+        guard isMonitoringEnabled, !isSuspendedForPowerOrLock, !isRefreshing else { return }
         isRefreshing = true
         let initialCache = sessionCache
         let prevProcessCheckDate = lastProcessCheckDate
         let prevRunningProcesses = cachedRunningProcesses
-        let processCheckInterval: TimeInterval = isActive ? 4.0 : 10.0
+        let lowPower = BoringViewCoordinator.shared.isLowPowerMode
+        let processCheckInterval: TimeInterval = lowPower
+            ? (isActive ? 8.0 : 20.0)
+            : (isActive ? 4.0 : 10.0)
 
         Task.detached(priority: .utility) {
             let home = Self.realHomeDirectory()
@@ -8868,7 +9185,10 @@ final class AntigravityAgentMonitor: ObservableObject {
             await MainActor.run {
                 let mon = AntigravityAgentMonitor.shared
                 mon.isRefreshing = false
-                guard mon.isMonitoringEnabled else { return }
+                guard mon.isMonitoringEnabled, !mon.isSuspendedForPowerOrLock else {
+                    mon.needsFollowUpRefresh = false
+                    return
+                }
                 mon.sessionCache = updatedCache
                 mon.lastProcessCheckDate = processCheckDate
                 mon.cachedRunningProcesses = runningProcesses
@@ -8898,6 +9218,11 @@ final class AntigravityAgentMonitor: ObservableObject {
                     mon.selectedSessionID = nextSelected
                 }
                 mon.syncSummaryProperties()
+
+                if mon.needsFollowUpRefresh {
+                    mon.needsFollowUpRefresh = false
+                    mon.scheduleEventDrivenRefresh()
+                }
             }
         }
     }
@@ -8906,15 +9231,18 @@ final class AntigravityAgentMonitor: ObservableObject {
 // MARK: - Closed-Notch Gravity Agent Wing Live Activity
 
 struct AgentCompactWaveform: View {
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let isWorking: Bool
     let color: Color
     let secondaryColor: Color
 
     var body: some View {
         Group {
-            if isWorking {
-                TimelineView(.periodic(from: .now, by: 0.34)) { context in
-                    let tick = Int(context.date.timeIntervalSince1970 * 3)
+            if isWorking && !reduceMotion && !coordinator.isDisplayAsleep {
+                let stepInterval = coordinator.isLowPowerMode ? 0.68 : 0.34
+                TimelineView(.periodic(from: .now, by: stepInterval)) { context in
+                    let tick = Int(context.date.timeIntervalSince1970 / stepInterval)
                     HStack(spacing: 2) {
                         ForEach(0..<3, id: \.self) { index in
                             let height: CGFloat = [6, 11, 8, 13, 7, 10][(tick + index * 2) % 6]
@@ -8929,9 +9257,10 @@ struct AgentCompactWaveform: View {
             } else {
                 HStack(spacing: 2) {
                     ForEach(0..<3, id: \.self) { index in
+                        let height: CGFloat = isWorking ? [7, 11, 8][index] : 4
                         Capsule()
-                            .fill((index == 1 ? secondaryColor : color).opacity(0.65))
-                            .frame(width: 2.2, height: 4)
+                            .fill((index == 1 ? secondaryColor : color).opacity(isWorking ? 0.9 : 0.65))
+                            .frame(width: 2.2, height: height)
                     }
                 }
                 .frame(height: 14, alignment: .center)
@@ -9924,8 +10253,13 @@ final class LockScreenMediaPanelManager: ObservableObject {
     static let unlockCutoutHeight: CGFloat = 228
     static let unlockCornerRadius: CGFloat = 30
 
-    private var panelWindow: BoringNotchSkyLightWindow?
-    private var panelScreen: NSScreen?
+    struct CardPlacement: Equatable {
+        var bottomInset: CGFloat
+        var horizontalOffset: CGFloat
+    }
+
+    private var panelWindows: [String: BoringNotchSkyLightWindow] = [:]
+    private var panelScreens: [String: NSScreen] = [:]
     private var wallpaperTransitionID: Int = 0
     private var isLockScreenActive: Bool = false
     private var lockScreenMediaObserver: AnyCancellable?
@@ -9941,22 +10275,29 @@ final class LockScreenMediaPanelManager: ObservableObject {
     @Published private(set) var isWindowExpanded: Bool = false
     @Published private(set) var cardBottomInset: CGFloat = 0
     @Published private(set) var cardHorizontalOffset: CGFloat = 0
+    @Published private(set) var cardPlacements: [String: CardPlacement] = [:]
     /// Skipping tracks quickly makes the player report no media for a split second. Closing and
     /// recreating the SkyLight window on each of those blips left the notch in an inconsistent state.
     private var pendingDismissTask: Task<Void, Never>?
     private var positionObserver: AnyCancellable?
     private var styleObserver: AnyCancellable?
     private var screenParamsObserver: NSObjectProtocol?
+    private var showOnAllDisplaysObserver: NSObjectProtocol?
     private var screensSleepObserver: NSObjectProtocol?
     private var screensWakeObserver: NSObjectProtocol?
     /// Full screen lyrics layout (player on the left, lyrics on the right) instead of the compact card
     @Published private(set) var isLyricsLayout: Bool = false
     /// Punches a clean click-through aperture at the bottom center so the native macOS password field is visible and clickable
     @Published private(set) var isUnlockZoneRevealed: Bool = false
+    @Published private(set) var revealedUnlockScreenKey: String? = nil
     private var isPresentedOnSkyLight: Bool = false
     private var globalUnlockMouseMonitor: Any?
     private var localUnlockMouseMonitor: Any?
     private var unlockAutoCloseTask: Task<Void, Never>?
+
+    private var hasVisiblePanel: Bool {
+        panelWindows.values.contains { $0.isVisible }
+    }
 
     private init() {
         positionObserver = Defaults.publisher(keys: .lockScreenMediaHorizontalPosition, .lockScreenMediaVerticalPosition)
@@ -9970,12 +10311,21 @@ final class LockScreenMediaPanelManager: ObservableObject {
             .receive(on: DispatchQueue.main)
             .sink { [weak self] _ in
                 MainActor.assumeIsolated {
-                    guard let self, self.panelWindow?.isVisible == true else { return }
+                    guard let self, self.hasVisiblePanel else { return }
                     self.presentPanel(delegateToSkyLight: self.isPresentedOnSkyLight)
                 }
             }
         screenParamsObserver = NotificationCenter.default.addObserver(
             forName: NSApplication.didChangeScreenParametersNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] _ in
+            MainActor.assumeIsolated {
+                self?.handleScreenParametersChanged()
+            }
+        }
+        showOnAllDisplaysObserver = NotificationCenter.default.addObserver(
+            forName: Notification.Name.showOnAllDisplaysChanged,
             object: nil,
             queue: .main
         ) { [weak self] _ in
@@ -9990,7 +10340,7 @@ final class LockScreenMediaPanelManager: ObservableObject {
         ) { [weak self] _ in
             MainActor.assumeIsolated {
                 guard let self, self.isLockScreenActive, !self.isPreviewVisible else { return }
-                // Tear down the lock screen video & high-rate timelines while the display is off
+                // Tear down lock screen video & high-rate timelines across all displays while screens are off
                 self.dismissPanelWindow()
             }
         }
@@ -10002,9 +10352,32 @@ final class LockScreenMediaPanelManager: ObservableObject {
             MainActor.assumeIsolated {
                 guard let self, self.isLockScreenActive, !self.isPreviewVisible,
                       Defaults[.showOnLockScreen], Defaults[.lockScreenMediaPlayer],
-                      Self.hasActiveMedia(), self.panelWindow?.isVisible != true else { return }
+                      Self.hasActiveMedia(), !self.hasVisiblePanel else { return }
                 self.presentPanel(delegateToSkyLight: true)
             }
+        }
+    }
+
+    deinit {
+        pendingDismissTask?.cancel()
+        unlockAutoCloseTask?.cancel()
+        if let screenParamsObserver {
+            NotificationCenter.default.removeObserver(screenParamsObserver)
+        }
+        if let showOnAllDisplaysObserver {
+            NotificationCenter.default.removeObserver(showOnAllDisplaysObserver)
+        }
+        if let screensSleepObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(screensSleepObserver)
+        }
+        if let screensWakeObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(screensWakeObserver)
+        }
+        if let globalUnlockMouseMonitor {
+            NSEvent.removeMonitor(globalUnlockMouseMonitor)
+        }
+        if let localUnlockMouseMonitor {
+            NSEvent.removeMonitor(localUnlockMouseMonitor)
         }
     }
 
@@ -10014,19 +10387,128 @@ final class LockScreenMediaPanelManager: ObservableObject {
             ?? NSScreen.screens.first
     }
 
+    private func screenKey(for screen: NSScreen) -> String {
+        if let uuid = screen.displayUUID, !uuid.isEmpty {
+            return uuid
+        }
+        let f = screen.frame
+        return "display-\(Int(f.origin.x))x\(Int(f.origin.y))-\(Int(f.width))x\(Int(f.height))"
+    }
+
+    private func eligibleScreens(delegateToSkyLight: Bool) -> [(key: String, screen: NSScreen)] {
+        if delegateToSkyLight && Defaults[.showOnAllDisplays] {
+            var seen = Set<String>()
+            var result: [(key: String, screen: NSScreen)] = []
+            for screen in NSScreen.screens where screen.frame.width > 0 && screen.frame.height > 0 {
+                let key = screenKey(for: screen)
+                if seen.insert(key).inserted {
+                    result.append((key, screen))
+                }
+            }
+            if !result.isEmpty {
+                return result
+            }
+        }
+        guard let single = targetScreen() else { return [] }
+        return [(screenKey(for: single), single)]
+    }
+
+    private func resolveScreen(forKey key: String) -> NSScreen? {
+        if let live = NSScreen.screen(withUUID: key) {
+            return live
+        }
+        if let matched = NSScreen.screens.first(where: { screenKey(for: $0) == key }) {
+            return matched
+        }
+        return panelScreens[key] ?? targetScreen()
+    }
+
+    private func tearDownWindow(forKey key: String) {
+        guard let window = panelWindows.removeValue(forKey: key) else {
+            panelScreens.removeValue(forKey: key)
+            cardPlacements.removeValue(forKey: key)
+            return
+        }
+        panelScreens.removeValue(forKey: key)
+        cardPlacements.removeValue(forKey: key)
+        window.disableSkyLight()
+        window.orderOut(nil)
+        // Drop the SwiftUI tree so a looping artwork video stops playing while hidden
+        window.contentView = nil
+    }
+
+    private func attachPanelWindow(key: String, screen: NSScreen, delegateToSkyLight: Bool) {
+        let frame = (isWindowExpanded || isLyricsLayout) ? screen.frame : compactFrame(on: screen)
+        panelScreens[key] = screen
+        updateExpandedCardPlacement(on: screen, forKey: key)
+
+        let window: BoringNotchSkyLightWindow
+        if let existing = panelWindows[key] {
+            window = existing
+        } else {
+            window = BoringNotchSkyLightWindow(
+                contentRect: frame,
+                styleMask: [.borderless, .nonactivatingPanel],
+                backing: .buffered,
+                defer: false
+            )
+            window.isReleasedWhenClosed = false
+            window.isOpaque = false
+            window.backgroundColor = .clear
+            window.hasShadow = false
+            panelWindows[key] = window
+        }
+
+        window.setFrame(frame, display: true)
+        let rootView = LockScreenPanelRootView(
+            screenKey: key,
+            onClosePreview: delegateToSkyLight ? nil : { [weak self] in
+                self?.hideFromLockScreen()
+            }
+        )
+        let host = LockScreenPassThroughHostingView(rootView: rootView)
+        host.frame = NSRect(origin: .zero, size: frame.size)
+        host.autoresizingMask = [.width, .height]
+        window.contentView = host
+
+        if delegateToSkyLight {
+            window.enableSkyLight()
+        } else {
+            window.disableSkyLight()
+        }
+        window.orderFrontRegardless()
+    }
+
     private func handleScreenParametersChanged() {
-        guard let window = panelWindow, window.isVisible else { return }
-        guard let screen = targetScreen() else {
+        guard hasVisiblePanel else { return }
+        let screens = eligibleScreens(delegateToSkyLight: isPresentedOnSkyLight)
+        guard !screens.isEmpty else {
             dismissPanelWindow()
             return
         }
-        panelScreen = screen
-        if isWindowExpanded || isLyricsLayout {
-            updateExpandedCardPlacement(on: screen)
-            window.setFrame(screen.frame, display: true)
-        } else {
-            window.setFrame(compactFrame(on: screen), display: true)
+
+        let validKeys = Set(screens.map(\.key))
+        for staleKey in Array(panelWindows.keys) where !validKeys.contains(staleKey) {
+            tearDownWindow(forKey: staleKey)
         }
+        if let revealed = revealedUnlockScreenKey, !validKeys.contains(revealed) {
+            hideUnlockZone(animated: false)
+        }
+
+        for (key, screen) in screens {
+            if let window = panelWindows[key], window.isVisible {
+                panelScreens[key] = screen
+                if isWindowExpanded || isLyricsLayout {
+                    updateExpandedCardPlacement(on: screen, forKey: key)
+                    window.setFrame(screen.frame, display: true)
+                } else {
+                    window.setFrame(compactFrame(on: screen), display: true)
+                }
+            } else {
+                attachPanelWindow(key: key, screen: screen, delegateToSkyLight: isPresentedOnSkyLight)
+            }
+        }
+        syncPrimaryCardPlacement(screens: screens)
         keepNotchAbovePanel()
     }
 
@@ -10046,20 +10528,63 @@ final class LockScreenMediaPanelManager: ObservableObject {
         return NSRect(x: originX, y: originY, width: envelopeWidth, height: envelopeHeight)
     }
 
-    private func updateExpandedCardPlacement(on screen: NSScreen) {
+    private func updateExpandedCardPlacement(on screen: NSScreen, forKey key: String) {
         let frame = compactFrame(on: screen)
-        cardBottomInset = frame.minY - screen.frame.minY
-        cardHorizontalOffset = frame.midX - screen.frame.midX
+        let placement = CardPlacement(
+            bottomInset: frame.minY - screen.frame.minY,
+            horizontalOffset: frame.midX - screen.frame.midX
+        )
+        cardPlacements[key] = placement
+    }
+
+    private func syncPrimaryCardPlacement(screens: [(key: String, screen: NSScreen)]? = nil) {
+        let primaryKey: String? = {
+            if let primary = targetScreen() {
+                let k = screenKey(for: primary)
+                if cardPlacements[k] != nil { return k }
+            }
+            return screens?.first?.key ?? cardPlacements.keys.sorted().first
+        }()
+        if let primaryKey, let placement = cardPlacements[primaryKey] {
+            cardBottomInset = placement.bottomInset
+            cardHorizontalOffset = placement.horizontalOffset
+        }
+    }
+
+    func cardBottomInset(for screenKey: String?) -> CGFloat {
+        if let screenKey, let placement = cardPlacements[screenKey] {
+            return placement.bottomInset
+        }
+        return cardBottomInset
+    }
+
+    func cardHorizontalOffset(for screenKey: String?) -> CGFloat {
+        if let screenKey, let placement = cardPlacements[screenKey] {
+            return placement.horizontalOffset
+        }
+        return cardHorizontalOffset
+    }
+
+    func isUnlockZoneRevealed(on screenKey: String?) -> Bool {
+        guard isUnlockZoneRevealed else { return false }
+        if let screenKey, let revealed = revealedUnlockScreenKey {
+            return screenKey == revealed
+        }
+        return true
     }
 
     private func applyPanelPosition() {
-        guard let window = panelWindow, window.isVisible, let screen = targetScreen() ?? panelScreen else { return }
-        panelScreen = screen
-        if isWindowExpanded || isLyricsLayout {
-            updateExpandedCardPlacement(on: screen)
-        } else {
-            window.setFrame(compactFrame(on: screen), display: true)
+        guard hasVisiblePanel else { return }
+        for (key, window) in panelWindows where window.isVisible {
+            guard let screen = resolveScreen(forKey: key) else { continue }
+            panelScreens[key] = screen
+            if isWindowExpanded || isLyricsLayout {
+                updateExpandedCardPlacement(on: screen, forKey: key)
+            } else {
+                window.setFrame(compactFrame(on: screen), display: true)
+            }
         }
+        syncPrimaryCardPlacement()
     }
 
     func toggleWallpaperMode() {
@@ -10074,6 +10599,13 @@ final class LockScreenMediaPanelManager: ObservableObject {
 
     /// Called whenever the current track gains or loses an animated artwork.
     func setAnimatedArtwork(_ url: URL?) {
+        if animatedArtworkURL == url {
+            if let url, wallpaperWanted, !isWallpaperMode {
+                wallpaperVideoURL = url
+                enterWallpaperMode()
+            }
+            return
+        }
         animatedArtworkURL = url
         wallpaperTransitionID += 1
         let transitionID = wallpaperTransitionID
@@ -10091,12 +10623,16 @@ final class LockScreenMediaPanelManager: ObservableObject {
 
     private func enterWallpaperMode() {
         // The lyrics layout already fills the screen and draws the animated artwork itself
-        guard !isLyricsLayout, !isWallpaperMode, let window = panelWindow, let screen = targetScreen() ?? panelScreen else { return }
-        panelScreen = screen
+        guard !isLyricsLayout, !isWallpaperMode, !panelWindows.isEmpty else { return }
         wallpaperTransitionID += 1
-        updateExpandedCardPlacement(on: screen)
+        for (key, window) in panelWindows {
+            guard let screen = resolveScreen(forKey: key) else { continue }
+            panelScreens[key] = screen
+            updateExpandedCardPlacement(on: screen, forKey: key)
+            window.setFrame(screen.frame, display: true)
+        }
+        syncPrimaryCardPlacement()
         isWindowExpanded = true
-        window.setFrame(screen.frame, display: true)
         keepNotchAbovePanel()
         withAnimation(.easeInOut(duration: 0.45)) {
             isWallpaperMode = true
@@ -10104,7 +10640,7 @@ final class LockScreenMediaPanelManager: ObservableObject {
     }
 
     private func exitWallpaperMode() {
-        guard isWallpaperMode, let window = panelWindow else { return }
+        guard isWallpaperMode, !panelWindows.isEmpty else { return }
         wallpaperTransitionID += 1
         let transitionID = wallpaperTransitionID
         hideUnlockZone(animated: true)
@@ -10114,8 +10650,9 @@ final class LockScreenMediaPanelManager: ObservableObject {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { [weak self] in
             guard let self, self.wallpaperTransitionID == transitionID, !self.isWallpaperMode else { return }
             self.isWindowExpanded = false
-            if let screen = self.targetScreen() ?? self.panelScreen {
-                self.panelScreen = screen
+            for (key, window) in self.panelWindows {
+                guard let screen = self.resolveScreen(forKey: key) else { continue }
+                self.panelScreens[key] = screen
                 window.setFrame(self.compactFrame(on: screen), display: true)
             }
         }
@@ -10126,6 +10663,7 @@ final class LockScreenMediaPanelManager: ObservableObject {
         isWallpaperMode = false
         isWindowExpanded = false
         isUnlockZoneRevealed = false
+        revealedUnlockScreenKey = nil
         unlockAutoCloseTask?.cancel()
         unlockAutoCloseTask = nil
         animatedArtworkURL = nil
@@ -10134,6 +10672,12 @@ final class LockScreenMediaPanelManager: ObservableObject {
 
     func shouldPassThroughToLoginWindow(viewPoint: NSPoint, in view: NSView) -> Bool {
         guard isUnlockZoneRevealed, (isLyricsLayout || isWallpaperMode) else { return false }
+        if let revealedKey = revealedUnlockScreenKey,
+           let targetWindow = panelWindows[revealedKey],
+           let viewWindow = view.window,
+           viewWindow !== targetWindow {
+            return false
+        }
         let windowPoint = view.superview?.convert(viewPoint, to: nil) ?? viewPoint
         let width = view.window?.frame.width ?? view.bounds.width
         return windowPoint.y >= 0
@@ -10141,10 +10685,14 @@ final class LockScreenMediaPanelManager: ObservableObject {
             && abs(windowPoint.x - width / 2) <= Self.unlockCutoutWidth / 2
     }
 
-    func revealUnlockZone() {
+    func revealUnlockZone(on screenKey: String? = nil) {
         guard isLyricsLayout || isWallpaperMode else { return }
-        if !isUnlockZoneRevealed {
+        let resolvedKey = screenKey
+            ?? screenEntry(containing: NSEvent.mouseLocation)?.key
+            ?? panelWindows.keys.sorted().first
+        if !isUnlockZoneRevealed || revealedUnlockScreenKey != resolvedKey {
             withAnimation(.spring(response: 0.30, dampingFraction: 0.92)) {
+                revealedUnlockScreenKey = resolvedKey
                 isUnlockZoneRevealed = true
             }
         }
@@ -10154,13 +10702,15 @@ final class LockScreenMediaPanelManager: ObservableObject {
     func hideUnlockZone(animated: Bool = true) {
         unlockAutoCloseTask?.cancel()
         unlockAutoCloseTask = nil
-        guard isUnlockZoneRevealed else { return }
+        guard isUnlockZoneRevealed || revealedUnlockScreenKey != nil else { return }
         if animated {
             withAnimation(.spring(response: 0.32, dampingFraction: 0.96)) {
                 isUnlockZoneRevealed = false
+                revealedUnlockScreenKey = nil
             }
         } else {
             isUnlockZoneRevealed = false
+            revealedUnlockScreenKey = nil
         }
     }
 
@@ -10199,31 +10749,47 @@ final class LockScreenMediaPanelManager: ObservableObject {
         }
     }
 
+    private func screenEntry(containing point: NSPoint) -> (key: String, screen: NSScreen)? {
+        for (key, window) in panelWindows where window.isVisible {
+            if let screen = panelScreens[key] ?? resolveScreen(forKey: key),
+               screen.frame.contains(point) {
+                return (key, screen)
+            }
+        }
+        return nil
+    }
+
     private func handleScreenMouseActivity(at mouse: NSPoint) {
-        guard panelWindow?.isVisible == true,
-              (isLyricsLayout || isWallpaperMode),
-              let screen = panelScreen ?? targetScreen() else { return }
+        guard hasVisiblePanel, (isLyricsLayout || isWallpaperMode) else { return }
 
-        let dx = abs(mouse.x - screen.frame.midX)
-        let dy = mouse.y - screen.frame.minY
+        let hoveredEntry = screenEntry(containing: mouse)
+        if let entry = hoveredEntry {
+            let dx = abs(mouse.x - entry.screen.frame.midX)
+            let dy = mouse.y - entry.screen.frame.minY
 
-        // Hovering the bottom-center password pill uncovers the native password field immediately
-        // so the user's very first click lands directly inside macOS's password input.
-        if !isUnlockZoneRevealed {
-            if dx <= 135 && dy >= 0 && dy <= 56 {
-                revealUnlockZone()
+            // Hovering the bottom-center password pill uncovers the native password field immediately
+            // so the user's very first click lands directly inside macOS's password input.
+            if (!isUnlockZoneRevealed || revealedUnlockScreenKey != entry.key),
+               dx <= 135 && dy >= 0 && dy <= 56 {
+                revealUnlockZone(on: entry.key)
                 return
             }
-        } else {
+        }
+
+        if isUnlockZoneRevealed {
             refreshUnlockAutoClose(for: mouse)
         }
     }
 
     private func refreshUnlockAutoClose(for mouse: NSPoint) {
-        guard isUnlockZoneRevealed, let screen = panelScreen ?? targetScreen() else { return }
+        guard isUnlockZoneRevealed else { return }
+        let activeScreen: NSScreen? = revealedUnlockScreenKey.flatMap { panelScreens[$0] ?? resolveScreen(forKey: $0) }
+            ?? targetScreen()
+        guard let screen = activeScreen else { return }
         let dx = abs(mouse.x - screen.frame.midX)
         let dy = mouse.y - screen.frame.minY
-        let insideBannerFrame = dx <= (Self.unlockCutoutWidth / 2 + 4)
+        let insideBannerFrame = screen.frame.contains(mouse)
+            && dx <= (Self.unlockCutoutWidth / 2 + 4)
             && dy >= 0
             && dy <= (Self.unlockCutoutHeight + 4)
 
@@ -10291,11 +10857,12 @@ final class LockScreenMediaPanelManager: ObservableObject {
         removeUnlockMouseMonitors()
         resetWallpaperMode()
         isLyricsLayout = false
-        guard let window = panelWindow else { return }
-        window.disableSkyLight()
-        window.orderOut(nil)
-        // Drop the SwiftUI tree so a looping artwork video stops playing while hidden
-        window.contentView = nil
+        for key in Array(panelWindows.keys) {
+            tearDownWindow(forKey: key)
+        }
+        panelWindows.removeAll()
+        panelScreens.removeAll()
+        cardPlacements.removeAll()
     }
 
     private func startObservingMediaForLockScreen() {
@@ -10317,10 +10884,10 @@ final class LockScreenMediaPanelManager: ObservableObject {
             if Self.hasActiveMedia() {
                 self.pendingDismissTask?.cancel()
                 self.pendingDismissTask = nil
-                if self.panelWindow?.isVisible != true {
+                if !self.hasVisiblePanel {
                     self.presentPanel(delegateToSkyLight: true)
                 }
-            } else if self.panelWindow?.isVisible == true, self.pendingDismissTask == nil {
+            } else if self.hasVisiblePanel, self.pendingDismissTask == nil {
                 self.pendingDismissTask = Task { [weak self] in
                     try? await Task.sleep(for: .seconds(2))
                     guard !Task.isCancelled, let self else { return }
@@ -10345,7 +10912,8 @@ final class LockScreenMediaPanelManager: ObservableObject {
     }
 
     private func presentPanel(delegateToSkyLight: Bool) {
-        guard let screen = targetScreen() else { return }
+        let screens = eligibleScreens(delegateToSkyLight: delegateToSkyLight)
+        guard !screens.isEmpty else { return }
         pendingDismissTask?.cancel()
         pendingDismissTask = nil
         resetWallpaperMode()
@@ -10355,16 +10923,7 @@ final class LockScreenMediaPanelManager: ObservableObject {
         // On every lock the wallpaper comes back by itself as soon as a track has an animated artwork;
         // tapping it away only lasts until the next lock
         wallpaperWanted = delegateToSkyLight && !lyricsLayout
-        panelScreen = screen
-        let frame: NSRect
-        if lyricsLayout {
-            // Without lyrics the layout falls back to the compact card, placed where the sliders say
-            updateExpandedCardPlacement(on: screen)
-            isWindowExpanded = true
-            frame = screen.frame
-        } else {
-            frame = compactFrame(on: screen)
-        }
+        isWindowExpanded = lyricsLayout
 
         if Self.hasActiveMedia()
             && MusicManager.shared.currentLyrics.isEmpty
@@ -10373,40 +10932,15 @@ final class LockScreenMediaPanelManager: ObservableObject {
             MusicManager.shared.refreshLyrics()
         }
 
-        let window: BoringNotchSkyLightWindow
-        if let existing = panelWindow {
-            window = existing
-        } else {
-            window = BoringNotchSkyLightWindow(
-                contentRect: frame,
-                styleMask: [.borderless, .nonactivatingPanel],
-                backing: .buffered,
-                defer: false
-            )
-            window.isReleasedWhenClosed = false
-            window.isOpaque = false
-            window.backgroundColor = .clear
-            window.hasShadow = false
-            panelWindow = window
+        let targetKeys = Set(screens.map(\.key))
+        for staleKey in Array(panelWindows.keys) where !targetKeys.contains(staleKey) {
+            tearDownWindow(forKey: staleKey)
         }
 
-        window.setFrame(frame, display: true)
-        let rootView = LockScreenPanelRootView(
-            onClosePreview: delegateToSkyLight ? nil : { [weak self] in
-                self?.hideFromLockScreen()
-            }
-        )
-        let host = LockScreenPassThroughHostingView(rootView: rootView)
-        host.frame = NSRect(origin: .zero, size: frame.size)
-        host.autoresizingMask = [.width, .height]
-        window.contentView = host
-
-        if delegateToSkyLight {
-            window.enableSkyLight()
-        } else {
-            window.disableSkyLight()
+        for (key, screen) in screens {
+            attachPanelWindow(key: key, screen: screen, delegateToSkyLight: delegateToSkyLight)
         }
-        window.orderFrontRegardless()
+        syncPrimaryCardPlacement(screens: screens)
         keepNotchAbovePanel()
         installUnlockMouseMonitors()
     }
@@ -10415,9 +10949,13 @@ final class LockScreenMediaPanelManager: ObservableObject {
     /// used to cover the notch. Once the animated artwork fills the screen, volume and brightness HUDs
     /// became invisible on the lock screen. Keep the panel one level below and re-raise the notch.
     private func keepNotchAbovePanel() {
-        guard let panelWindow else { return }
-        panelWindow.level = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)
-        for notchWindow in NotchSpaceManager.shared.notchSpace.windows where notchWindow !== panelWindow {
+        guard !panelWindows.isEmpty else { return }
+        let panelSet = Set(panelWindows.values.map { ObjectIdentifier($0) })
+        let targetLevel = NSWindow.Level(rawValue: NSWindow.Level.mainMenu.rawValue + 2)
+        for window in panelWindows.values {
+            window.level = targetLevel
+        }
+        for notchWindow in NotchSpaceManager.shared.notchSpace.windows where !panelSet.contains(ObjectIdentifier(notchWindow)) {
             notchWindow.orderFrontRegardless()
         }
     }
@@ -10425,6 +10963,7 @@ final class LockScreenMediaPanelManager: ObservableObject {
 
 struct LockScreenMediaPanelView: View {
     @ObservedObject var musicManager = MusicManager.shared
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @Default(.lockScreenShowLyrics) private var lockScreenShowLyrics
     @State private var isArtworkExpanded: Bool = false
     @State private var showAudioDrawer: Bool = false
@@ -10432,7 +10971,10 @@ struct LockScreenMediaPanelView: View {
     var onClosePreview: (() -> Void)? = nil
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 0.2, paused: !musicManager.isPlaying)) { context in
+        TimelineView(.animation(
+            minimumInterval: coordinator.isLowPowerMode ? 0.5 : 0.2,
+            paused: !musicManager.isPlaying || coordinator.isDisplayAsleep
+        )) { context in
             LockScreenMediaCardContainer(
                 currentDate: context.date,
                 showLyricsCard: lockScreenShowLyrics,
@@ -11242,6 +11784,7 @@ struct LockScreenPanelRootView: View {
     @ObservedObject private var musicManager = MusicManager.shared
     @ObservedObject private var artworkService = AnimatedArtworkService.shared
     @Default(.lockScreenAnimatedArtwork) private var animatedArtworkEnabled
+    var screenKey: String? = nil
     var onClosePreview: (() -> Void)? = nil
 
     private var trackKey: String {
@@ -11265,12 +11808,17 @@ struct LockScreenPanelRootView: View {
         manager.isLyricsLayout || manager.isWallpaperMode
     }
 
+    private var isUnlockCutoutRevealedHere: Bool {
+        manager.isUnlockZoneRevealed(on: screenKey)
+    }
+
     private var compactCardBottomPadding: CGFloat {
         guard manager.isWindowExpanded else { return 0 }
-        if manager.isWallpaperMode && manager.isUnlockZoneRevealed {
-            return max(manager.cardBottomInset, LockScreenMediaPanelManager.unlockCutoutHeight + 14)
+        let baseInset = manager.cardBottomInset(for: screenKey)
+        if manager.isWallpaperMode && isUnlockCutoutRevealedHere {
+            return max(baseInset, LockScreenMediaPanelManager.unlockCutoutHeight + 14)
         }
-        return manager.cardBottomInset
+        return baseInset
     }
 
     var body: some View {
@@ -11278,6 +11826,7 @@ struct LockScreenPanelRootView: View {
             if manager.isLyricsLayout {
                 LockScreenLyricsLayoutView(
                     trackKey: trackKey,
+                    screenKey: screenKey,
                     onClosePreview: onClosePreview
                 )
             } else {
@@ -11292,13 +11841,13 @@ struct LockScreenPanelRootView: View {
 
                 LockScreenMediaPanelView(onClosePreview: onClosePreview)
                     .padding(.bottom, compactCardBottomPadding)
-                    .offset(x: manager.isWindowExpanded ? manager.cardHorizontalOffset : 0)
-                    .animation(.spring(response: 0.34, dampingFraction: 0.9), value: manager.isUnlockZoneRevealed)
+                    .offset(x: manager.isWindowExpanded ? manager.cardHorizontalOffset(for: screenKey) : 0)
+                    .animation(.spring(response: 0.34, dampingFraction: 0.9), value: isUnlockCutoutRevealedHere)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
         .overlay(alignment: .bottom) {
-            if isFullScreenSurface && manager.isUnlockZoneRevealed {
+            if isFullScreenSurface && isUnlockCutoutRevealedHere {
                 UnevenRoundedRectangle(
                     topLeadingRadius: LockScreenMediaPanelManager.unlockCornerRadius,
                     bottomLeadingRadius: 0,
@@ -11341,7 +11890,7 @@ struct LockScreenPanelRootView: View {
 
     @ViewBuilder
     private var unlockOverlayChrome: some View {
-        if manager.isUnlockZoneRevealed {
+        if isUnlockCutoutRevealedHere {
             UnevenRoundedRectangle(
                 topLeadingRadius: LockScreenMediaPanelManager.unlockCornerRadius,
                 bottomLeadingRadius: 0,
@@ -11365,7 +11914,7 @@ struct LockScreenPanelRootView: View {
             .transition(.move(edge: .bottom).combined(with: .opacity))
         } else {
             Button {
-                manager.revealUnlockZone()
+                manager.revealUnlockZone(on: screenKey)
             } label: {
                 HStack(spacing: 6) {
                     Image(systemName: "lock.fill")
@@ -12326,7 +12875,9 @@ struct LockScreenLyricsLayoutView: View {
     @ObservedObject private var manager = LockScreenMediaPanelManager.shared
     @ObservedObject private var musicManager = MusicManager.shared
     @ObservedObject private var artworkService = AnimatedArtworkService.shared
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     let trackKey: String
+    var screenKey: String? = nil
     var onClosePreview: (() -> Void)?
 
     @State private var showRemainingTime = true
@@ -12393,7 +12944,7 @@ struct LockScreenLyricsLayoutView: View {
         let horizontal = CGFloat(min(max(horizontalPosition, 0), 1))
         let vertical = CGFloat(min(max(verticalPosition, 0), 1))
         let x = sideMargin + horizontalRange * horizontal + playerSize.width / 2
-        let minClearance: CGFloat = (!showsLyrics && manager.isUnlockZoneRevealed)
+        let minClearance: CGFloat = (!showsLyrics && manager.isUnlockZoneRevealed(on: screenKey))
             ? (LockScreenMediaPanelManager.unlockCutoutHeight + 24)
             : bottomMargin
         if hasMotionArtwork {
@@ -12441,7 +12992,7 @@ struct LockScreenLyricsLayoutView: View {
             }
             .animation(.spring(response: 0.6, dampingFraction: 0.86), value: showsLyrics)
             .animation(.spring(response: 0.6, dampingFraction: 0.86), value: hasMotionArtwork)
-            .animation(.spring(response: 0.34, dampingFraction: 0.9), value: manager.isUnlockZoneRevealed)
+            .animation(.spring(response: 0.34, dampingFraction: 0.9), value: manager.isUnlockZoneRevealed(on: screenKey))
         }
         .ignoresSafeArea()
         .onPreferenceChange(LockScreenPlayerSizeKey.self) { playerSize = $0 }
@@ -12517,7 +13068,10 @@ struct LockScreenLyricsLayoutView: View {
                 }
             }
 
-            TimelineView(.animation(minimumInterval: 0.25, paused: !musicManager.isPlaying)) { context in
+            TimelineView(.animation(
+                minimumInterval: coordinator.isLowPowerMode ? 0.5 : 0.25,
+                paused: !musicManager.isPlaying || coordinator.isDisplayAsleep
+            )) { context in
                 LockScreenScrubBar(
                     elapsed: musicManager.estimatedPlaybackPosition(at: context.date),
                     duration: musicManager.songDuration,
@@ -12676,6 +13230,7 @@ private struct LyricLineHeightsKey: PreferenceKey {
 /// distance to the active one.
 private struct LockScreenFullLyricsView: View {
     @ObservedObject private var musicManager = MusicManager.shared
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @Default(.lyricsEstimateWordTiming) private var estimateWordTiming
     let lines: [FullScreenLyricLine]
     let isSynced: Bool
@@ -12702,9 +13257,12 @@ private struct LockScreenFullLyricsView: View {
             list(active: activeLineIndex, size: geo.size)
         }
         .background(
-            // Evaluate a lightweight 30 Hz index check in a zero-cost background view (sub-16 ms scroll reaction)
+            // Evaluate a lightweight 30 Hz (15 Hz in Low Power Mode) index check in a zero-cost background view
             // and never mutate state mid-scroll: each row pauses its own TimelineView locally once settled.
-            TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !musicManager.isPlaying)) { context in
+            TimelineView(.animation(
+                minimumInterval: coordinator.isLowPowerMode ? (1.0 / 15.0) : (1.0 / 30.0),
+                paused: !musicManager.isPlaying || coordinator.isDisplayAsleep
+            )) { context in
                 Color.clear
                     .onChange(of: context.date) { _, now in
                         let lead = isSynced && musicManager.isPlaying ? Self.scrollLeadTime : 0
@@ -12930,6 +13488,7 @@ private struct LockScreenFullLyricsView: View {
 /// into or out of the active slot keeps one persistent layer and spring velocity with zero view swap.
 private struct LockScreenKaraokeLine: View {
     @ObservedObject private var musicManager = MusicManager.shared
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     @Default(.lockScreenFullScreenLetterAnimation) private var animateLetters
     let text: String
     let start: Double
@@ -12967,8 +13526,11 @@ private struct LockScreenKaraokeLine: View {
                     )
                 }
                 let renderedText = Self.taggedText(timedPieces)
-                // Unthrottled `.animation` locks 1:1 to CADisplayLink VSync (60/120 Hz) without beat-frequency drops
-                TimelineView(.animation(paused: isPaused)) { context in
+                // Unthrottled `.animation` locks 1:1 to CADisplayLink VSync (60/120 Hz); throttle to 20 Hz in Low Power Mode
+                TimelineView(.animation(
+                    minimumInterval: coordinator.isLowPowerMode ? (1.0 / 20.0) : nil,
+                    paused: isPaused || coordinator.isDisplayAsleep
+                )) { context in
                     let elapsed = musicManager.smoothedPlaybackPosition(at: context.date)
                     let settle = Self.settleProgress(isActive: isActive, deactivatedAt: deactivatedAt, now: context.date)
                     renderedText
@@ -12984,7 +13546,10 @@ private struct LockScreenKaraokeLine: View {
                         ))
                 }
             } else {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: isPaused)) { context in
+                TimelineView(.animation(
+                    minimumInterval: coordinator.isLowPowerMode ? (1.0 / 15.0) : (1.0 / 30.0),
+                    paused: isPaused || coordinator.isDisplayAsleep
+                )) { context in
                     let elapsed = musicManager.smoothedPlaybackPosition(at: context.date)
                     let settle = Self.settleProgress(isActive: isActive, deactivatedAt: deactivatedAt, now: context.date)
                     if !isActive && settle >= 0.999 {
@@ -13459,6 +14024,7 @@ private struct KaraokeGlyphRenderer: TextRenderer {
 /// away just before the next line.
 private struct LockScreenInterludeDots: View {
     @ObservedObject private var musicManager = MusicManager.shared
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
     let start: Double
     let end: Double
     let isActive: Bool
@@ -13466,7 +14032,10 @@ private struct LockScreenInterludeDots: View {
     private static let dotSize: CGFloat = 15
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0, paused: !isActive || !musicManager.isPlaying)) { context in
+        TimelineView(.animation(
+            minimumInterval: coordinator.isLowPowerMode ? (1.0 / 15.0) : (1.0 / 30.0),
+            paused: !isActive || !musicManager.isPlaying || coordinator.isDisplayAsleep
+        )) { context in
             let elapsed = musicManager.smoothedPlaybackPosition(at: context.date)
             let progress = min(1, max(0, (elapsed - start) / max(0.5, end - start)))
             let exit = min(1, max(0, (end - elapsed) / 0.45))
@@ -14032,6 +14601,8 @@ final class LoopingArtworkVideoNSView: NSView {
 /// Small animated pixel character shown next to an agent: walks while the agent works,
 /// waves when the agent is done and waiting, sleeps when the session is inactive.
 struct AgentPixelMascot: View {
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let kind: AgentKind
     let isWorking: Bool
     let isActive: Bool
@@ -14155,17 +14726,18 @@ struct AgentPixelMascot: View {
     }
 
     private var frameInterval: Double {
-        isWorking ? 0.22 : 0.48
+        let base = isWorking ? 0.22 : 0.48
+        return coordinator.isLowPowerMode ? base * 2.0 : base
     }
 
     var body: some View {
         Group {
-            if isActive {
+            if isActive && !reduceMotion && !coordinator.isDisplayAsleep {
                 TimelineView(.periodic(from: .now, by: frameInterval)) { context in
                     canvas(tick: Int(context.date.timeIntervalSinceReferenceDate / frameInterval))
                 }
             } else {
-                canvas(tick: nil)
+                canvas(tick: isActive ? 0 : nil)
             }
         }
         .frame(width: CGFloat(Self.columns) * pixel, height: CGFloat(Self.rows + 1) * pixel)
@@ -14187,7 +14759,7 @@ struct AgentPixelMascot: View {
             // Done and waiting for the user: wave hello
             grid = odd ? sprite.wave : sprite.base
         }
-        let eyesClosed = tick == nil || ((tick ?? 0) % 14 == 0)
+        let eyesClosed = tick.map { $0 > 0 && ($0 % 14 == 0) } ?? true
         let bob: CGFloat = (isWorking && odd) ? 0 : 1
 
         return Canvas { context, _ in
@@ -14245,26 +14817,36 @@ struct AgentStepMarker: View {
 
 /// Indeterminate progress bar sliding along the bottom of the active file pill.
 struct AgentActivityBar: View {
+    @ObservedObject private var coordinator = BoringViewCoordinator.shared
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let color: Color
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-            let progress = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
-            GeometryReader { geo in
-                let segment = geo.size.width * 0.35
-                ZStack(alignment: .leading) {
-                    Rectangle()
-                        .fill(color.opacity(0.14))
-                    Capsule()
-                        .fill(
-                            LinearGradient(
-                                colors: [color.opacity(0), color, color.opacity(0)],
-                                startPoint: .leading,
-                                endPoint: .trailing
+        if reduceMotion {
+            Rectangle()
+                .fill(color.opacity(0.45))
+        } else {
+            TimelineView(.animation(
+                minimumInterval: coordinator.isLowPowerMode ? (1.0 / 15.0) : (1.0 / 30.0),
+                paused: coordinator.isDisplayAsleep
+            )) { context in
+                let progress = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.6) / 1.6
+                GeometryReader { geo in
+                    let segment = geo.size.width * 0.35
+                    ZStack(alignment: .leading) {
+                        Rectangle()
+                            .fill(color.opacity(0.14))
+                        Capsule()
+                            .fill(
+                                LinearGradient(
+                                    colors: [color.opacity(0), color, color.opacity(0)],
+                                    startPoint: .leading,
+                                    endPoint: .trailing
+                                )
                             )
-                        )
-                        .frame(width: segment)
-                        .offset(x: -segment + (geo.size.width + segment) * CGFloat(progress))
+                            .frame(width: segment)
+                            .offset(x: -segment + (geo.size.width + segment) * CGFloat(progress))
+                    }
                 }
             }
         }
@@ -14359,7 +14941,7 @@ final class AgentSpeechBubbleController: ObservableObject {
         sessionTitle: String = "",
         sessionID: String? = nil
     ) {
-        guard openNotches.allObjects.isEmpty else { return }
+        guard !BoringViewCoordinator.shared.shouldSuspendBackgroundMonitors, openNotches.allObjects.isEmpty else { return }
         let message: String
         switch reason {
         case .finished:
