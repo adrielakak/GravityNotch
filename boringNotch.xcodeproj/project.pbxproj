@@ -338,6 +338,7 @@
 		11F748502EC9AABA00F841DB /* BoringNotchXPCHelper */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (11F7485C2EC9AABA00F841DB /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = BoringNotchXPCHelper; sourceTree = "<group>"; };
 		A7F100012F0B000100C8E101 /* Features */ = {isa = PBXFileSystemSynchronizedRootGroup; exceptions = (A7F100022F0B000100C8E101 /* PBXFileSystemSynchronizedBuildFileExceptionSet */, ); explicitFileTypes = {}; explicitFolders = (); path = Features; sourceTree = "<group>"; };
 		A7F100112F0B000100C8E101 /* boringNotchTests */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = boringNotchTests; sourceTree = "<group>"; };
+		A7F100202F0B000100C8E101 /* FeaturesCore */ = {isa = PBXFileSystemSynchronizedRootGroup; explicitFileTypes = {}; explicitFolders = (); path = FeaturesCore; sourceTree = "<group>"; };
 /* End PBXFileSystemSynchronizedRootGroup section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -585,6 +586,7 @@
 			isa = PBXGroup;
 			children = (
 				A7F100012F0B000100C8E101 /* Features */,
+				A7F100202F0B000100C8E101 /* FeaturesCore */,
 				11F748672EC9AC9600F841DB /* XPCHelperClient */,
 				116398942DF5D6B40052E6AF /* Providers */,
 				14288DE22C6E016F00B9F80C /* observers */,
@@ -826,6 +828,7 @@
 			fileSystemSynchronizedGroups = (
 				112FB72F2CCF12CC0015238C /* private */,
 				A7F100012F0B000100C8E101 /* Features */,
+				A7F100202F0B000100C8E101 /* FeaturesCore */,
 			);
 			name = boringNotch;
 			packageProductDependencies = (
@@ -860,6 +863,7 @@
 			);
 			fileSystemSynchronizedGroups = (
 				A7F100112F0B000100C8E101 /* boringNotchTests */,
+				A7F100202F0B000100C8E101 /* FeaturesCore */,
 			);
 			name = boringNotchTests;
 			packageProductDependencies = (
