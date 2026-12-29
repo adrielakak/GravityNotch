@@ -110,11 +110,19 @@ final class MediaKeyInterceptor: ObservableObject {
         )
     }
 
+    private static let probeQueue = DispatchQueue(
+        label: "com.gravitynotch.TrustSubprocessProbe",
+        qos: .userInitiated,
+        attributes: .concurrent
+    )
+
     /// Both AXIsProcessTrusted() and CGPreflightPostEventAccess() cache `true` per process for its
     /// entire lifetime on macOS Tahoe, so removing the app with "-" leaves in-process checks returning true.
     /// Spawning a short-lived self-probe (--check-post-event) gives a fresh PID that hits tccd directly
     /// with the exact same bundle ID and ad-hoc cdhash.
+    /// Must NEVER be called on the main thread (use `isTrustedFreshViaSubprocessAsync()` from async/@MainActor contexts).
     static func isTrustedFreshViaSubprocess() -> Bool {
+        assert(!Thread.isMainThread, "isTrustedFreshViaSubprocess() must never run synchronously on the main thread")
         guard let execURL = Bundle.main.executableURL else {
             return CGPreflightPostEventAccess()
         }
@@ -140,6 +148,16 @@ final class MediaKeyInterceptor: ObservableObject {
         return process.terminationStatus == 0
     }
 
+    /// Runs `isTrustedFreshViaSubprocess()` off-main on a dedicated GCD probe queue so neither
+    /// `@MainActor` nor the Swift Concurrency cooperative thread pool is ever blocked.
+    static func isTrustedFreshViaSubprocessAsync() async -> Bool {
+        await withCheckedContinuation { continuation in
+            probeQueue.async {
+                continuation.resume(returning: isTrustedFreshViaSubprocess())
+            }
+        }
+    }
+
     static func isTrustedForActiveTap() -> Bool {
         CGPreflightPostEventAccess()
     }
@@ -158,8 +176,8 @@ final class MediaKeyInterceptor: ObservableObject {
 
     // MARK: - Accessibility Permissions
 
-    func checkAccessibilityPermission() -> Bool {
-        Self.isTrustedFreshViaSubprocess()
+    func checkAccessibilityPermission() async -> Bool {
+        await Self.isTrustedFreshViaSubprocessAsync()
     }
 
     func requestAccessibilityAuthorization() {
@@ -294,12 +312,16 @@ final class MediaKeyInterceptor: ObservableObject {
                 return
             }
             // If the tap dropped transiently (e.g. wake from sleep or timeout burst) while trust holds,
-            // recover automatically instead of staying permanently stuck in degraded mode.
+            // verify freshly here on watchdogQueue (never synchronously on main) before recovering.
             if hudEnabled && cachedTrustForCallback && !isSafetyHoldActive && (now - lastTapRecoveryAttempt) >= 2.0 {
                 lastTapRecoveryAttempt = now
-                lastTrustConfirmation = now
+                let trusted = Self.isTrustedFreshViaSubprocess()
+                cachedTrustForCallback = trusted
+                if trusted {
+                    lastTrustConfirmation = CFAbsoluteTimeGetCurrent()
+                }
                 DispatchQueue.main.async { [weak self] in
-                    self?.applyTrustState(true, freshVerified: false)
+                    self?.applyTrustState(trusted, freshVerified: true)
                 }
             }
             return
@@ -394,7 +416,7 @@ final class MediaKeyInterceptor: ObservableObject {
             return
         }
 
-        let trusted = checkAccessibilityPermission()
+        let trusted = await checkAccessibilityPermission()
         let listenPreflight = CGPreflightListenEventAccess()
         Self.logger.info("Starting MediaKeyInterceptor (PostEventAccess=\(trusted, privacy: .public), CGPreflightListenEventAccess=\(listenPreflight, privacy: .public))")
 
@@ -445,7 +467,7 @@ final class MediaKeyInterceptor: ObservableObject {
         guard Defaults[.hudReplacement] else { return }
         Task.detached(priority: .userInitiated) { [weak self] in
             guard let self else { return }
-            let trusted = Self.isTrustedFreshViaSubprocess()
+            let trusted = await Self.isTrustedFreshViaSubprocessAsync()
             await MainActor.run {
                 self.applyTrustState(trusted, freshVerified: true)
             }
@@ -470,21 +492,18 @@ final class MediaKeyInterceptor: ObservableObject {
 
     @discardableResult
     private func installEventTapIfAuthorized(trustAlreadyVerified: Bool = false) -> Bool {
-        let trusted = trustAlreadyVerified ? true : Self.isTrustedFreshViaSubprocess()
-        cachedTrustForCallback = trusted
-        guard trusted else {
-            Self.logger.warning("installEventTapIfAuthorized aborted: CGPreflightPostEventAccess=false")
-            if hasTapReference {
-                tearDownActiveTap(reason: "Permission check failed", enterSafetyHold: false)
-            }
-            installPassiveMonitorsIfNeeded()
-            Task { @MainActor in
-                self.isAccessibilityGranted = false
-                self.isTapActive = false
-                self.isDegradedMode = Defaults[.hudReplacement]
+        guard trustAlreadyVerified else {
+            // Never block the caller (especially @MainActor) with a synchronous subprocess probe.
+            Task { [weak self] in
+                guard let self else { return }
+                let trusted = await Self.isTrustedFreshViaSubprocessAsync()
+                await MainActor.run {
+                    self.applyTrustState(trusted, freshVerified: true)
+                }
             }
             return false
         }
+        cachedTrustForCallback = true
 
         stateLock.lock()
         if isInstallingTap {

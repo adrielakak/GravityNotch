@@ -29290,6 +29290,150 @@
           }
         }
       }
+    },
+    "Toggle Agents:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Agents:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher Agents :"
+          }
+        }
+      }
+    },
+    "Capture Screen Text (OCR):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture Screen Text (OCR):"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturer le texte à l'écran (OCR) :"
+          }
+        }
+      }
+    },
+    "Upload Publicly to 0x0.st?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload Publicly to 0x0.st?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléverser publiquement sur 0x0.st ?"
+          }
+        }
+      }
+    },
+    "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sera téléversé sur l'hébergeur public tiers 0x0.st. Toute personne disposant du lien pourra le télécharger. Continuer ?"
+          }
+        }
+      }
+    },
+    "%lld items (archived as ZIP)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld items (archived as ZIP)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld éléments (archivés en ZIP)"
+          }
+        }
+      }
+    },
+    "Upload Publicly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload Publicly"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléverser publiquement"
+          }
+        }
+      }
+    },
+    "Quickshare Link Copied!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quickshare Link Copied!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien Quickshare copié !"
+          }
+        }
+      }
+    },
+    "Quickshare Upload Failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quickshare Upload Failed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec du téléversement Quickshare"
+          }
+        }
+      }
+    },
+    "Open in Browser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Browser"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans le navigateur"
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

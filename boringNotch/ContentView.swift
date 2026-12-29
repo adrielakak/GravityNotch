@@ -16,6 +16,7 @@ import SwiftUIIntrospect
 @MainActor
 struct ContentView: View {
     @EnvironmentObject var vm: BoringViewModel
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @ObservedObject var coordinator = BoringViewCoordinator.shared
     @ObservedObject var musicManager = MusicManager.shared
@@ -61,8 +62,30 @@ struct ContentView: View {
     @Default(.notchCustomColorData) var notchCustomColorData
     @Default(.notchTintIntensity) var notchTintIntensity
 
-    // Shared interactive spring for movement/resizing to avoid conflicting animations
-    private let animationSpring = Animation.interactiveSpring(response: 0.38, dampingFraction: 0.8, blendDuration: 0)
+    // Harmonized Apple-native critically damped springs (0.92–1.0 damping) with Reduce Motion fallbacks
+    private var animationSpring: Animation {
+        reduceMotion
+            ? .easeInOut(duration: 0.16)
+            : .spring(response: 0.34, dampingFraction: 0.94, blendDuration: 0)
+    }
+
+    private var closeAnimationSpring: Animation {
+        reduceMotion
+            ? .easeInOut(duration: 0.14)
+            : .spring(response: 0.36, dampingFraction: 1.0, blendDuration: 0)
+    }
+
+    private var liveActivitySpring: Animation {
+        reduceMotion
+            ? .easeInOut(duration: 0.16)
+            : .spring(response: 0.36, dampingFraction: 0.94, blendDuration: 0)
+    }
+
+    private var gestureReleaseSpring: Animation {
+        reduceMotion
+            ? .easeOut(duration: 0.12)
+            : .interactiveSpring(response: 0.30, dampingFraction: 0.92, blendDuration: 0)
+    }
 
     private let extendedHoverPadding: CGFloat = 30
     private let zeroHeightHoverPadding: CGFloat = 10
@@ -187,11 +210,11 @@ struct ContentView: View {
     }
 
     var body: some View {
-        // Calculate scale based on gesture progress only
+        // Calculate scale from rubber-banded gesture progress (disabled under Reduce Motion)
         let gestureScale: CGFloat = {
-            guard gestureProgress != 0 else { return 1.0 }
-            let scaleFactor = 1.0 + gestureProgress * 0.01
-            return max(0.6, scaleFactor)
+            guard !reduceMotion, gestureProgress != 0 else { return 1.0 }
+            let scaleFactor = 1.0 + gestureProgress * 0.008
+            return min(max(scaleFactor, 0.90), 1.08)
         }()
         
         ZStack(alignment: .top) {
@@ -244,18 +267,14 @@ struct ContentView: View {
                 mainLayout
                     .frame(height: vm.notchState == .open ? vm.notchSize.height : nil, alignment: .top)
                     .conditionalModifier(true) { view in
-                        let openAnimation = Animation.spring(response: 0.42, dampingFraction: 0.8, blendDuration: 0)
-                        let closeAnimation = Animation.spring(response: 0.45, dampingFraction: 1.0, blendDuration: 0)
-                        let bluetoothAnimation = Animation.spring(response: 0.40, dampingFraction: 0.84, blendDuration: 0)
-                        
                         return view
-                            .animation(vm.notchState == .open ? openAnimation : closeAnimation, value: vm.notchState)
-                            .animation(bluetoothAnimation, value: shouldShowBluetoothLiveActivity)
-                            .animation(bluetoothAnimation, value: shouldShowListeningModeLiveActivity)
-                            .animation(bluetoothAnimation, value: shouldShowSystemNotificationLiveActivity)
-                            .animation(bluetoothAnimation, value: shouldShowBatteryNotification)
-                            .animation(bluetoothAnimation, value: shouldShowTimerLiveActivity)
-                            .animation(.smooth, value: gestureProgress)
+                            .animation(vm.notchState == .open ? animationSpring : closeAnimationSpring, value: vm.notchState)
+                            .animation(liveActivitySpring, value: shouldShowBluetoothLiveActivity)
+                            .animation(liveActivitySpring, value: shouldShowListeningModeLiveActivity)
+                            .animation(liveActivitySpring, value: shouldShowSystemNotificationLiveActivity)
+                            .animation(liveActivitySpring, value: shouldShowBatteryNotification)
+                            .animation(liveActivitySpring, value: shouldShowTimerLiveActivity)
+                            .animation(reduceMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.96), value: gestureProgress)
                     }
                     .contentShape(Rectangle())
                     .onHover { hovering in
@@ -336,12 +355,12 @@ struct ContentView: View {
                     }
                     .onChange(of: vm.notchState) { _, newState in
                         if gestureProgress != .zero {
-                            withAnimation(animationSpring) {
+                            withAnimation(gestureReleaseSpring) {
                                 gestureProgress = .zero
                             }
                         }
                         if newState == .closed && isHovering {
-                            withAnimation {
+                            withAnimation(animationSpring) {
                                 isHovering = false
                             }
                         }
@@ -389,7 +408,7 @@ struct ContentView: View {
             y: gestureScale,
             anchor: .top
         )
-        .animation(.smooth, value: gestureProgress)
+        .animation(reduceMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.96), value: gestureProgress)
         .background(dragDetector)
         .preferredColorScheme(.dark)
         .environmentObject(vm)
@@ -489,7 +508,7 @@ struct ContentView: View {
                             .clipped()
                         }
                         .frame(height: earHeight, alignment: .center)
-                        .animation(.spring(response: 0.36, dampingFraction: 0.88), value: isHovering)
+                        .animation(liveActivitySpring, value: isHovering)
                       } else if coordinator.expandingView.type == .updateReady && coordinator.expandingView.show
                                     && vm.notchState == .closed {
                           UpdateReadyClosedView(
@@ -532,7 +551,7 @@ struct ContentView: View {
                               closedHeight: vm.effectiveClosedNotchHeight,
                               centerSpacerWidth: vm.closedNotchSize.width + -cornerRadiusInsets.closed.top
                           )
-                          .transition(.opacity.combined(with: .scale(scale: 0.95)))
+                          .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
                       } else if shouldShowMusicLiveActivity {
                           MusicLiveActivity()
                               .frame(alignment: .center)
@@ -541,7 +560,7 @@ struct ContentView: View {
                        } else if vm.notchState == .open {
                            BoringHeader()
                                .frame(height: max(24, vm.effectiveClosedNotchHeight))
-                               .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
+                               .opacity((!reduceMotion && gestureProgress != 0) ? 1.0 - min(abs(gestureProgress) * 0.035, 0.22) : 1.0)
                        } else {
                            Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
                        }
@@ -611,13 +630,15 @@ struct ContentView: View {
                     }
                 }
                 .transition(
-                    .scale(scale: 0.8, anchor: .top)
-                    .combined(with: .opacity)
-                    .animation(.smooth(duration: 0.35))
+                    reduceMotion
+                        ? .opacity.animation(.easeInOut(duration: 0.16))
+                        : .scale(scale: 0.94, anchor: .top)
+                            .combined(with: .opacity)
+                            .animation(.spring(response: 0.32, dampingFraction: 0.96))
                 )
                 .zIndex(1)
                 .allowsHitTesting(vm.notchState == .open)
-                .opacity(gestureProgress != 0 ? 1.0 - min(abs(gestureProgress) * 0.1, 0.3) : 1.0)
+                .opacity((!reduceMotion && gestureProgress != 0) ? 1.0 - min(abs(gestureProgress) * 0.035, 0.22) : 1.0)
             }
         }
     }
@@ -710,7 +731,7 @@ struct ContentView: View {
                             .frame(width: 12, height: 12)
                             .background(Circle().fill(Color.black.opacity(0.88)))
                             .offset(x: 2, y: 2)
-                            .transition(.scale.combined(with: .opacity))
+                            .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
                     }
                 }
 
@@ -765,7 +786,7 @@ struct ContentView: View {
             HStack {
                 if isAutoMixing {
                     AutoMixAlchemyRingsView(diameter: 11.5, accent: ringColor)
-                        .transition(.opacity.combined(with: .scale(scale: 0.85)))
+                        .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85)))
                 } else if useMusicVisualizer {
                     AudioSpectrumView(
                         isPlaying: $musicManager.isPlaying,
@@ -780,12 +801,12 @@ struct ContentView: View {
                         .transition(.opacity)
                 }
             }
-            .animation(.spring(response: 0.38, dampingFraction: 0.92), value: isAutoMixing)
+            .animation(liveActivitySpring, value: isAutoMixing)
             .frame(
                 width: max(
                     0,
                     vm.effectiveClosedNotchHeight - 12
-                        + gestureProgress / 2
+                        + (reduceMotion ? 0 : gestureProgress / 2)
                 ),
                 height: max(
                     0,
@@ -940,22 +961,33 @@ struct ContentView: View {
 
     // MARK: - Gesture Handling
 
+    /// Progressive Apple-style rubber-band damping (c = 0.55) for soft boundary resistance.
+    private func rubberBand(_ offset: CGFloat, dimension: CGFloat, constant: CGFloat = 0.55) -> CGFloat {
+        guard dimension > 0, offset != 0 else { return 0 }
+        let magnitude = abs(offset)
+        let damped = (magnitude * dimension * constant) / (dimension + constant * magnitude)
+        return offset >= 0 ? damped : -damped
+    }
+
     private func handleDownGesture(translation: CGFloat, phase: NSEvent.Phase) {
         if phase == .ended || phase == .cancelled {
-            withAnimation(animationSpring) { gestureProgress = .zero }
+            withAnimation(gestureReleaseSpring) { gestureProgress = .zero }
             return
         }
         guard vm.notchState == .closed else { return }
 
-        withAnimation(animationSpring) {
-            gestureProgress = (translation / Defaults[.gestureSensitivity]) * 20
+        let sensitivity = max(Defaults[.gestureSensitivity], 1)
+        let rawProgress = (translation / sensitivity) * 18
+
+        if !reduceMotion {
+            gestureProgress = rubberBand(rawProgress, dimension: 16)
         }
 
-        if translation > Defaults[.gestureSensitivity] {
+        if translation > sensitivity {
             if Defaults[.enableHaptics] {
                 haptics.toggle()
             }
-            withAnimation(animationSpring) {
+            withAnimation(gestureReleaseSpring) {
                 gestureProgress = .zero
             }
             openForUser()
@@ -964,23 +996,28 @@ struct ContentView: View {
 
     private func handleUpGesture(translation: CGFloat, phase: NSEvent.Phase) {
         if phase == .ended || phase == .cancelled {
-            withAnimation(animationSpring) {
+            withAnimation(gestureReleaseSpring) {
                 gestureProgress = .zero
             }
             return
         }
         guard vm.notchState == .open && !vm.isHoveringCalendar else { return }
 
-        withAnimation(animationSpring) {
-            gestureProgress = (translation / Defaults[.gestureSensitivity]) * -20
+        let sensitivity = max(Defaults[.gestureSensitivity], 1)
+        let rawProgress = (translation / sensitivity) * 18
+
+        if !reduceMotion {
+            gestureProgress = -rubberBand(rawProgress, dimension: 16)
         }
 
-        if translation > Defaults[.gestureSensitivity] {
+        if translation > sensitivity {
             withAnimation(animationSpring) {
                 isHovering = false
             }
-            if !SharingStateManager.shared.preventNotchClose { 
-                gestureProgress = .zero
+            if !SharingStateManager.shared.preventNotchClose {
+                withAnimation(gestureReleaseSpring) {
+                    gestureProgress = .zero
+                }
                 vm.close()
             }
 

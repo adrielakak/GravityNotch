@@ -551,9 +551,6 @@ struct Media: View {
     @Default(.enableSneakPeek) private var enableSneakPeek
     @Default(.sneakPeekStyles) var sneakPeekStyles
     @Default(.sliderColor) var sliderColor
-    @Default(.useMusicVisualizer) var useMusicVisualizer
-    @Default(.customVisualizers) var customVisualizers
-    @Default(.selectedVisualizer) var selectedVisualizer
 
     @Default(.enableLyrics) var enableLyrics
     @Default(.showAutoMixIndicator) var showAutoMixIndicator
@@ -569,24 +566,9 @@ struct Media: View {
     @Default(.lockScreenFullScreenShowLyrics) var lockScreenFullScreenShowLyrics
     @Default(.lockScreenFullScreenHorizontalPosition) var lockScreenFullScreenHorizontalPosition
     @Default(.lockScreenFullScreenVerticalPosition) var lockScreenFullScreenVerticalPosition
-    @Default(.useCustomAccentColor) private var useCustomAccentColor
-    @Default(.customAccentColorData) private var customAccentColorData
-
-    private var reactiveAccent: Color {
-        if useCustomAccentColor, let data = customAccentColorData {
-            return NotchColorCodec.decode(data, fallback: .accentColor)
-        }
-        return .accentColor
-    }
 
     @State private var mediaPreviewMode: NotchStudioMode = .closed
     @State private var showAdvancedMedia: Bool = false
-    @State private var showLottieVisualizers: Bool = false
-    @State private var selectedListVisualizer: CustomVisualizer? = nil
-    @State private var isPresented: Bool = false
-    @State private var name: String = ""
-    @State private var url: String = ""
-    @State private var speed: CGFloat = 1.0
 
     private var isFullScreenLayout: Bool { lockScreenPlayerStyle == .lyrics }
 
@@ -877,119 +859,6 @@ struct Media: View {
                         .padding(.vertical, 4)
 
                     MusicSlotConfigurationView()
-
-                    Divider()
-                        .padding(.vertical, 4)
-
-                    ClickableDisclosureGroup("Custom vizualizers (Lottie)", isExpanded: $showLottieVisualizers) {
-                        Toggle("Use music visualizer spectrogram", isOn: $useMusicVisualizer.animation())
-                            .disabled(true)
-                        List {
-                            ForEach(customVisualizers, id: \.self) { visualizer in
-                                HStack {
-                                    LottieView(url: visualizer.url, speed: visualizer.speed, loopMode: .loop)
-                                        .frame(width: 30, height: 30)
-                                    Text(visualizer.name)
-                                    Spacer(minLength: 0)
-                                    if selectedVisualizer == visualizer {
-                                        Text("selected")
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
-                                }
-                                .padding(.vertical, 2)
-                                .background(
-                                    selectedListVisualizer == visualizer ? reactiveAccent : Color.clear,
-                                    in: RoundedRectangle(cornerRadius: 5)
-                                )
-                                .contentShape(Rectangle())
-                                .onTapGesture {
-                                    selectedListVisualizer = selectedListVisualizer == visualizer ? nil : visualizer
-                                }
-                            }
-                        }
-                        .frame(minHeight: 100)
-                        .actionBar {
-                            HStack(spacing: 5) {
-                                Button {
-                                    name = ""
-                                    url = ""
-                                    speed = 1.0
-                                    isPresented.toggle()
-                                } label: {
-                                    Image(systemName: "plus")
-                                        .foregroundStyle(.secondary)
-                                        .contentShape(Rectangle())
-                                }
-                                Divider()
-                                Button {
-                                    if let visualizer = selectedListVisualizer,
-                                       let idx = customVisualizers.firstIndex(of: visualizer) {
-                                        selectedListVisualizer = nil
-                                        customVisualizers.remove(at: idx)
-                                        if visualizer == selectedVisualizer, let first = customVisualizers.first {
-                                            selectedVisualizer = first
-                                        }
-                                    }
-                                } label: {
-                                    Image(systemName: "minus")
-                                        .foregroundStyle(.secondary)
-                                        .contentShape(Rectangle())
-                                }
-                            }
-                        }
-                        .controlSize(.small)
-                        .buttonStyle(.plain)
-                        .overlay {
-                            if customVisualizers.isEmpty {
-                                Text("No custom visualizer")
-                                    .foregroundStyle(Color(.secondaryLabelColor))
-                                    .padding(.bottom, 22)
-                            }
-                        }
-                        .sheet(isPresented: $isPresented) {
-                            VStack(alignment: .leading) {
-                                Text("Add new visualizer")
-                                    .font(.largeTitle.bold())
-                                    .padding(.vertical)
-                                TextField("Name", text: $name)
-                                TextField("Lottie JSON URL", text: $url)
-                                HStack {
-                                    Text("Speed")
-                                    Spacer(minLength: 80)
-                                    Text("\(speed, specifier: "%.1f")s")
-                                        .foregroundStyle(.secondary)
-                                    Slider(value: $speed, in: 0...2, step: 0.1)
-                                }
-                                .padding(.vertical)
-                                HStack {
-                                    Button {
-                                        isPresented = false
-                                    } label: {
-                                        Text("Cancel")
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                    Button {
-                                        if let parsed = URL(string: url) {
-                                            let visualizer = CustomVisualizer(UUID: UUID(), name: name, url: parsed, speed: speed)
-                                            if !customVisualizers.contains(visualizer) {
-                                                customVisualizers.append(visualizer)
-                                            }
-                                        }
-                                        isPresented = false
-                                    } label: {
-                                        Text("Add")
-                                            .frame(maxWidth: .infinity)
-                                    }
-                                    .buttonStyle(.borderedProminent)
-                                    .disabled(name.isEmpty || URL(string: url) == nil)
-                                }
-                            }
-                            .textFieldStyle(.roundedBorder)
-                            .controlSize(.extraLarge)
-                            .padding()
-                        }
-                    }
                 }
             }
         }
@@ -1827,6 +1696,8 @@ struct GeneralSettings: View {
                 KeyboardShortcuts.Recorder("Toggle Notch Open:", name: .toggleNotchOpen)
                 KeyboardShortcuts.Recorder("Toggle Sneak Peek:", name: .toggleSneakPeek)
                 KeyboardShortcuts.Recorder("Toggle Clips:", name: .clipboardHistoryPanel)
+                KeyboardShortcuts.Recorder("Toggle Agents:", name: .toggleAgentsPanel)
+                KeyboardShortcuts.Recorder("Capture Screen Text (OCR):", name: .captureOCR)
             } header: {
                 Text("Shortcuts")
             } footer: {
@@ -2026,27 +1897,6 @@ func lighterColor(from nsColor: NSColor, amount: CGFloat = 0.14) -> Color {
     }
 
     return Color(red: Double(lighten(r)), green: Double(lighten(g)), blue: Double(lighten(b)), opacity: Double(a))
-}
-
-func proFeatureBadge() -> some View {
-    Text("Upgrade to Pro")
-        .foregroundStyle(Color(red: 0.545, green: 0.196, blue: 0.98))
-        .font(.footnote.bold())
-        .padding(.vertical, 3)
-        .padding(.horizontal, 6)
-        .background(
-            RoundedRectangle(cornerRadius: 4).stroke(
-                Color(red: 0.545, green: 0.196, blue: 0.98), lineWidth: 1))
-}
-
-func comingSoonTag() -> some View {
-    Text("Coming soon")
-        .foregroundStyle(.secondary)
-        .font(.footnote.bold())
-        .padding(.vertical, 3)
-        .padding(.horizontal, 6)
-        .background(Color(nsColor: .secondarySystemFill))
-        .clipShape(.capsule)
 }
 
 func customBadge(text: String) -> some View {

@@ -91,6 +91,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     private var screenUnlockedObserver: Any?
     private var isScreenLocked: Bool = false
     private var disableSkyLightTask: Task<Void, Never>?
+    private var deprecationCheckTask: Task<Void, Never>?
     private var dragExitCloseTasks: [String: Task<Void, Never>] = [:]
     private var windowScreenObservers: [ObjectIdentifier: NSObjectProtocol] = [:]
     private var notificationObservers: [NSObjectProtocol] = []
@@ -119,6 +120,12 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             DistributedNotificationCenter.default().removeObserver(observer)
             screenUnlockedObserver = nil
         }
+        deprecationCheckTask?.cancel()
+        deprecationCheckTask = nil
+        closeNotchTask?.cancel()
+        closeNotchTask = nil
+        disableSkyLightTask?.cancel()
+        disableSkyLightTask = nil
         MusicManager.shared.destroy()
         MediaKeyInterceptor.shared.stop()
         cleanupDragDetectors()
@@ -138,7 +145,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
               Defaults[.hudReplacement], let bundleID = Bundle.main.bundleIdentifier else { return }
 
         Task.detached(priority: .utility) {
-            guard !MediaKeyInterceptor.isTrustedFreshViaSubprocess() else { return }
+            guard await !MediaKeyInterceptor.isTrustedFreshViaSubprocessAsync() else { return }
             let reset = Process()
             reset.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
             reset.arguments = ["reset", "Accessibility", bundleID]
@@ -490,18 +497,10 @@ class AppDelegate: NSObject, NSApplicationDelegate {
 
         KeyboardShortcuts.onKeyDown(for: .toggleNotchOpen) { [weak self] in
             Task { @MainActor [weak self] in
-                guard let self = self, !self.isScreenLocked else { return }
-
-                let mouseLocation = NSEvent.mouseLocation
-                let viewModel: BoringViewModel
-                if Defaults[.showOnAllDisplays] {
-                    guard let matched = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) }),
-                          let uuid = matched.displayUUID,
-                          let screenViewModel = self.viewModels[uuid] else { return }
-                    viewModel = screenViewModel
-                } else {
-                    viewModel = self.vm
-                }
+                guard let self = self,
+                      !self.isScreenLocked,
+                      !self.coordinator.isScreenLocked,
+                      let viewModel = self.activeViewModelForPointer() else { return }
 
                 self.closeNotchTask?.cancel()
                 self.closeNotchTask = nil
@@ -528,6 +527,35 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
+        KeyboardShortcuts.onKeyDown(for: .clipboardHistoryPanel) { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.toggleNotchTab(.clipboard)
+            }
+        }
+
+        KeyboardShortcuts.onKeyDown(for: .toggleAgentsPanel) { [weak self] in
+            Task { @MainActor [weak self] in
+                self?.toggleNotchTab(.agents)
+            }
+        }
+
+        KeyboardShortcuts.onKeyDown(for: .captureOCR) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self = self,
+                      !self.isScreenLocked,
+                      !self.coordinator.isScreenLocked else { return }
+
+                self.closeNotchTask?.cancel()
+                self.closeNotchTask = nil
+                if Defaults[.showOnAllDisplays] {
+                    self.viewModels.values.forEach { if $0.notchState == .open { $0.close() } }
+                } else if self.vm.notchState == .open {
+                    self.vm.close()
+                }
+                ScreenCaptureOCRService.shared.capture(mode: .ocrText)
+            }
+        }
+
         adjustWindowPosition(changeAlpha: true)
 
         setupDragDetectors()
@@ -537,16 +565,70 @@ class AppDelegate: NSObject, NSApplicationDelegate {
                 self.showOnboardingWindow()
             }
             playWelcomeSound()
-        } else if MusicManager.shared.isNowPlayingDeprecated
-            && Defaults[.mediaController] == .nowPlaying
-        {
-            DispatchQueue.main.async {
-                self.showOnboardingWindow(step: .musicPermission)
+        } else if Defaults[.mediaController] == .nowPlaying {
+            // MusicManager computes isNowPlayingDeprecated asynchronously on launch; await a fresh
+            // off-main MediaChecker probe instead of racing against MusicManager's initial `false`.
+            // TODO(integration): Deduplicate by exposing an awaitable deprecation check task on MusicManager.
+            if MusicManager.shared.isNowPlayingDeprecated {
+                DispatchQueue.main.async {
+                    self.showOnboardingWindow(step: .musicPermission)
+                }
+            } else {
+                deprecationCheckTask?.cancel()
+                deprecationCheckTask = Task { @MainActor [weak self] in
+                    let isDeprecated = (try? await MediaChecker().checkDeprecationStatus()) ?? false
+                    guard let self,
+                          !Task.isCancelled,
+                          !self.coordinator.firstLaunch,
+                          Defaults[.mediaController] == .nowPlaying else { return }
+                    if isDeprecated || MusicManager.shared.isNowPlayingDeprecated {
+                        self.showOnboardingWindow(step: .musicPermission)
+                    }
+                }
             }
         }
 
         previousScreens = NSScreen.screens
         previousScreenMetrics = currentScreenMetrics(from: NSScreen.screens)
+    }
+
+    @MainActor
+    private func activeViewModelForPointer() -> BoringViewModel? {
+        if Defaults[.showOnAllDisplays] {
+            let mouseLocation = NSEvent.mouseLocation
+            let screen = NSScreen.screens.first(where: { $0.frame.contains(mouseLocation) })
+                ?? NSScreen.main
+                ?? NSScreen.screens.first
+            guard let uuid = screen?.displayUUID else { return nil }
+            return viewModels[uuid]
+        }
+        return vm
+    }
+
+    @MainActor
+    private func toggleNotchTab(_ tab: NotchViews) {
+        guard !isScreenLocked, !coordinator.isScreenLocked else { return }
+        switch tab {
+        case .clipboard where !Defaults[.showClipboardTab],
+             .agents where !Defaults[.showAgentsTab],
+             .shelf where !Defaults[.boringShelf]:
+            return
+        default:
+            break
+        }
+        guard let viewModel = activeViewModelForPointer() else { return }
+
+        closeNotchTask?.cancel()
+        closeNotchTask = nil
+
+        if viewModel.notchState == .open && coordinator.currentView == tab {
+            viewModel.close()
+        } else {
+            coordinator.currentView = tab
+            if viewModel.notchState == .closed {
+                viewModel.open()
+            }
+        }
     }
 
     private func currentScreenMetrics(from screens: [NSScreen]) -> [(uuid: String, frame: NSRect, visibleFrame: NSRect, safeTop: CGFloat)] {

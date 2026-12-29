@@ -105,7 +105,7 @@ final class XPCHelperClient: NSObject {
     }
     
     nonisolated func isAccessibilityAuthorized() async -> Bool {
-        let localTrusted = MediaKeyInterceptor.isTrustedFreshViaSubprocess()
+        let localTrusted = await MediaKeyInterceptor.isTrustedFreshViaSubprocessAsync()
         await MainActor.run {
             notifyAuthorizationChange(localTrusted)
         }
@@ -113,7 +113,7 @@ final class XPCHelperClient: NSObject {
     }
     
     nonisolated func ensureAccessibilityAuthorization(promptIfNeeded: Bool) async -> Bool {
-        if MediaKeyInterceptor.isTrustedFreshViaSubprocess() {
+        if await MediaKeyInterceptor.isTrustedFreshViaSubprocessAsync() {
             await MainActor.run { notifyAuthorizationChange(true) }
             return true
         }
@@ -123,7 +123,7 @@ final class XPCHelperClient: NSObject {
             }
         }
         try? await Task.sleep(for: .milliseconds(500))
-        let granted = MediaKeyInterceptor.isTrustedFreshViaSubprocess()
+        let granted = await MediaKeyInterceptor.isTrustedFreshViaSubprocessAsync()
         await MainActor.run { notifyAuthorizationChange(granted) }
         return granted
     }

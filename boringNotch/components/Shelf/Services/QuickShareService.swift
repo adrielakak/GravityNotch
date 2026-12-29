@@ -266,6 +266,31 @@ private class SharingServiceDelegate: NSObject {}
         SharingStateManager.shared.beginInteraction()
         defer { SharingStateManager.shared.endInteraction() }
 
+        let itemDescription: String = {
+            if urls.count == 1 {
+                return "\"\(urls[0].lastPathComponent)\""
+            } else {
+                return String(
+                    format: String(localized: "%lld items (archived as ZIP)"),
+                    Int64(urls.count)
+                )
+            }
+        }()
+
+        NSApp.activate(ignoringOtherApps: true)
+        let confirmAlert = NSAlert()
+        confirmAlert.messageText = String(localized: "Upload Publicly to 0x0.st?")
+        confirmAlert.informativeText = String(
+            format: String(localized: "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?"),
+            itemDescription
+        )
+        confirmAlert.alertStyle = .warning
+        confirmAlert.addButton(withTitle: String(localized: "Cancel"))
+        confirmAlert.addButton(withTitle: String(localized: "Upload Publicly"))
+        guard confirmAlert.runModal() == .alertSecondButtonReturn else {
+            return
+        }
+
         do {
             let singleIsDirectory: Bool = {
                 guard urls.count == 1 else { return false }
@@ -333,10 +358,13 @@ private class SharingServiceDelegate: NSObject {}
 
             defer { try? FileManager.default.removeItem(at: multipartFileURL) }
 
-            var request = URLRequest(url: URL(string: "https://0x0.st")!)
+            guard let endpointURL = URL(string: "https://0x0.st") else {
+                throw NSError(domain: "QuickShare", code: -4, userInfo: [NSLocalizedDescriptionKey: "Invalid 0x0.st upload endpoint"])
+            }
+            var request = URLRequest(url: endpointURL)
             request.httpMethod = "POST"
             request.setValue("multipart/form-data; boundary=\(boundary)", forHTTPHeaderField: "Content-Type")
-            request.setValue("BoringNotch/1.0 (GravityQuickshare)", forHTTPHeaderField: "User-Agent")
+            request.setValue("GravityNotch/1.0 (GravityQuickshare)", forHTTPHeaderField: "User-Agent")
 
             let (data, response) = try await URLSession.shared.upload(for: request, fromFile: multipartFileURL)
             guard let httpResp = response as? HTTPURLResponse, (200...299).contains(httpResp.statusCode),
@@ -350,21 +378,21 @@ private class SharingServiceDelegate: NSObject {}
 
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Quickshare Link Copied!"
+            alert.messageText = String(localized: "Quickshare Link Copied!")
             alert.informativeText = "\(rawFilename) uploaded to:\n\(link)\n\nThe link has been copied to your clipboard."
             alert.alertStyle = .informational
-            alert.addButton(withTitle: "OK")
-            alert.addButton(withTitle: "Open in Browser")
+            alert.addButton(withTitle: String(localized: "OK"))
+            alert.addButton(withTitle: String(localized: "Open in Browser"))
             if alert.runModal() == .alertSecondButtonReturn, let webURL = URL(string: link) {
                 NSWorkspace.shared.open(webURL)
             }
         } catch {
             NSApp.activate(ignoringOtherApps: true)
             let alert = NSAlert()
-            alert.messageText = "Quickshare Upload Failed"
+            alert.messageText = String(localized: "Quickshare Upload Failed")
             alert.informativeText = error.localizedDescription
             alert.alertStyle = .warning
-            alert.addButton(withTitle: "OK")
+            alert.addButton(withTitle: String(localized: "OK"))
             alert.runModal()
         }
     }
