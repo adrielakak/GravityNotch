@@ -107,13 +107,13 @@ struct AgentHooksSettingsView: View {
     private var statusTitle: String {
         switch manager.serverStatus {
         case .listening:
-            return "Socket listening"
+            return String(localized: "Socket listening")
         case .pausedForLockOrSleep:
-            return "Paused while locked or asleep"
+            return String(localized: "Paused while locked or asleep")
         case .failed(let message):
-            return "Socket error: \(message)"
+            return String(localized: "Socket error: \(message)")
         case .disabled:
-            return "Hooks disabled (0% CPU)"
+            return String(localized: "Hooks disabled (0% CPU)")
         }
     }
 
@@ -158,9 +158,9 @@ struct AgentHooksSettingsView: View {
     private var installerStatusSubtitle: String {
         switch installerStatus {
         case .installed:
-            return "Installed in ~/.claude/settings.json"
+            return String(localized: "Installed in ~/.claude/settings.json")
         case .notInstalled:
-            return "Not installed — adds non-destructive hooks with .bak backup"
+            return String(localized: "Not installed — adds non-destructive hooks with .bak backup")
         case .partiallyInstalled(let reason):
             return reason
         }
@@ -168,9 +168,9 @@ struct AgentHooksSettingsView: View {
 
     private var installerActionTitle: String {
         if case .partiallyInstalled = installerStatus {
-            return "Repair Hook"
+            return String(localized: "Repair Hook")
         }
-        return "Install Claude Code Hook"
+        return String(localized: "Install Claude Code Hook")
     }
 
     // MARK: - Open Protocol Snippet
@@ -223,9 +223,9 @@ struct AgentHooksSettingsView: View {
             refreshInstallerStatus()
             statusFeedbackIsError = false
             if result.backupURL != nil {
-                statusFeedback = "Installed gn-agent-hook.py and backed up ~/.claude/settings.json.bak."
+                statusFeedback = String(localized: "Installed gn-agent-hook.py and backed up ~/.claude/settings.json.bak.")
             } else {
-                statusFeedback = "Installed gn-agent-hook.py and updated ~/.claude/settings.json."
+                statusFeedback = String(localized: "Installed gn-agent-hook.py and updated ~/.claude/settings.json.")
             }
         } catch {
             refreshInstallerStatus()
@@ -239,7 +239,7 @@ struct AgentHooksSettingsView: View {
             try installer.uninstall()
             refreshInstallerStatus()
             statusFeedbackIsError = false
-            statusFeedback = "Removed GravityNotch hook entries. All other Claude Code settings were preserved."
+            statusFeedback = String(localized: "Removed GravityNotch hook entries. All other Claude Code settings were preserved.")
         } catch {
             refreshInstallerStatus()
             statusFeedbackIsError = true

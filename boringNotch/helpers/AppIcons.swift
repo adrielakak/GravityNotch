@@ -11190,6 +11190,9 @@ private struct LockScreenArtworkHeader: View {
                                 .foregroundStyle(.white.opacity(0.50))
                                 .lineLimit(1)
                         }
+
+                        AudioChainBadgeView(style: .lockScreen, accentColor: albumAccent)
+                            .padding(.top, 2)
                     }
                 }
             } else {
@@ -11216,6 +11219,10 @@ private struct LockScreenArtworkHeader: View {
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(hasMediaTrack ? .white.opacity(0.65) : .white.opacity(0.48))
                             .lineLimit(1)
+                        if hasMediaTrack {
+                            AudioChainBadgeView(style: .lockScreen, accentColor: albumAccent)
+                                .padding(.top, 2)
+                        }
                     }
 
                     Spacer(minLength: 6)
@@ -13048,6 +13055,10 @@ struct LockScreenLyricsLayoutView: View {
                         .font(.system(size: 16, weight: .medium))
                         .foregroundStyle(.white.opacity(0.6))
                         .lineLimit(1)
+                    if hasMedia {
+                        AudioChainBadgeView(style: .lockScreen, accentColor: accent)
+                            .padding(.top, 4)
+                    }
                 }
                 Spacer(minLength: 8)
                 if lyricsAvailable {

@@ -570,6 +570,7 @@ struct MusicSliderView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ObservedObject private var autoMixMonitor = AppleMusicAutoMixMonitor.shared
     @Default(.showAutoMixIndicator) private var showAutoMixIndicator
+    @Default(.showAudioChainBadge) private var showAudioChainBadge
     @Default(.sliderColor) private var sliderColor
     @Default(.playerColorTinting) private var playerColorTinting
     @Default(.useCustomAccentColor) private var useCustomAccentColor
@@ -612,22 +613,36 @@ struct MusicSliderView: View {
             )
             .frame(height: 10, alignment: .center)
 
-            ZStack {
-                HStack {
-                    Text(timeString(from: sliderValue))
-                        .monospacedDigit()
-                    Spacer()
-                    Text(timeString(from: safeDuration))
-                        .monospacedDigit()
-                }
+            HStack(spacing: 4) {
+                Text(timeString(from: sliderValue))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
+                Spacer(minLength: 4)
                 if isAutoMixing {
                     AutoMixBadgeView(accent: tintColor, compact: true)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
+                } else if showAudioChainBadge {
+                    AudioChainBadgeView(
+                        style: .compact,
+                        accentColor: playerColorTinting ? tintColor : nil,
+                        onTap: { AudioOutputRoutingMenu.shared.togglePanel() }
+                    )
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.92)))
                 }
+                Spacer(minLength: 4)
+                Text(timeString(from: safeDuration))
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .fixedSize()
             }
             .animation(
                 reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.94),
                 value: isAutoMixing
+            )
+            .animation(
+                reduceMotion ? .easeInOut(duration: 0.15) : .spring(response: 0.36, dampingFraction: 0.94),
+                value: showAudioChainBadge
             )
             .fontWeight(.medium)
             .foregroundColor(

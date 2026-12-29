@@ -128,6 +128,7 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         disableSkyLightTask = nil
         MusicManager.shared.destroy()
         MediaKeyInterceptor.shared.stop()
+        AgentHooksManager.shared.stop()
         cleanupDragDetectors()
         cleanupWindows()
         XPCHelperClient.shared.stopMonitoringAccessibilityAuthorization()
@@ -294,8 +295,9 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         guard let uuid = screen.displayUUID else { return }
         
         let screenFrame = screen.frame
-        let notchHeight = openNotchSize.height
-        let notchWidth = openNotchSize.width
+        let openSize = getOpenNotchSize(screenUUID: uuid)
+        let notchHeight = openSize.height
+        let notchWidth = openSize.width
         
         // Create notch region at the top-center of the screen where an open notch would occupy
         let notchRegion = CGRect(
@@ -355,7 +357,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     private func createBoringNotchWindow(for screen: NSScreen, with viewModel: BoringViewModel) -> NSWindow {
-        let rect = NSRect(x: 0, y: 0, width: windowSize.width, height: windowSize.height)
+        let targetWindowSize = getWindowSize(screenUUID: screen.displayUUID)
+        let rect = NSRect(x: 0, y: 0, width: targetWindowSize.width, height: targetWindowSize.height)
         let styleMask: NSWindow.StyleMask = [.borderless, .nonactivatingPanel, .utilityWindow, .hudWindow]
         
         let window = BoringNotchSkyLightWindow(contentRect: rect, styleMask: styleMask, backing: .buffered, defer: false)
@@ -396,6 +399,11 @@ class AppDelegate: NSObject, NSApplicationDelegate {
             window.alphaValue = 0
         }
 
+        let targetWindowSize = getWindowSize(screenUUID: screen.displayUUID)
+        if window.frame.size != targetWindowSize {
+            window.setContentSize(targetWindowSize)
+        }
+
         let screenFrame = screen.frame
         window.setFrameOrigin(
             NSPoint(
@@ -410,6 +418,8 @@ class AppDelegate: NSObject, NSApplicationDelegate {
         // Restore active runtime states (Caffeine assertion & countdown timer) immediately across restarts/updates
         CaffeineManager.shared.ensureRestored()
         NotchTimerManager.shared.ensureRestored()
+        // Bootstrap strictly opt-in local AI agent hook server (0 sockets / 0 timers when disabled)
+        AgentHooksManager.shared.startIfEnabled()
 
         NotificationCenter.default.addObserver(
             self,

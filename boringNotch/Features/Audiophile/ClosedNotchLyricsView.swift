@@ -366,7 +366,7 @@ private struct ClosedNotchLyricContentView: View {
         .animation(.easeInOut(duration: 0.18), value: state.kind)
         .allowsHitTesting(false)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(state.kind == .instrumentalBreak ? "Instrumental break" : state.fullText)
+        .accessibilityLabel(state.kind == .instrumentalBreak ? String(localized: "Instrumental break") : state.fullText)
     }
 
     @ViewBuilder

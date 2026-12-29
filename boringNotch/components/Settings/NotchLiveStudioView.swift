@@ -82,6 +82,9 @@ struct NotchLiveStudioView: View {
     @Default(.enableSneakPeek) private var enableSneakPeek
     @Default(.sneakPeekStyles) private var sneakPeekStyles
     @Default(.enableAgentLiveActivity) private var enableAgentLiveActivity
+    @Default(.enableDuoGlanceMode) private var enableDuoGlanceMode
+    @Default(.enableClosedNotchLyrics) private var enableClosedNotchLyrics
+    @Default(.showAudioChainBadge) private var showAudioChainBadge
     @Default(.showFocusLiveActivity) private var showFocusLiveActivity
     @Default(.inlineHUD) private var inlineHUD
     @Default(.enableGradient) private var enableGradient
@@ -95,6 +98,7 @@ struct NotchLiveStudioView: View {
     @State private var hoveredTool: NotchHeaderTool? = nil
     @State private var hoveredSlotIndex: Int? = nil
     @State private var simulateSneakPeek: Bool = false
+    @State private var simulateDuoGlance: Bool = false
     @State private var previewHUDVolume: CGFloat = 0.68
     @State private var previewPlaying: Bool = true
     @State private var showControlsPalette: Bool = false
@@ -224,6 +228,10 @@ struct NotchLiveStudioView: View {
                 .animation(.spring(response: 0.32, dampingFraction: 0.88), value: notchSurfaceStyle)
                 .animation(.spring(response: 0.32, dampingFraction: 0.88), value: notchBorderStyle)
                 .animation(.spring(response: 0.32, dampingFraction: 0.88), value: simulateSneakPeek)
+                .animation(.spring(response: 0.34, dampingFraction: 0.94), value: simulateDuoGlance)
+                .animation(.spring(response: 0.34, dampingFraction: 0.94), value: enableDuoGlanceMode)
+                .animation(.spring(response: 0.34, dampingFraction: 0.94), value: enableClosedNotchLyrics)
+                .animation(.spring(response: 0.34, dampingFraction: 0.94), value: showAudioChainBadge)
             }
             .frame(maxWidth: .infinity)
             .frame(height: stageHeight)
@@ -308,20 +316,43 @@ struct NotchLiveStudioView: View {
                 .controlSize(.small)
                 .help(String(localized: "Reset layout to defaults"))
             } else if mode == .closed {
-                Button {
-                    withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
-                        simulateSneakPeek.toggle()
+                HStack(spacing: 6) {
+                    Button {
+                        withAnimation(.spring(response: 0.34, dampingFraction: 0.94)) {
+                            simulateDuoGlance.toggle()
+                            if simulateDuoGlance {
+                                simulateSneakPeek = false
+                            }
+                        }
+                    } label: {
+                        Label(
+                            LocalizedStringKey("Duo Glance"),
+                            systemImage: simulateDuoGlance ? "rectangle.split.2x1.fill" : "rectangle.split.2x1"
+                        )
+                        .font(.caption)
                     }
-                } label: {
-                    Label(
-                        simulateSneakPeek ? LocalizedStringKey("Hide Sneak Peek") : LocalizedStringKey("Test Sneak Peek"),
-                        systemImage: "sparkles"
-                    )
-                    .font(.caption)
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!enableDuoGlanceMode)
+
+                    Button {
+                        withAnimation(.spring(response: 0.36, dampingFraction: 0.86)) {
+                            simulateSneakPeek.toggle()
+                            if simulateSneakPeek {
+                                simulateDuoGlance = false
+                            }
+                        }
+                    } label: {
+                        Label(
+                            simulateSneakPeek ? LocalizedStringKey("Hide Sneak Peek") : LocalizedStringKey("Test Sneak Peek"),
+                            systemImage: "sparkles"
+                        )
+                        .font(.caption)
+                    }
+                    .buttonStyle(.bordered)
+                    .controlSize(.small)
+                    .disabled(!enableSneakPeek)
                 }
-                .buttonStyle(.bordered)
-                .controlSize(.small)
-                .disabled(!enableSneakPeek)
             } else if mode == .hud {
                 HStack(spacing: 6) {
                     Image(systemName: "speaker.fill")
@@ -597,12 +628,29 @@ struct NotchLiveStudioView: View {
                         }
                         .frame(height: 10)
 
-                        HStack {
+                        HStack(spacing: 4) {
                             Text(formatTime(previewElapsed))
                                 .monospacedDigit()
-                            Spacer()
+                                .lineLimit(1)
+                                .fixedSize()
+                            Spacer(minLength: 4)
+                            if showAudioChainBadge {
+                                AudioChainBadgeView(
+                                    style: .compact,
+                                    accentColor: playerColorTinting ? albumAccent : nil,
+                                    previewSnapshot: AudioChainSnapshot(
+                                        deviceName: "USB DAC",
+                                        sampleRateHz: 96_000,
+                                        bitDepth: 24,
+                                        transportKind: .usb
+                                    )
+                                )
+                            }
+                            Spacer(minLength: 4)
                             Text(formatTime(previewDuration))
                                 .monospacedDigit()
+                                .lineLimit(1)
+                                .fixedSize()
                         }
                         .font(.caption)
                         .fontWeight(.medium)
@@ -1238,6 +1286,25 @@ struct NotchLiveStudioView: View {
         let showInlinePeek = simulateSneakPeek && enableSneakPeek && sneakPeekStyles == .inline
         let showStandardPeek = simulateSneakPeek && enableSneakPeek && sneakPeekStyles == .standard
         let spectrumTint: Color = coloredSpectrogram ? albumAccent : Color(white: 0.78)
+        let previewDecision = NotchPriorityArbiter.resolve(
+            NotchClosedInput(
+                isMusicActive: true,
+                closedLyricsEligible: enableLyrics && enableClosedNotchLyrics && !showInlinePeek && !showStandardPeek,
+                isAgentActive: simulateDuoGlance && enableAgentLiveActivity,
+                isTimerRunning: simulateDuoGlance && !enableAgentLiveActivity,
+                duoGlanceEnabled: enableDuoGlanceMode
+            )
+        )
+        let showsLyricsPreview = !showInlinePeek && previewDecision.showsClosedLyricsTicker
+        let showsDuoAgentPreview = !showInlinePeek && previewDecision.tier == .t2DuoGlance && previewDecision.rightWing == .agentStatus
+        let showsDuoTimerPreview = !showInlinePeek && previewDecision.tier == .t2DuoGlance && previewDecision.rightWing == .timerCountdown
+        let previewWidth: CGFloat = {
+            if showInlinePeek { return 376 }
+            if showsLyricsPreview { return 366 }
+            if showsDuoAgentPreview { return 278 }
+            if showsDuoTimerPreview { return 266 }
+            return 226
+        }()
 
         return VStack(spacing: 4) {
             HStack(spacing: 10) {
@@ -1274,18 +1341,45 @@ struct NotchLiveStudioView: View {
                         .frame(maxWidth: 74, alignment: .trailing)
                 }
 
-                AudioSpectrumView(
-                    isPlaying: $previewPlaying,
-                    color: spectrumTint,
-                    allowSimulatedPreview: !musicManager.isPlaying
-                )
-                .frame(width: 17, height: 12)
-                .overlay(alignment: .bottomTrailing) {
-                    if enableAgentLiveActivity {
-                        Circle()
-                            .fill(Color(red: 0.36, green: 0.86, blue: 0.56))
-                            .frame(width: 4.5, height: 4.5)
-                            .offset(x: 2, y: 2)
+                if showsLyricsPreview {
+                    ClosedNotchLyricsPreviewView(
+                        maxWidth: 176,
+                        closedHeight: 32,
+                        accentColor: albumAccent
+                    )
+                    .frame(width: 176, height: 32, alignment: .leading)
+                } else if showsDuoAgentPreview {
+                    DuoGlanceAgentWingView(
+                        role: .status,
+                        kind: .claudeCode,
+                        phase: .editing,
+                        isWorking: false,
+                        isActive: true,
+                        contextPercentage: 62,
+                        isLowPowerMode: true,
+                        isHovered: true,
+                        closedHeight: 32
+                    )
+                } else if showsDuoTimerPreview {
+                    DuoGlanceTimerWingView(
+                        remainingText: "14:20",
+                        progress: 0.72,
+                        closedHeight: 32
+                    )
+                } else {
+                    AudioSpectrumView(
+                        isPlaying: $previewPlaying,
+                        color: spectrumTint,
+                        allowSimulatedPreview: !musicManager.isPlaying
+                    )
+                    .frame(width: 17, height: 12)
+                    .overlay(alignment: .bottomTrailing) {
+                        if enableAgentLiveActivity {
+                            Circle()
+                                .fill(Color(red: 0.36, green: 0.86, blue: 0.56))
+                                .frame(width: 4.5, height: 4.5)
+                                .offset(x: 2, y: 2)
+                        }
                     }
                 }
             }
@@ -1306,7 +1400,7 @@ struct NotchLiveStudioView: View {
                 .transition(.opacity)
             }
         }
-        .frame(width: showInlinePeek ? 376 : 226)
+        .frame(width: previewWidth)
         .background {
             NotchSurfaceBackground(
                 surfaceStyle: notchSurfaceStyle,

@@ -24,7 +24,9 @@ struct ContentView: View {
     @ObservedObject var systemNotificationMonitor = SystemNotificationMonitor.shared
     @ObservedObject var batteryModel = BatteryStatusViewModel.shared
     @ObservedObject var agentMonitor = AntigravityAgentMonitor.shared
+    @ObservedObject var agentHooks = AgentHooksManager.shared
     @ObservedObject var notchTimer = NotchTimerManager.shared
+    @ObservedObject var fullscreenDetector = FullscreenMediaDetector.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
@@ -41,6 +43,9 @@ struct ContentView: View {
     @Default(.showNotHumanFace) var showNotHumanFace
     @Default(.enableAgentLiveActivity) var enableAgentLiveActivity
     @Default(.prioritizeAgentsOverPausedMusic) var prioritizeAgentsOverPausedMusic
+    @Default(.enableDuoGlanceMode) var enableDuoGlanceMode
+    @Default(.enableClosedNotchLyrics) var enableClosedNotchLyrics
+    @Default(.enableLyrics) var enableLyrics
     @Default(.cornerRadiusScaling) var cornerRadiusScaling
     @Default(.enableShadow) var enableShadow
     @Default(.enableGestures) var enableGestures
@@ -105,27 +110,63 @@ struct ContentView: View {
         )
     }
 
-    private var shouldShowAgentLiveActivity: Bool {
-        let musicAllowsAgent = musicManager.isPlayerIdle
-            || !coordinator.musicLiveActivityEnabled
-            || (!musicManager.isPlaying && prioritizeAgentsOverPausedMusic)
-        return !coordinator.expandingView.show
-            && vm.notchState == .closed
-            && musicAllowsAgent
-            && enableAgentLiveActivity
-            && agentMonitor.isActive
-            && !vm.hideOnClosed
-            && !shouldShowTimerLiveActivity
+    private var effectiveWindowSize: CGSize {
+        getWindowSize(screenUUID: vm.screenUUID)
     }
 
-    private var shouldShowMusicLiveActivity: Bool {
-        (!coordinator.expandingView.show || coordinator.expandingView.type == .music)
-        && vm.notchState == .closed
-        && (musicManager.isPlaying || !musicManager.isPlayerIdle)
-        && coordinator.musicLiveActivityEnabled
-        && !vm.hideOnClosed
-        && !shouldShowAgentLiveActivity
-        && !shouldShowTimerLiveActivity
+    private var currentScreenWidth: CGFloat? {
+        getScreenFrame(vm.screenUUID)?.width
+    }
+
+    private var hasPhysicalNotch: Bool {
+        if let uuid = vm.screenUUID, let screen = NSScreen.screen(withUUID: uuid) {
+            return screen.safeAreaInsets.top > 0
+        }
+        return (NSScreen.main?.safeAreaInsets.top ?? 0) > 0
+    }
+
+    private var isActiveScreenFullscreen: Bool {
+        guard let uuid = vm.screenUUID else { return vm.hideOnClosed }
+        return vm.hideOnClosed || (fullscreenDetector.fullscreenStatus[uuid] ?? false)
+    }
+
+    private var closedCenterSpacerWidth: CGFloat {
+        max(20, vm.closedNotchSize.width - cornerRadiusInsets.closed.top)
+    }
+
+    private var closedLyricsMaxWidth: CGFloat {
+        let adaptive = ClosedNotchLyricsView.adaptiveMaxWidth(for: currentScreenWidth)
+        if hasPhysicalNotch {
+            let halfWindow = effectiveWindowSize.width / 2
+            let halfCenter = closedCenterSpacerWidth / 2
+            let horizontalPadding = cornerRadiusInsets.closed.bottom
+            let safeInWindow = max(120, floor(halfWindow - halfCenter - horizontalPadding - 8))
+            return min(adaptive, safeInWindow)
+        }
+        let leftSpan = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
+        let safeTotal = max(
+            120,
+            floor(effectiveWindowSize.width - closedCenterSpacerWidth - leftSpan - cornerRadiusInsets.closed.bottom * 2 - 16)
+        )
+        return min(adaptive, safeTotal)
+    }
+
+    private var shouldShowUpdateReady: Bool {
+        coordinator.expandingView.type == .updateReady
+            && coordinator.expandingView.show
+            && vm.notchState == .closed
+            && !coordinator.isScreenLocked
+    }
+
+    private var shouldShowHardwareSneakPeek: Bool {
+        coordinator.sneakPeek.show
+            && (coordinator.sneakPeek.type != .music)
+            && (coordinator.sneakPeek.type != .battery)
+            && vm.notchState == .closed
+    }
+
+    private var shouldShowInlineHUD: Bool {
+        shouldShowHardwareSneakPeek && inlineHUD
     }
 
     private var shouldShowBluetoothLiveActivity: Bool {
@@ -151,6 +192,7 @@ struct ContentView: View {
             && coordinator.expandingView.show
             && systemNotificationMonitor.currentItem != nil
             && vm.notchState == .closed
+            && !coordinator.isScreenLocked
             && !coordinator.sneakPeek.show
             && !vm.hideOnClosed
     }
@@ -164,11 +206,85 @@ struct ContentView: View {
             && !vm.hideOnClosed
     }
 
-    private var shouldShowTimerLiveActivity: Bool {
-        notchTimer.isActive
-            && !coordinator.expandingView.show
-            && vm.notchState == .closed
-            && !vm.hideOnClosed
+    private var isShowingInlineMusicSneakPeek: Bool {
+        coordinator.expandingView.show
+            && coordinator.expandingView.type == .music
+            && sneakPeekStyles == .inline
+    }
+
+    private var isShowingStandardMusicSneakPeek: Bool {
+        coordinator.sneakPeek.show
+            && coordinator.sneakPeek.type == .music
+            && sneakPeekStyles == .standard
+    }
+
+    private var closedDecision: NotchClosedDecision {
+        let isAutoMixing = autoMixMonitor.isMixing && Defaults[.showAutoMixIndicator]
+        let lyricsEligible = enableClosedNotchLyrics
+            && enableLyrics
+            && !isAutoMixing
+            && !isShowingInlineMusicSneakPeek
+            && !isShowingStandardMusicSneakPeek
+            && ClosedNotchLyricsView.isEligibleToDisplay(
+                musicManager: musicManager,
+                coordinator: coordinator,
+                isFullscreen: isActiveScreenFullscreen
+            )
+
+        let input = NotchClosedInput(
+            isNotchOpen: vm.notchState == .open,
+            hideOnClosed: vm.hideOnClosed,
+            isScreenLocked: coordinator.isScreenLocked,
+            isDisplayAsleep: coordinator.isDisplayAsleep,
+            isLowPowerMode: coordinator.isLowPowerMode,
+            isFullscreen: isActiveScreenFullscreen,
+            hasHardwareHUD: shouldShowBatteryNotification || shouldShowUpdateReady || shouldShowHardwareSneakPeek,
+            hasBluetoothLiveActivity: shouldShowBluetoothLiveActivity || shouldShowListeningModeLiveActivity,
+            hasSystemNotification: shouldShowSystemNotificationLiveActivity,
+            isAgentAwaitingApproval: agentHooks.hasPendingApproval,
+            isTimerFinished: notchTimer.phase == .finished,
+            isMusicActive: (musicManager.isPlaying || !musicManager.isPlayerIdle) && coordinator.musicLiveActivityEnabled,
+            closedLyricsEligible: lyricsEligible,
+            isAgentActive: enableAgentLiveActivity && agentMonitor.isActive,
+            isTimerRunning: notchTimer.phase == .running || notchTimer.phase == .paused,
+            duoGlanceEnabled: enableDuoGlanceMode,
+            prioritizeAgentsOverMusic: prioritizeAgentsOverPausedMusic && !musicManager.isPlaying
+        )
+        return NotchPriorityArbiter.resolve(input)
+    }
+
+    private func wingRenderedWidth(for slot: NotchWingSlot) -> CGFloat {
+        if slot == .closedLyrics {
+            return closedLyricsMaxWidth
+        }
+        return DuoGlanceWingMetrics.wingWidth(
+            for: slot,
+            closedHeight: vm.effectiveClosedNotchHeight,
+            isHovered: isHovering
+        )
+    }
+
+    /// Shifts asymmetric closed-notch layouts (e.g. Album Art + Closed Lyrics or Duo Glance)
+    /// so the center spacer remains locked to the physical MacBook camera notch without clipping.
+    private var closedNotchAsymmetricOffset: CGFloat {
+        guard vm.notchState == .closed, hasPhysicalNotch else { return 0 }
+        let decision = closedDecision
+        guard decision.tier == .t1ActionableInterrupt
+            || decision.tier == .t2DuoGlance
+            || decision.showsClosedLyricsTicker else {
+            return 0
+        }
+        let leftWidth = wingRenderedWidth(for: decision.leftWing)
+        let rightWidth = wingRenderedWidth(for: decision.rightWing)
+        return (rightWidth - leftWidth) / 2
+    }
+
+    private var blocksHoverToOpen: Bool {
+        let decision = closedDecision
+        if decision.tier == .t1ActionableInterrupt {
+            return true
+        }
+        return decision.tier == .t3AmbientSingle && decision.leftWing == .timerCountdown
     }
 
     private var computedChinWidth: CGFloat {
@@ -176,9 +292,7 @@ struct ContentView: View {
 
         if shouldShowBatteryNotification {
             chinWidth += 2 * (isHovering ? 148 : 38)
-        } else if coordinator.expandingView.type == .updateReady && coordinator.expandingView.show
-            && vm.notchState == .closed
-        {
+        } else if shouldShowUpdateReady {
             chinWidth = vm.closedNotchSize.width + 10 + 2 * UpdateReadyClosedView.wingWidth
         } else if shouldShowBluetoothLiveActivity {
             chinWidth += 2 * (isHovering
@@ -192,21 +306,38 @@ struct ContentView: View {
             chinWidth += 2 * (isHovering
                 ? SystemNotificationClosedNotchView.expandedWingWidth
                 : SystemNotificationClosedNotchView.compactWingWidth(closedHeight: vm.effectiveClosedNotchHeight))
-        } else if shouldShowTimerLiveActivity {
-            chinWidth += 2 * TimerClosedNotchView.wingWidth
-        } else if shouldShowAgentLiveActivity {
-            chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
-        } else if shouldShowMusicLiveActivity
-        {
-            chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
-        } else if !coordinator.expandingView.show && vm.notchState == .closed
-            && (!musicManager.isPlaying && musicManager.isPlayerIdle) && showNotHumanFace
-            && !vm.hideOnClosed
-        {
-            chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
+        } else {
+            let decision = closedDecision
+            switch decision.tier {
+            case .t1ActionableInterrupt, .t2DuoGlance:
+                chinWidth += DuoGlanceWingMetrics.additionalChinWidth(
+                    for: decision,
+                    closedHeight: vm.effectiveClosedNotchHeight,
+                    isHovered: isHovering
+                )
+            case .t3AmbientSingle:
+                if decision.showsClosedLyricsTicker {
+                    let leftWidth = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
+                    chinWidth += leftWidth + closedLyricsMaxWidth + 16
+                } else if decision.leftWing == .timerCountdown && decision.rightWing == .timerCountdown {
+                    chinWidth += 2 * TimerClosedNotchView.wingWidth
+                } else {
+                    chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
+                }
+            case .t0HardwareHUD:
+                break
+            case .idle:
+                if !coordinator.expandingView.show && vm.notchState == .closed
+                    && (!musicManager.isPlaying && musicManager.isPlayerIdle)
+                    && !coordinator.isScreenLocked && !coordinator.isDisplayAsleep
+                    && showNotHumanFace && !vm.hideOnClosed
+                {
+                    chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
+                }
+            }
         }
 
-        return chinWidth
+        return min(chinWidth, effectiveWindowSize.width)
     }
 
     var body: some View {
@@ -273,7 +404,8 @@ struct ContentView: View {
                             .animation(liveActivitySpring, value: shouldShowListeningModeLiveActivity)
                             .animation(liveActivitySpring, value: shouldShowSystemNotificationLiveActivity)
                             .animation(liveActivitySpring, value: shouldShowBatteryNotification)
-                            .animation(liveActivitySpring, value: shouldShowTimerLiveActivity)
+                            .animation(liveActivitySpring, value: closedDecision)
+                            .animation(liveActivitySpring, value: isHovering)
                             .animation(reduceMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.96), value: gestureProgress)
                     }
                     .contentShape(Rectangle())
@@ -297,13 +429,28 @@ struct ContentView: View {
                         } else if shouldShowBatteryNotification {
                             coordinator.toggleExpandingView(status: false, type: .battery)
                             doOpen()
-                        } else if shouldShowTimerLiveActivity {
-                            coordinator.currentView = .timer
-                            doOpen()
-                        } else if shouldShowAgentLiveActivity {
-                            openAgentsTab()
                         } else {
-                            doOpen()
+                            let decision = closedDecision
+                            switch decision.tier {
+                            case .t1ActionableInterrupt:
+                                if decision.rightWing == .agentApproval {
+                                    AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                                } else if decision.rightWing == .timerFinished {
+                                    coordinator.currentView = .timer
+                                    doOpen()
+                                }
+                            case .t3AmbientSingle:
+                                if decision.leftWing == .timerCountdown {
+                                    coordinator.currentView = .timer
+                                    doOpen()
+                                } else if decision.leftWing == .agentMascot {
+                                    openAgentsTab()
+                                } else {
+                                    doOpen()
+                                }
+                            default:
+                                doOpen()
+                            }
                         }
                     }
                     .panGesture(direction: .down, enabled: enableGestures) { translation, phase in
@@ -364,6 +511,9 @@ struct ContentView: View {
                                 isHovering = false
                             }
                         }
+                        if agentHooks.hasPendingApproval {
+                            AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                        }
                     }
                     .onChange(of: vm.isBatteryPopoverActive) {
                         if !vm.isBatteryPopoverActive && !isHovering && vm.notchState == .open && !SharingStateManager.shared.preventNotchClose {
@@ -399,9 +549,11 @@ struct ContentView: View {
                         .frame(width: computedChinWidth, height: vm.chinHeight)
                 }
             }
+            .offset(x: closedNotchAsymmetricOffset)
+            .animation(liveActivitySpring, value: closedNotchAsymmetricOffset)
         }
         .padding(.bottom, 8)
-        .frame(maxWidth: windowSize.width, maxHeight: windowSize.height, alignment: .top)
+        .frame(maxWidth: effectiveWindowSize.width, maxHeight: effectiveWindowSize.height, alignment: .top)
         .compositingGroup()
         .scaleEffect(
             x: gestureScale,
@@ -509,14 +661,13 @@ struct ContentView: View {
                         }
                         .frame(height: earHeight, alignment: .center)
                         .animation(liveActivitySpring, value: isHovering)
-                      } else if coordinator.expandingView.type == .updateReady && coordinator.expandingView.show
-                                    && vm.notchState == .closed {
+                      } else if shouldShowUpdateReady {
                           UpdateReadyClosedView(
                               notchWidth: vm.closedNotchSize.width,
                               height: vm.effectiveClosedNotchHeight
                           )
                           .transition(.opacity)
-                      } else if coordinator.sneakPeek.show && inlineHUD && (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && vm.notchState == .closed {
+                      } else if shouldShowInlineHUD {
                           InlineHUD(type: $coordinator.sneakPeek.type, value: $coordinator.sneakPeek.value, icon: $coordinator.sneakPeek.icon, hoverAnimation: $isHovering, gestureProgress: $gestureProgress)
                               .transition(.opacity)
                       } else if shouldShowBluetoothLiveActivity {
@@ -540,30 +691,13 @@ struct ContentView: View {
                               isHovered: isHovering
                           )
                           .transition(.opacity)
-                      } else if shouldShowTimerLiveActivity {
-                          TimerClosedNotchView(
-                              closedHeight: vm.effectiveClosedNotchHeight,
-                              centerSpacerWidth: vm.closedNotchSize.width
-                          )
-                          .transition(.opacity)
-                      } else if shouldShowAgentLiveActivity {
-                          AgentClosedNotchView(
-                              closedHeight: vm.effectiveClosedNotchHeight,
-                              centerSpacerWidth: vm.closedNotchSize.width + -cornerRadiusInsets.closed.top
-                          )
-                          .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
-                      } else if shouldShowMusicLiveActivity {
-                          MusicLiveActivity()
-                              .frame(alignment: .center)
-                      } else if !coordinator.expandingView.show && vm.notchState == .closed && (!musicManager.isPlaying && musicManager.isPlayerIdle) && showNotHumanFace && !vm.hideOnClosed  {
-                          BoringFaceAnimation()
-                       } else if vm.notchState == .open {
-                           BoringHeader()
-                               .frame(height: max(24, vm.effectiveClosedNotchHeight))
-                               .opacity((!reduceMotion && gestureProgress != 0) ? 1.0 - min(abs(gestureProgress) * 0.035, 0.22) : 1.0)
-                       } else {
-                           Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
-                       }
+                      } else if vm.notchState == .open {
+                          BoringHeader()
+                              .frame(height: max(24, vm.effectiveClosedNotchHeight))
+                              .opacity((!reduceMotion && gestureProgress != 0) ? 1.0 - min(abs(gestureProgress) * 0.035, 0.22) : 1.0)
+                      } else {
+                          closedNotchArbiterView(for: closedDecision)
+                      }
 
                       if coordinator.sneakPeek.show {
                           if (coordinator.sneakPeek.type != .music) && (coordinator.sneakPeek.type != .battery) && !inlineHUD && vm.notchState == .closed {
@@ -671,6 +805,311 @@ struct ContentView: View {
     }
 
     @ViewBuilder
+    private func closedNotchArbiterView(for decision: NotchClosedDecision) -> some View {
+        let earHeight = DuoGlanceWingMetrics.earHeight(for: vm.effectiveClosedNotchHeight)
+        let wingSpan = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
+
+        switch decision.tier {
+        case .t1ActionableInterrupt where !coordinator.isScreenLocked:
+            if decision.rightWing == .agentApproval {
+                let pending = agentHooks.currentRequest
+                let agentAccent = pending?.matchedAgentKind?.accentColor ?? Color(red: 0.38, green: 0.78, blue: 1.0)
+                let agentName = pending?.agentDisplayName ?? agentMonitor.activeKind.rawValue
+
+                HStack(spacing: 0) {
+                    if let kind = pending?.matchedAgentKind {
+                        DuoGlanceAgentWingView(
+                            role: .mascot,
+                            kind: kind,
+                            phase: .waiting,
+                            isWorking: false,
+                            isActive: true,
+                            contextPercentage: agentMonitor.contextPercentage,
+                            isLowPowerMode: coordinator.isLowPowerMode,
+                            closedHeight: vm.effectiveClosedNotchHeight,
+                            onTap: {
+                                AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                            }
+                        )
+                    } else {
+                        Button {
+                            AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                        } label: {
+                            Image(systemName: "terminal.fill")
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(agentAccent)
+                                .frame(width: wingSpan, height: earHeight, alignment: .center)
+                        }
+                        .buttonStyle(.plain)
+                    }
+
+                    Rectangle()
+                        .fill(.clear)
+                        .frame(width: closedCenterSpacerWidth)
+
+                    NotchInterruptPillWingView(
+                        kind: .agentApproval(
+                            agentName: agentName,
+                            accentColor: agentAccent
+                        ),
+                        closedHeight: vm.effectiveClosedNotchHeight,
+                        onAction: {
+                            AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                        }
+                    )
+                }
+                .frame(height: earHeight, alignment: .center)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+            } else {
+                let accent = NotchTimerManager.accent
+                let buttonSize = min(21, max(18, earHeight - 11))
+
+                HStack(spacing: 0) {
+                    HStack(spacing: 5) {
+                        closedInterruptIconButton(
+                            systemName: "arrow.clockwise",
+                            foreground: accent,
+                            background: accent.opacity(0.24),
+                            size: buttonSize,
+                            help: String(localized: "Repeat Timer")
+                        ) {
+                            notchTimer.repeatLast()
+                        }
+
+                        closedInterruptIconButton(
+                            systemName: "xmark",
+                            foreground: .white.opacity(0.85),
+                            background: .white.opacity(0.15),
+                            size: buttonSize,
+                            help: String(localized: "Stop")
+                        ) {
+                            notchTimer.cancel()
+                        }
+                    }
+                    .padding(.leading, 4)
+                    .frame(width: NotchInterruptPillWingView.wingWidth, height: earHeight, alignment: .leading)
+
+                    Rectangle()
+                        .fill(.clear)
+                        .frame(width: closedCenterSpacerWidth)
+
+                    NotchInterruptPillWingView(
+                        kind: .timerFinished(
+                            label: notchTimer.remainingText,
+                            accentColor: accent
+                        ),
+                        closedHeight: vm.effectiveClosedNotchHeight,
+                        onAction: {
+                            notchTimer.cancel()
+                        }
+                    )
+                }
+                .frame(height: earHeight, alignment: .center)
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+            }
+
+        case .t2DuoGlance where !coordinator.isScreenLocked:
+            HStack(spacing: 0) {
+                duoGlanceWingView(for: decision.leftWing)
+
+                Rectangle()
+                    .fill(.clear)
+                    .frame(width: closedCenterSpacerWidth)
+
+                duoGlanceWingView(for: decision.rightWing)
+            }
+            .frame(height: earHeight, alignment: .center)
+            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
+
+        case .t3AmbientSingle:
+            if decision.showsClosedLyricsTicker && !coordinator.isScreenLocked {
+                let spectrumColor = coloredSpectrogram
+                    ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
+                    : Color(white: 0.78)
+
+                HStack(spacing: 0) {
+                    compactAlbumArtWing
+
+                    Rectangle()
+                        .fill(.clear)
+                        .frame(width: closedCenterSpacerWidth)
+
+                    ClosedNotchLyricsView(
+                        maxWidth: closedLyricsMaxWidth,
+                        closedHeight: vm.effectiveClosedNotchHeight,
+                        isFullscreen: isActiveScreenFullscreen,
+                        accentColor: spectrumColor
+                    )
+                    .frame(width: closedLyricsMaxWidth, height: earHeight, alignment: .leading)
+                }
+                .frame(height: earHeight, alignment: .center)
+                .transition(.opacity)
+            } else if decision.leftWing == .albumArt && decision.rightWing == .musicSpectrum {
+                MusicLiveActivity()
+                    .frame(alignment: .center)
+            } else if decision.leftWing == .agentMascot && !coordinator.isScreenLocked {
+                AgentClosedNotchView(
+                    closedHeight: vm.effectiveClosedNotchHeight,
+                    centerSpacerWidth: closedCenterSpacerWidth
+                )
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.95)))
+            } else if decision.leftWing == .timerCountdown && !coordinator.isScreenLocked {
+                TimerClosedNotchView(
+                    closedHeight: vm.effectiveClosedNotchHeight,
+                    centerSpacerWidth: vm.closedNotchSize.width
+                )
+                .transition(.opacity)
+            } else {
+                Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
+            }
+
+        case .idle:
+            if !coordinator.expandingView.show && vm.notchState == .closed
+                && (!musicManager.isPlaying && musicManager.isPlayerIdle)
+                && !coordinator.isScreenLocked && !coordinator.isDisplayAsleep
+                && showNotHumanFace && !vm.hideOnClosed
+            {
+                BoringFaceAnimation()
+            } else {
+                Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
+            }
+
+        default:
+            Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
+        }
+    }
+
+    @ViewBuilder
+    private func duoGlanceWingView(for slot: NotchWingSlot) -> some View {
+        switch slot {
+        case .albumArt:
+            compactAlbumArtWing
+        case .musicSpectrum:
+            compactSpectrumWing
+        case .agentMascot:
+            DuoGlanceAgentWingView(
+                monitor: agentMonitor,
+                role: .mascot,
+                closedHeight: vm.effectiveClosedNotchHeight,
+                isHovered: isHovering,
+                isLowPowerMode: coordinator.isLowPowerMode,
+                onTap: { openAgentsTab() }
+            )
+        case .agentStatus:
+            DuoGlanceAgentWingView(
+                monitor: agentMonitor,
+                role: .status,
+                closedHeight: vm.effectiveClosedNotchHeight,
+                isHovered: isHovering,
+                isLowPowerMode: coordinator.isLowPowerMode,
+                onTap: { openAgentsTab() }
+            )
+        case .timerCountdown:
+            DuoGlanceTimerWingView(
+                timer: notchTimer,
+                closedHeight: vm.effectiveClosedNotchHeight,
+                onTap: {
+                    coordinator.currentView = .timer
+                    doOpen()
+                }
+            )
+        default:
+            EmptyView()
+        }
+    }
+
+    @ViewBuilder
+    private var compactAlbumArtWing: some View {
+        let earHeight = DuoGlanceWingMetrics.earHeight(for: vm.effectiveClosedNotchHeight)
+        let wingSpan = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
+
+        Image(nsImage: musicManager.albumArt)
+            .resizable()
+            .overlay {
+                if let outgoing = musicManager.outgoingAutoMixArt, musicManager.outgoingAutoMixArtOpacity > 0.005 {
+                    Image(nsImage: outgoing)
+                        .resizable()
+                        .aspectRatio(contentMode: .fill)
+                        .opacity(musicManager.outgoingAutoMixArtOpacity)
+                        .allowsHitTesting(false)
+                }
+            }
+            .clipped()
+            .clipShape(
+                RoundedRectangle(
+                    cornerRadius: MusicPlayerImageSizes.cornerRadiusInset.closed
+                )
+            )
+            .matchedGeometryEffect(id: "albumArt", in: albumArtNamespace)
+            .frame(width: wingSpan, height: wingSpan)
+            .overlay(alignment: .bottomTrailing) {
+                if showFocusLiveActivity, !coordinator.isScreenLocked, let focus = systemNotificationMonitor.activeFocus {
+                    Image(systemName: focus.symbol)
+                        .font(.system(size: 7.5, weight: .bold))
+                        .foregroundStyle(focus.tint)
+                        .frame(width: 12, height: 12)
+                        .background(Circle().fill(Color.black.opacity(0.88)))
+                        .offset(x: 2, y: 2)
+                        .transition(reduceMotion ? .opacity : .scale.combined(with: .opacity))
+                }
+            }
+            .frame(width: wingSpan, height: earHeight, alignment: .center)
+    }
+
+    @ViewBuilder
+    private var compactSpectrumWing: some View {
+        let earHeight = DuoGlanceWingMetrics.earHeight(for: vm.effectiveClosedNotchHeight)
+        let wingSpan = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
+        let isAutoMixing = autoMixMonitor.isMixing && Defaults[.showAutoMixIndicator]
+        let spectrumColor = coloredSpectrogram
+            ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
+            : Color(white: 0.78)
+        let ringColor = coloredSpectrogram
+            ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
+            : Color.white.opacity(0.9)
+
+        HStack {
+            if isAutoMixing {
+                AutoMixAlchemyRingsView(diameter: 11.5, accent: ringColor)
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85)))
+            } else if useMusicVisualizer {
+                AudioSpectrumView(
+                    isPlaying: $musicManager.isPlaying,
+                    color: spectrumColor
+                )
+                .frame(width: 17, height: 12)
+                .matchedGeometryEffect(id: "spectrum", in: albumArtNamespace)
+                .transition(.opacity)
+            } else {
+                LottieAnimationContainer()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            }
+        }
+        .animation(liveActivitySpring, value: isAutoMixing)
+        .frame(width: wingSpan, height: earHeight, alignment: .center)
+    }
+
+    private func closedInterruptIconButton(
+        systemName: String,
+        foreground: Color,
+        background: Color,
+        size: CGFloat,
+        help: String,
+        action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            Image(systemName: systemName)
+                .font(.system(size: max(8.5, size * 0.45), weight: .bold))
+                .foregroundStyle(foreground)
+                .frame(width: size, height: size)
+                .background(Circle().fill(background))
+        }
+        .buttonStyle(.plain)
+        .help(help)
+    }
+
+    @ViewBuilder
     func BoringFaceAnimation() -> some View {
         HStack {
             HStack {
@@ -724,7 +1163,7 @@ struct ContentView: View {
                     height: max(0, vm.effectiveClosedNotchHeight - 12)
                 )
                 .overlay(alignment: .bottomTrailing) {
-                    if showFocusLiveActivity, let focus = systemNotificationMonitor.activeFocus {
+                    if showFocusLiveActivity, !coordinator.isScreenLocked, let focus = systemNotificationMonitor.activeFocus {
                         Image(systemName: focus.symbol)
                             .font(.system(size: 7.5, weight: .bold))
                             .foregroundStyle(focus.tint)
@@ -815,7 +1254,7 @@ struct ContentView: View {
                 alignment: .center
             )
             .overlay(alignment: .bottomTrailing) {
-                if enableAgentLiveActivity && agentMonitor.isActive {
+                if enableAgentLiveActivity && agentMonitor.isActive && !coordinator.isScreenLocked {
                     Circle()
                         .fill(agentMonitor.activeBrandColor)
                         .frame(width: 5.5, height: 5.5)
@@ -906,7 +1345,7 @@ struct ContentView: View {
             guard vm.notchState == .closed,
                   !hoverCausedBySneakPeek,
                   !isShowingCompactBanner,
-                  !shouldShowTimerLiveActivity,
+                  !blocksHoverToOpen,
                   Defaults[.openNotchOnHover] else { return }
             
             hoverTask = Task {
@@ -920,7 +1359,7 @@ struct ContentView: View {
                           !self.shouldShowListeningModeLiveActivity,
                           !self.shouldShowSystemNotificationLiveActivity,
                           !self.shouldShowBatteryNotification,
-                          !self.shouldShowTimerLiveActivity else { return }
+                          !self.blocksHoverToOpen else { return }
                     
                     self.openForUser()
                 }

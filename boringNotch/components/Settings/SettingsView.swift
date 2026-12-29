@@ -659,6 +659,14 @@ struct Media: View {
                     AppleMusicAutoMixMonitor.shared.preview()
                 }
                 .disabled(!showAutoMixIndicator)
+                Defaults.Toggle(key: .showAudioChainBadge) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show live audio hardware badge")
+                        Text("Display the active output device, sample rate, and hardware bit depth in the player and lock screen.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
             } header: {
                 Text("Media playback live activity")
             }
@@ -670,6 +678,15 @@ struct Media: View {
                         customBadge(text: "Beta")
                     }
                 }
+                Defaults.Toggle(key: .enableClosedNotchLyrics) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Show synced lyrics in closed notch")
+                        Text("Display the active lyric line on the right notch wing while playing. Automatically pauses in Low Power Mode and fullscreen.")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .disabled(!enableLyrics || !coordinator.musicLiveActivityEnabled)
                 Picker("Lyrics source", selection: $lyricsSource) {
                     Text("LRCLIB (open source)").tag(LyricsSource.lrclib)
                     Text("Apple Music").tag(LyricsSource.appleMusic)
@@ -1418,6 +1435,9 @@ struct ModulesSettingsView: View {
                         Text("Open the Agents tab while an agent is working")
                     }
                     .disabled(!showAgentsTab)
+                    Divider()
+                        .padding(.vertical, 4)
+                    AgentHooksSettingsView()
                 }
             }
 
@@ -1632,6 +1652,14 @@ struct GeneralSettings: View {
             }
 
             Section {
+                Defaults.Toggle(key: .enableDuoGlanceMode) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text("Duo Glance mode in closed notch")
+                        Text("Pair two active live activities side by side across the left and right notch wings (for example Music + Coding Agent or Music + Timer).")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
                 Defaults.Toggle(key: .openNotchOnHover) {
                     Text("Open notch on hover")
                 }
