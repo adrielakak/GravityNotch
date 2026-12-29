@@ -298,8 +298,14 @@ final class ImageProcessingService: @unchecked Sendable {
                 }
             }
 
-            guard let inputImage = NSImage(contentsOf: url),
-                  let cgImage = inputImage.cgImage(forProposedRect: nil, context: nil, hints: nil) else {
+            let cgImage: CGImage
+            if let source = CGImageSourceCreateWithURL(url as CFURL, nil),
+               let decoded = CGImageSourceCreateImageAtIndex(source, 0, nil) {
+                cgImage = decoded
+            } else if let inputImage = NSImage(contentsOf: url),
+                      let fallback = inputImage.cgImage(forProposedRect: nil, context: nil, hints: nil) {
+                cgImage = fallback
+            } else {
                 throw ImageProcessingError.invalidImage
             }
             return try Self.recognizeTextSync(in: cgImage)
@@ -316,15 +322,48 @@ final class ImageProcessingService: @unchecked Sendable {
     }
 
     /// Runs `VNRecognizeTextRequest` synchronously without a completionHandler to avoid double-resuming continuations.
+    /// On macOS 27+, Vision's `.accurate` neural reader can stall 15-30s and fail with `CRImageReaderError error 1`,
+    /// so we run `.fast` directly on macOS 27+ and also fall back to `.fast` on earlier macOS versions if `.accurate` throws.
     private static func recognizeTextSync(in cgImage: CGImage) throws -> String {
-        let request = VNRecognizeTextRequest()
-        request.recognitionLevel = .accurate
-        request.usesLanguageCorrection = true
-        let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
-        try handler.perform([request])
-        let observations = request.results ?? []
-        let lines = observations.compactMap { $0.topCandidates(1).first?.string }
-        return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        let preferredLangs = Locale.preferredLanguages.isEmpty ? ["en-US"] : Locale.preferredLanguages
+        let isMacOS27OrLater = ProcessInfo.processInfo.operatingSystemVersion.majorVersion >= 27
+
+        func run(level: VNRequestTextRecognitionLevel, preferCPU: Bool) throws -> String {
+            let request = VNRecognizeTextRequest()
+            request.recognitionLevel = level
+            request.usesLanguageCorrection = true
+            if level == .accurate {
+                request.automaticallyDetectsLanguage = true
+            } else {
+                request.recognitionLanguages = preferredLangs
+            }
+            if preferCPU,
+               let cpu = MLComputeDevice.allComputeDevices.first(where: {
+                   if case .cpu = $0 { return true }
+                   return false
+               }) {
+                request.setComputeDevice(cpu, for: .main)
+            }
+            let handler = VNImageRequestHandler(cgImage: cgImage, options: [:])
+            try handler.perform([request])
+            let observations = request.results ?? []
+            let lines = observations.compactMap { $0.topCandidates(1).first?.string }
+            return lines.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+
+        if isMacOS27OrLater {
+            do {
+                return try run(level: .fast, preferCPU: false)
+            } catch {
+                return try run(level: .fast, preferCPU: true)
+            }
+        }
+
+        do {
+            return try run(level: .accurate, preferCPU: false)
+        } catch {
+            return try run(level: .fast, preferCPU: true)
+        }
     }
 
     @MainActor
