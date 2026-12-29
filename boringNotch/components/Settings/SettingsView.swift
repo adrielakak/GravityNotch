@@ -1565,7 +1565,7 @@ struct ModulesSettingsView: View {
 
                 ClickableDisclosureGroup("Configure Header Tools", isExpanded: $expandTools) {
                     Defaults.Toggle(key: .showMirror) {
-                        Text("Enable boring mirror")
+                        Text("Enable mirror")
                     }
                     .disabled(AVCaptureDevice.default(for: .video) == nil)
                     Picker("Mirror shape", selection: $mirrorShape) {
@@ -1947,7 +1947,7 @@ struct Advanced: View {
 
             VStack(spacing: 0) {
                 Divider()
-                Text("Made with 🫶🏻 by not so boring not.people")
+                Text("GravityNotch · Open-source fork of boring.notch")
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .padding(.vertical, 7)

@@ -867,7 +867,7 @@ struct NotchLiveStudioView: View {
                     }
 
                     HStack(spacing: 8) {
-                        previewClipCard(icon: "text.alignleft", badge: "TEXT", body: "xcodebuild -scheme boringNotch")
+                        previewClipCard(icon: "text.alignleft", badge: "TEXT", body: "brew install --cask gravitynotch")
                         previewClipCard(icon: "link", badge: "URL", body: "github.com/adrielakak/GravityNotch")
                         previewClipCard(icon: "paintpalette", badge: "COLOR", body: "#1219ED")
                     }
@@ -924,7 +924,7 @@ struct NotchLiveStudioView: View {
                                 .fill(Color.green)
                                 .frame(width: 6, height: 6)
                         }
-                        Text("BoringNotch · Building Notch Live Studio")
+                        Text("GravityNotch · Building Notch Live Studio")
                             .font(.system(size: 11))
                             .foregroundStyle(.gray)
                     }
