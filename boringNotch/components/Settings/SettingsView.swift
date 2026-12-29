@@ -310,6 +310,8 @@ struct StudioSettingsView: View {
                     }
                     .padding(.vertical, 2)
                 }
+
+                HeaderButtonColorSettingsSection()
             } header: {
                 Text("Colors & Surface")
             } footer: {

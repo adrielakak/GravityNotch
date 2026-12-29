@@ -533,6 +533,22 @@
         }
       }
     },
+    "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@ sera téléversé sur l'hébergeur public tiers 0x0.st. Toute personne disposant du lien pourra le télécharger. Continuer ?"
+          }
+        }
+      }
+    },
     "%@ · %@" : {
       "localizations" : {
         "en" : {
@@ -821,6 +837,22 @@
         }
       }
     },
+    "%lld items (archived as ZIP)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld items (archived as ZIP)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld éléments (archivés en ZIP)"
+          }
+        }
+      }
+    },
     "%lld running" : {
       "localizations" : {
         "en" : {
@@ -833,6 +865,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "%lld en cours"
+          }
+        }
+      }
+    },
+    "%lld seconds remaining before terminal fallback" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld seconds remaining before terminal fallback"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld secondes restantes avant renvoi au terminal"
           }
         }
       }
@@ -1613,6 +1661,22 @@
         }
       }
     },
+    "Accessibility access is required to replace system notifications with the GravityNotch HUD. This allows the app to intercept media and brightness events to display custom HUD overlays." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Accessibility access is required to replace system notifications with the GravityNotch HUD. This allows the app to intercept media and brightness events to display custom HUD overlays."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "L'accès Accessibilité est nécessaire pour remplacer les notifications système par le HUD de GravityNotch (volume, luminosité et rétroéclairage clavier directement dans l'encoche)."
+          }
+        }
+      }
+    },
     "Accessibility access is required to replace the system HUD." : {
       "localizations" : {
         "ar" : {
@@ -1773,6 +1837,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Permission Accessibilité requise - Cliquez pour ouvrir les Réglages Système"
+          }
+        }
+      }
+    },
+    "Actionable agent hooks (Allow / Deny pill)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Actionable agent hooks (Allow / Deny pill)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hooks d’agents interactifs (pilule Autoriser / Refuser)"
           }
         }
       }
@@ -2454,6 +2534,22 @@
         }
       }
     },
+    "All header icons stay clean monochrome white, even when Caffeine or Timer is active." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "All header icons stay clean monochrome white, even when Caffeine or Timer is active."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toutes les icônes de l’en-tête restent en blanc monochrome épuré, même quand Caféine ou le Minuteur est actif."
+          }
+        }
+      }
+    },
     "All tabs & header tools are visible. Drag directly on the notch above." : {
       "localizations" : {
         "en" : {
@@ -2570,6 +2666,22 @@
         }
       }
     },
+    "Allow" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser"
+          }
+        }
+      }
+    },
     "Allow Access" : {
       "localizations" : {
         "ar" : {
@@ -2666,6 +2778,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "允许访问"
+          }
+        }
+      }
+    },
+    "Allow this tool request" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Allow this tool request"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autoriser cette requête d’outil"
           }
         }
       }
@@ -2950,6 +3078,22 @@
         }
       }
     },
+    "Any local tool can send newline-delimited JSON and receive allow, deny, or passthrough." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Any local tool can send newline-delimited JSON and receive allow, deny, or passthrough."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Tout outil local peut envoyer une ligne JSON et recevoir allow, deny ou passthrough."
+          }
+        }
+      }
+    },
     "App icon" : {
       "localizations" : {
         "ar" : {
@@ -3182,6 +3326,38 @@
         }
       }
     },
+    "Approve" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approuver"
+          }
+        }
+      }
+    },
+    "Approve or deny local AI tool requests from under the notch. Strictly local over a 0600 Unix socket, and automatically fails open to your terminal if locked, asleep, or closed." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Approve or deny local AI tool requests from under the notch. Strictly local over a 0600 Unix socket, and automatically fails open to your terminal if locked, asleep, or closed."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Autorisez ou refusez les requêtes d’outils IA locaux directement sous l’encoche. 100 % local via un socket Unix 0600, avec bascule automatique vers le terminal en cas de verrouillage, veille ou fermeture."
+          }
+        }
+      }
+    },
     "Audio Output" : {
       "localizations" : {
         "en" : {
@@ -3226,6 +3402,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Désactivé après 30 s (Mode sécurité)"
+          }
+        }
+      }
+    },
+    "Auto-passthrough timeout" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Auto-passthrough timeout"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Délai avant renvoi au terminal"
           }
         }
       }
@@ -4738,6 +4930,22 @@
         }
       }
     },
+    "Capture Screen Text (OCR):" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capture Screen Text (OCR):"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Capturer le texte à l'écran (OCR) :"
+          }
+        }
+      }
+    },
     "Capture Window / Element → Shelf" : {
       "localizations" : {
         "en" : {
@@ -5654,6 +5862,38 @@
         }
       }
     },
+    "Classic" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classic"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Classique"
+          }
+        }
+      }
+    },
+    "Claude Code Integration" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Claude Code Integration"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Intégration Claude Code"
+          }
+        }
+      }
+    },
     "Claude Code, Antigravity & Codex sessions appear here live" : {
       "localizations" : {
         "en" : {
@@ -6242,6 +6482,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Closed Notch"
+          }
+        }
+      }
+    },
+    "Codex / OpenCode / Gemini CLI Protocol" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Codex / OpenCode / Gemini CLI Protocol"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Protocole Codex / OpenCode / Gemini CLI"
           }
         }
       }
@@ -6930,6 +7186,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Copier le chemin"
+          }
+        }
+      }
+    },
+    "Copy Snippet" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copy Snippet"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Copier l’exemple"
           }
         }
       }
@@ -8146,6 +8418,38 @@
         }
       }
     },
+    "Deny" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refuser"
+          }
+        }
+      }
+    },
+    "Deny this tool request" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Deny this tool request"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Refuser cette requête d’outil"
+          }
+        }
+      }
+    },
     "Description" : {
       "extractionState" : "stale",
       "localizations" : {
@@ -8477,6 +8781,54 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已禁用"
+          }
+        }
+      }
+    },
+    "Dismiss to terminal prompt" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Dismiss to terminal prompt"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Renvoyer vers le terminal"
+          }
+        }
+      }
+    },
+    "Display the active lyric line on the right notch wing while playing. Automatically pauses in Low Power Mode and fullscreen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display the active lyric line on the right notch wing while playing. Automatically pauses in Low Power Mode and fullscreen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche la ligne de paroles active sur l’aile droite de l’encoche pendant la lecture. Se met automatiquement en pause en mode économie d’énergie et en plein écran."
+          }
+        }
+      }
+    },
+    "Display the active output device, sample rate, and hardware bit depth in the player and lock screen." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Display the active output device, sample rate, and hardware bit depth in the player and lock screen."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche le périphérique de sortie actif, la fréquence d’échantillonnage et la résolution matérielle dans le lecteur et sur l’écran verrouillé."
           }
         }
       }
@@ -9090,6 +9442,38 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Déposez vos fichiers sur la notch pour y accéder ou les partager via AirDrop"
+          }
+        }
+      }
+    },
+    "Duo Glance" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duo Glance"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duo Glance"
+          }
+        }
+      }
+    },
+    "Duo Glance mode in closed notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Duo Glance mode in closed notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mode Duo Glance dans l’encoche fermée"
           }
         }
       }
@@ -9919,6 +10303,106 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Enable haptic feedback"
+          }
+        }
+      }
+    },
+    "Enable mirror" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable mirror"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Povolit boring zrcadlo"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Spiegelfunktion aktivieren"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable mirror"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Enable mirror"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Habilitar espejo boring"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Activer le miroir"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable mirror"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Abilita specchio"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Boring 거울 켜기"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Włącz mirror"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable mirror"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable mirror"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Sıkıcı aynayı aktifleştir"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Enable mirror"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "启用虚拟镜像"
           }
         }
       }
@@ -10952,6 +11436,22 @@
         }
       }
     },
+    "Focus IDE" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Focus IDE"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher l’IDE"
+          }
+        }
+      }
+    },
     "Focus Off" : {
       "localizations" : {
         "en" : {
@@ -11864,6 +12364,22 @@
         }
       }
     },
+    "GravityNotch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch"
+          }
+        }
+      }
+    },
     "GravityNotch %@ is ready. Click to restart and install it." : {
       "localizations" : {
         "en" : {
@@ -11876,6 +12392,70 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "GravityNotch %@ est prête. Cliquez pour redémarrer et l'installer."
+          }
+        }
+      }
+    },
+    "GravityNotch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch peut afficher tous vos prochains événements au même endroit. L'accès au calendrier est requis pour afficher votre planning."
+          }
+        }
+      }
+    },
+    "GravityNotch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch peut afficher vos rappels programmés à côté de vos événements du calendrier. L'accès aux rappels est nécessaire pour les afficher."
+          }
+        }
+      }
+    },
+    "GravityNotch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch inclut une fonction miroir qui vous permet de vérifier rapidement votre apparence avec la caméra, directement depuis l'encoche. L'accès à la caméra sert uniquement à afficher cet aperçu en direct et peut être désactivé à tout moment."
+          }
+        }
+      }
+    },
+    "GravityNotch · Open-source fork of boring.notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch · Open-source fork of boring.notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "GravityNotch · Fork open source de boring.notch"
           }
         }
       }
@@ -12124,6 +12704,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Outils rapides de l'en-tête"
+          }
+        }
+      }
+    },
+    "Header buttons" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Header buttons"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Boutons de l’en-tête"
           }
         }
       }
@@ -13040,6 +13636,22 @@
         }
       }
     },
+    "Hooks disabled (0% CPU)" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hooks disabled (0% CPU)"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Hooks désactivés (0 % CPU)"
+          }
+        }
+      }
+    },
     "Horizontal position" : {
       "localizations" : {
         "en" : {
@@ -13500,6 +14112,22 @@
         }
       }
     },
+    "Install Claude Code Hook" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Install Claude Code Hook"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installer le hook Claude Code"
+          }
+        }
+      }
+    },
     "Install when GravityNotch quits" : {
       "localizations" : {
         "en" : {
@@ -13613,6 +14241,70 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "已安装扩展"
+          }
+        }
+      }
+    },
+    "Installed gn-agent-hook.py and backed up ~/.claude/settings.json.bak." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed gn-agent-hook.py and backed up ~/.claude/settings.json.bak."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gn-agent-hook.py installé et sauvegarde créée dans ~/.claude/settings.json.bak."
+          }
+        }
+      }
+    },
+    "Installed gn-agent-hook.py and updated ~/.claude/settings.json." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed gn-agent-hook.py and updated ~/.claude/settings.json."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "gn-agent-hook.py installé et ~/.claude/settings.json mis à jour."
+          }
+        }
+      }
+    },
+    "Installed in ~/.claude/settings.json" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installed in ~/.claude/settings.json"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Installé dans ~/.claude/settings.json"
+          }
+        }
+      }
+    },
+    "Instrumental break" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Instrumental break"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pause instrumentale"
           }
         }
       }
@@ -16013,6 +16705,22 @@
         }
       }
     },
+    "Monochrome" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monochrome"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Monochrome"
+          }
+        }
+      }
+    },
     "More" : {
       "localizations" : {
         "ar" : {
@@ -17322,6 +18030,22 @@
         }
       }
     },
+    "Not installed — adds non-destructive hooks with .bak backup" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Not installed — adds non-destructive hooks with .bak backup"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Non installé : ajoute des hooks sans écraser votre configuration (sauvegarde .bak)"
+          }
+        }
+      }
+    },
     "Notch Tabs" : {
       "localizations" : {
         "en" : {
@@ -18246,6 +18970,22 @@
         }
       }
     },
+    "Open in Browser" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open in Browser"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Ouvrir dans le navigateur"
+          }
+        }
+      }
+    },
     "Open notch on hover" : {
       "localizations" : {
         "ar" : {
@@ -18626,6 +19366,22 @@
         }
       }
     },
+    "Pair two active live activities side by side across the left and right notch wings (for example Music + Coding Agent or Music + Timer)." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pair two active live activities side by side across the left and right notch wings (for example Music + Coding Agent or Music + Timer)."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Affiche deux activités en direct côte à côte sur les ailes gauche et droite de l’encoche (par exemple Musique + Agent de code ou Musique + Minuteur)."
+          }
+        }
+      }
+    },
     "Password" : {
       "localizations" : {
         "en" : {
@@ -18670,6 +19426,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "En pause"
+          }
+        }
+      }
+    },
+    "Paused while locked or asleep" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Paused while locked or asleep"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "En pause (écran verrouillé ou en veille)"
           }
         }
       }
@@ -18802,6 +19574,22 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Pick a Color"
+          }
+        }
+      }
+    },
+    "Pick a custom color for each header button" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Pick a custom color for each header button"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Choisissez une couleur personnalisée pour chaque bouton de l’en-tête"
           }
         }
       }
@@ -19690,6 +20478,38 @@
         }
       }
     },
+    "Quickshare Link Copied!" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quickshare Link Copied!"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Lien Quickshare copié !"
+          }
+        }
+      }
+    },
+    "Quickshare Upload Failed" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Quickshare Upload Failed"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Échec du téléversement Quickshare"
+          }
+        }
+      }
+    },
     "Quit" : {
       "localizations" : {
         "ar" : {
@@ -19902,6 +20722,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "D %lld%%"
+          }
+        }
+      }
+    },
+    "Raise the agent's IDE or terminal window" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Raise the agent's IDE or terminal window"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Mettre au premier plan la fenêtre de l’IDE ou du terminal"
           }
         }
       }
@@ -20566,6 +21402,22 @@
         }
       }
     },
+    "Removed GravityNotch hook entries. All other Claude Code settings were preserved." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Removed GravityNotch hook entries. All other Claude Code settings were preserved."
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Entrées GravityNotch supprimées. Tous les autres réglages Claude Code ont été conservés."
+          }
+        }
+      }
+    },
     "Rename" : {
       "localizations" : {
         "en" : {
@@ -20578,6 +21430,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Renommer"
+          }
+        }
+      }
+    },
+    "Repair Hook" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Repair Hook"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réparer le hook"
           }
         }
       }
@@ -20914,6 +21782,38 @@
         }
       }
     },
+    "Reset button color" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset button color"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser la couleur du bouton"
+          }
+        }
+      }
+    },
+    "Reset colors" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Reset colors"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Réinitialiser les couleurs"
+          }
+        }
+      }
+    },
     "Reset layout to defaults" : {
       "localizations" : {
         "en" : {
@@ -21143,6 +22043,106 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "重启"
+          }
+        }
+      }
+    },
+    "Restart GravityNotch" : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "cs" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restartovat GravityNotch"
+          }
+        },
+        "de" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GravityNotch neu starten"
+          }
+        },
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "en-GB" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "es" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Reiniciar GravityNotch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Redémarrer GravityNotch"
+          }
+        },
+        "hu" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "it" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Riavvia GravityNotch"
+          }
+        },
+        "ko" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GravityNotch 재시작"
+          }
+        },
+        "pl" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Uruchom ponownie GravityNotch"
+          }
+        },
+        "pt-BR" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "ru" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "tr" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "GravityNotch'u yeniden başlat"
+          }
+        },
+        "uk" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "Restart GravityNotch"
+          }
+        },
+        "zh-Hans" : {
+          "stringUnit" : {
+            "state" : "needs_review",
+            "value" : "重启 GravityNotch"
           }
         }
       }
@@ -22840,6 +23840,22 @@
         }
       }
     },
+    "Show live audio hardware badge" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show live audio hardware badge"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher le badge matériel audio en direct"
+          }
+        }
+      }
+    },
     "Show live coding agents in closed notch" : {
       "localizations" : {
         "en" : {
@@ -23872,6 +24888,22 @@
         }
       }
     },
+    "Show synced lyrics in closed notch" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Show synced lyrics in closed notch"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher les paroles synchronisées dans l’encoche fermée"
+          }
+        }
+      }
+    },
     "Show the queue in Music to see Autoplay tracks" : {
       "localizations" : {
         "en" : {
@@ -24328,6 +25360,38 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "Sneak Peek 在 Notch 下显示媒体标题和艺术家几秒钟。"
+          }
+        }
+      }
+    },
+    "Socket error: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Socket error: %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Erreur de socket : %@"
+          }
+        }
+      }
+    },
+    "Socket listening" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Socket listening"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Socket à l’écoute"
           }
         }
       }
@@ -25502,6 +26566,70 @@
         }
       }
     },
+    "Timer finished" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer finished"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteur terminé"
+          }
+        }
+      }
+    },
+    "Timer finished, %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer finished, %@"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteur terminé, %@"
+          }
+        }
+      }
+    },
+    "Timer paused, %@ remaining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer paused, %@ remaining"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteur en pause, %@ restantes"
+          }
+        }
+      }
+    },
+    "Timer, %@ remaining" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Timer, %@ remaining"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Minuteur, %@ restantes"
+          }
+        }
+      }
+    },
     "Timer: %@" : {
       "localizations" : {
         "en" : {
@@ -25662,6 +26790,22 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Lueur et contour teintés"
+          }
+        }
+      }
+    },
+    "Toggle Agents:" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Toggle Agents:"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Afficher Agents :"
           }
         }
       }
@@ -26227,6 +27371,22 @@
         }
       }
     },
+    "Uninstall Hook" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Uninstall Hook"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Désinstaller le hook"
+          }
+        }
+      }
+    },
     "Unlock advanced features and improve your experience. Upgrade now for more customizations!" : {
       "localizations" : {
         "ar" : {
@@ -26571,6 +27731,38 @@
           "stringUnit" : {
             "state" : "needs_review",
             "value" : "升级至 Pro"
+          }
+        }
+      }
+    },
+    "Upload Publicly" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload Publicly"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléverser publiquement"
+          }
+        }
+      }
+    },
+    "Upload Publicly to 0x0.st?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Upload Publicly to 0x0.st?"
+          }
+        },
+        "fr" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Téléverser publiquement sur 0x0.st ?"
           }
         }
       }
@@ -28991,1086 +30183,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "♪ Instrumental / Aucune parole trouvée"
-          }
-        }
-      }
-    },
-    "Accessibility access is required to replace system notifications with the GravityNotch HUD. This allows the app to intercept media and brightness events to display custom HUD overlays." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Accessibility access is required to replace system notifications with the GravityNotch HUD. This allows the app to intercept media and brightness events to display custom HUD overlays."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "L'accès Accessibilité est nécessaire pour remplacer les notifications système par le HUD de GravityNotch (volume, luminosité et rétroéclairage clavier directement dans l'encoche)."
-          }
-        }
-      }
-    },
-    "GravityNotch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch can show all your upcoming events in one place. Access to your calendar is needed to display your schedule."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch peut afficher tous vos prochains événements au même endroit. L'accès au calendrier est requis pour afficher votre planning."
-          }
-        }
-      }
-    },
-    "GravityNotch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch can show your scheduled reminders alongside your calendar events. Access to Reminders is needed to display your reminders."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch peut afficher vos rappels programmés à côté de vos événements du calendrier. L'accès aux rappels est nécessaire pour les afficher."
-          }
-        }
-      }
-    },
-    "GravityNotch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch includes a mirror feature that lets you quickly check your appearance using your camera, right from the notch. Camera access is required only to show this live preview. You can turn the mirror feature on or off at any time in the app."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch inclut une fonction miroir qui vous permet de vérifier rapidement votre apparence avec la caméra, directement depuis l'encoche. L'accès à la caméra sert uniquement à afficher cet aperçu en direct et peut être désactivé à tout moment."
-          }
-        }
-      }
-    },
-    "Enable mirror" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable mirror"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Povolit boring zrcadlo"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Spiegelfunktion aktivieren"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable mirror"
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Enable mirror"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Habilitar espejo boring"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Activer le miroir"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable mirror"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Abilita specchio"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Boring 거울 켜기"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Włącz mirror"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable mirror"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable mirror"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Sıkıcı aynayı aktifleştir"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Enable mirror"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "启用虚拟镜像"
-          }
-        }
-      }
-    },
-    "Restart GravityNotch" : {
-      "localizations" : {
-        "ar" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "cs" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restartovat GravityNotch"
-          }
-        },
-        "de" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "GravityNotch neu starten"
-          }
-        },
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "en-GB" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "es" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Reiniciar GravityNotch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Redémarrer GravityNotch"
-          }
-        },
-        "hu" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "it" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Riavvia GravityNotch"
-          }
-        },
-        "ko" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "GravityNotch 재시작"
-          }
-        },
-        "pl" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Uruchom ponownie GravityNotch"
-          }
-        },
-        "pt-BR" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "ru" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "tr" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "GravityNotch'u yeniden başlat"
-          }
-        },
-        "uk" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "Restart GravityNotch"
-          }
-        },
-        "zh-Hans" : {
-          "stringUnit" : {
-            "state" : "needs_review",
-            "value" : "重启 GravityNotch"
-          }
-        }
-      }
-    },
-    "GravityNotch · Open-source fork of boring.notch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch · Open-source fork of boring.notch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch · Fork open source de boring.notch"
-          }
-        }
-      }
-    },
-    "GravityNotch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "GravityNotch"
-          }
-        }
-      }
-    },
-    "Toggle Agents:" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Toggle Agents:"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher Agents :"
-          }
-        }
-      }
-    },
-    "Capture Screen Text (OCR):" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capture Screen Text (OCR):"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Capturer le texte à l'écran (OCR) :"
-          }
-        }
-      }
-    },
-    "Upload Publicly to 0x0.st?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upload Publicly to 0x0.st?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléverser publiquement sur 0x0.st ?"
-          }
-        }
-      }
-    },
-    "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ will be uploaded to the public third-party host 0x0.st. Anyone with the resulting URL can download it. Continue?"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%@ sera téléversé sur l'hébergeur public tiers 0x0.st. Toute personne disposant du lien pourra le télécharger. Continuer ?"
-          }
-        }
-      }
-    },
-    "%lld items (archived as ZIP)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld items (archived as ZIP)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld éléments (archivés en ZIP)"
-          }
-        }
-      }
-    },
-    "Upload Publicly" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Upload Publicly"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Téléverser publiquement"
-          }
-        }
-      }
-    },
-    "Quickshare Link Copied!" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quickshare Link Copied!"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Lien Quickshare copié !"
-          }
-        }
-      }
-    },
-    "Quickshare Upload Failed" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Quickshare Upload Failed"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Échec du téléversement Quickshare"
-          }
-        }
-      }
-    },
-    "Open in Browser" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Open in Browser"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Ouvrir dans le navigateur"
-          }
-        }
-      }
-    },
-    "Actionable agent hooks (Allow / Deny pill)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Actionable agent hooks (Allow / Deny pill)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hooks d’agents interactifs (pilule Autoriser / Refuser)"
-          }
-        }
-      }
-    },
-    "Approve or deny local AI tool requests from under the notch. Strictly local over a 0600 Unix socket, and automatically fails open to your terminal if locked, asleep, or closed." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approve or deny local AI tool requests from under the notch. Strictly local over a 0600 Unix socket, and automatically fails open to your terminal if locked, asleep, or closed."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autorisez ou refusez les requêtes d’outils IA locaux directement sous l’encoche. 100 % local via un socket Unix 0600, avec bascule automatique vers le terminal en cas de verrouillage, veille ou fermeture."
-          }
-        }
-      }
-    },
-    "Auto-passthrough timeout" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Auto-passthrough timeout"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Délai avant renvoi au terminal"
-          }
-        }
-      }
-    },
-    "Socket listening" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Socket listening"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Socket à l’écoute"
-          }
-        }
-      }
-    },
-    "Paused while locked or asleep" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Paused while locked or asleep"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "En pause (écran verrouillé ou en veille)"
-          }
-        }
-      }
-    },
-    "Socket error: %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Socket error: %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Erreur de socket : %@"
-          }
-        }
-      }
-    },
-    "Hooks disabled (0% CPU)" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hooks disabled (0% CPU)"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Hooks désactivés (0 % CPU)"
-          }
-        }
-      }
-    },
-    "Claude Code Integration" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Claude Code Integration"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Intégration Claude Code"
-          }
-        }
-      }
-    },
-    "Uninstall Hook" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Uninstall Hook"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Désinstaller le hook"
-          }
-        }
-      }
-    },
-    "Repair Hook" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Repair Hook"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Réparer le hook"
-          }
-        }
-      }
-    },
-    "Install Claude Code Hook" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Install Claude Code Hook"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installer le hook Claude Code"
-          }
-        }
-      }
-    },
-    "Installed in ~/.claude/settings.json" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installed in ~/.claude/settings.json"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installé dans ~/.claude/settings.json"
-          }
-        }
-      }
-    },
-    "Not installed — adds non-destructive hooks with .bak backup" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Not installed — adds non-destructive hooks with .bak backup"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Non installé : ajoute des hooks sans écraser votre configuration (sauvegarde .bak)"
-          }
-        }
-      }
-    },
-    "Codex / OpenCode / Gemini CLI Protocol" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Codex / OpenCode / Gemini CLI Protocol"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Protocole Codex / OpenCode / Gemini CLI"
-          }
-        }
-      }
-    },
-    "Any local tool can send newline-delimited JSON and receive allow, deny, or passthrough." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Any local tool can send newline-delimited JSON and receive allow, deny, or passthrough."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Tout outil local peut envoyer une ligne JSON et recevoir allow, deny ou passthrough."
-          }
-        }
-      }
-    },
-    "Copy Snippet" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copy Snippet"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Copier l’exemple"
-          }
-        }
-      }
-    },
-    "Installed gn-agent-hook.py and backed up ~/.claude/settings.json.bak." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installed gn-agent-hook.py and backed up ~/.claude/settings.json.bak."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gn-agent-hook.py installé et sauvegarde créée dans ~/.claude/settings.json.bak."
-          }
-        }
-      }
-    },
-    "Installed gn-agent-hook.py and updated ~/.claude/settings.json." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Installed gn-agent-hook.py and updated ~/.claude/settings.json."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "gn-agent-hook.py installé et ~/.claude/settings.json mis à jour."
-          }
-        }
-      }
-    },
-    "Removed GravityNotch hook entries. All other Claude Code settings were preserved." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Removed GravityNotch hook entries. All other Claude Code settings were preserved."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Entrées GravityNotch supprimées. Tous les autres réglages Claude Code ont été conservés."
-          }
-        }
-      }
-    },
-    "%lld seconds remaining before terminal fallback" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld seconds remaining before terminal fallback"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "%lld secondes restantes avant renvoi au terminal"
-          }
-        }
-      }
-    },
-    "Dismiss to terminal prompt" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Dismiss to terminal prompt"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Renvoyer vers le terminal"
-          }
-        }
-      }
-    },
-    "Deny" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deny"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refuser"
-          }
-        }
-      }
-    },
-    "Deny this tool request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Deny this tool request"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Refuser cette requête d’outil"
-          }
-        }
-      }
-    },
-    "Focus IDE" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Focus IDE"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher l’IDE"
-          }
-        }
-      }
-    },
-    "Raise the agent's IDE or terminal window" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Raise the agent's IDE or terminal window"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mettre au premier plan la fenêtre de l’IDE ou du terminal"
-          }
-        }
-      }
-    },
-    "Allow" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoriser"
-          }
-        }
-      }
-    },
-    "Allow this tool request" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Allow this tool request"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Autoriser cette requête d’outil"
-          }
-        }
-      }
-    },
-    "Approve" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approve"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Approuver"
-          }
-        }
-      }
-    },
-    "Timer finished" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Timer finished"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuteur terminé"
-          }
-        }
-      }
-    },
-    "Timer finished, %@" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Timer finished, %@"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuteur terminé, %@"
-          }
-        }
-      }
-    },
-    "Timer paused, %@ remaining" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Timer paused, %@ remaining"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuteur en pause, %@ restantes"
-          }
-        }
-      }
-    },
-    "Timer, %@ remaining" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Timer, %@ remaining"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Minuteur, %@ restantes"
-          }
-        }
-      }
-    },
-    "Instrumental break" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Instrumental break"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pause instrumentale"
-          }
-        }
-      }
-    },
-    "Duo Glance mode in closed notch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duo Glance mode in closed notch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Mode Duo Glance dans l’encoche fermée"
-          }
-        }
-      }
-    },
-    "Pair two active live activities side by side across the left and right notch wings (for example Music + Coding Agent or Music + Timer)." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Pair two active live activities side by side across the left and right notch wings (for example Music + Coding Agent or Music + Timer)."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche deux activités en direct côte à côte sur les ailes gauche et droite de l’encoche (par exemple Musique + Agent de code ou Musique + Minuteur)."
-          }
-        }
-      }
-    },
-    "Show live audio hardware badge" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show live audio hardware badge"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher le badge matériel audio en direct"
-          }
-        }
-      }
-    },
-    "Display the active output device, sample rate, and hardware bit depth in the player and lock screen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Display the active output device, sample rate, and hardware bit depth in the player and lock screen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche le périphérique de sortie actif, la fréquence d’échantillonnage et la résolution matérielle dans le lecteur et sur l’écran verrouillé."
-          }
-        }
-      }
-    },
-    "Show synced lyrics in closed notch" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Show synced lyrics in closed notch"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Afficher les paroles synchronisées dans l’encoche fermée"
-          }
-        }
-      }
-    },
-    "Display the active lyric line on the right notch wing while playing. Automatically pauses in Low Power Mode and fullscreen." : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Display the active lyric line on the right notch wing while playing. Automatically pauses in Low Power Mode and fullscreen."
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Affiche la ligne de paroles active sur l’aile droite de l’encoche pendant la lecture. Se met automatiquement en pause en mode économie d’énergie et en plein écran."
-          }
-        }
-      }
-    },
-    "Duo Glance" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duo Glance"
-          }
-        },
-        "fr" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Duo Glance"
           }
         }
       }

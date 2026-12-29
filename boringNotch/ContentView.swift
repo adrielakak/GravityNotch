@@ -135,20 +135,8 @@ struct ContentView: View {
     }
 
     private var closedLyricsMaxWidth: CGFloat {
-        let adaptive = ClosedNotchLyricsView.adaptiveMaxWidth(for: currentScreenWidth)
-        if hasPhysicalNotch {
-            let halfWindow = effectiveWindowSize.width / 2
-            let halfCenter = closedCenterSpacerWidth / 2
-            let horizontalPadding = cornerRadiusInsets.closed.bottom
-            let safeInWindow = max(120, floor(halfWindow - halfCenter - horizontalPadding - 8))
-            return min(adaptive, safeInWindow)
-        }
-        let leftSpan = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
-        let safeTotal = max(
-            120,
-            floor(effectiveWindowSize.width - closedCenterSpacerWidth - leftSpan - cornerRadiusInsets.closed.bottom * 2 - 16)
-        )
-        return min(adaptive, safeTotal)
+        let baseWidth = vm.closedNotchSize.width + 2 * DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
+        return min(max(baseWidth, 210), 256)
     }
 
     private var shouldShowUpdateReady: Bool {
@@ -264,19 +252,8 @@ struct ContentView: View {
         )
     }
 
-    /// Shifts asymmetric closed-notch layouts (e.g. Album Art + Closed Lyrics or Duo Glance)
-    /// so the center spacer remains locked to the physical MacBook camera notch without clipping.
-    private var closedNotchAsymmetricOffset: CGFloat {
-        guard vm.notchState == .closed, hasPhysicalNotch else { return 0 }
-        let decision = closedDecision
-        guard decision.tier == .t1ActionableInterrupt
-            || decision.tier == .t2DuoGlance
-            || decision.showsClosedLyricsTicker else {
-            return 0
-        }
-        let leftWidth = wingRenderedWidth(for: decision.leftWing)
-        let rightWidth = wingRenderedWidth(for: decision.rightWing)
-        return (rightWidth - leftWidth) / 2
+    private func symmetricWingWidth(for decision: NotchClosedDecision) -> CGFloat {
+        max(wingRenderedWidth(for: decision.leftWing), wingRenderedWidth(for: decision.rightWing))
     }
 
     private var blocksHoverToOpen: Bool {
@@ -310,16 +287,9 @@ struct ContentView: View {
             let decision = closedDecision
             switch decision.tier {
             case .t1ActionableInterrupt, .t2DuoGlance:
-                chinWidth += DuoGlanceWingMetrics.additionalChinWidth(
-                    for: decision,
-                    closedHeight: vm.effectiveClosedNotchHeight,
-                    isHovered: isHovering
-                )
+                chinWidth += 2 * symmetricWingWidth(for: decision) + 16
             case .t3AmbientSingle:
-                if decision.showsClosedLyricsTicker {
-                    let leftWidth = DuoGlanceWingMetrics.iconWingSpan(for: vm.effectiveClosedNotchHeight)
-                    chinWidth += leftWidth + closedLyricsMaxWidth + 16
-                } else if decision.leftWing == .timerCountdown && decision.rightWing == .timerCountdown {
+                if decision.leftWing == .timerCountdown && decision.rightWing == .timerCountdown {
                     chinWidth += 2 * TimerClosedNotchView.wingWidth
                 } else {
                     chinWidth += (2 * max(0, vm.effectiveClosedNotchHeight - 12) + 20)
@@ -549,8 +519,6 @@ struct ContentView: View {
                         .frame(width: computedChinWidth, height: vm.chinHeight)
                 }
             }
-            .offset(x: closedNotchAsymmetricOffset)
-            .animation(liveActivitySpring, value: closedNotchAsymmetricOffset)
         }
         .padding(.bottom, 8)
         .frame(maxWidth: effectiveWindowSize.width, maxHeight: effectiveWindowSize.height, alignment: .top)
@@ -816,49 +784,94 @@ struct ContentView: View {
                 let agentAccent = pending?.matchedAgentKind?.accentColor ?? Color(red: 0.38, green: 0.78, blue: 1.0)
                 let agentName = pending?.agentDisplayName ?? agentMonitor.activeKind.rawValue
 
-                HStack(spacing: 0) {
-                    if let kind = pending?.matchedAgentKind {
-                        DuoGlanceAgentWingView(
-                            role: .mascot,
-                            kind: kind,
-                            phase: .waiting,
-                            isWorking: false,
-                            isActive: true,
-                            contextPercentage: agentMonitor.contextPercentage,
-                            isLowPowerMode: coordinator.isLowPowerMode,
+                let symWidth = symmetricWingWidth(for: decision)
+                VStack(spacing: 6) {
+                    HStack(spacing: 0) {
+                        Group {
+                            if let kind = pending?.matchedAgentKind {
+                                DuoGlanceAgentWingView(
+                                    role: .mascot,
+                                    kind: kind,
+                                    phase: .waiting,
+                                    isWorking: false,
+                                    isActive: true,
+                                    contextPercentage: agentMonitor.contextPercentage,
+                                    isLowPowerMode: coordinator.isLowPowerMode,
+                                    closedHeight: vm.effectiveClosedNotchHeight,
+                                    onTap: {
+                                        if let pending { agentHooks.focusIDE(for: pending) } else { openAgentsTab() }
+                                    }
+                                )
+                            } else {
+                                Button {
+                                    if let pending { agentHooks.focusIDE(for: pending) } else { openAgentsTab() }
+                                } label: {
+                                    Image(systemName: "terminal.fill")
+                                        .font(.system(size: 11, weight: .semibold))
+                                        .foregroundStyle(agentAccent)
+                                        .frame(width: wingSpan, height: earHeight, alignment: .center)
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                        .frame(width: symWidth, height: earHeight, alignment: .leading)
+
+                        Rectangle()
+                            .fill(.clear)
+                            .frame(width: closedCenterSpacerWidth)
+
+                        NotchInterruptPillWingView(
+                            kind: .agentApproval(
+                                agentName: agentName,
+                                accentColor: agentAccent
+                            ),
                             closedHeight: vm.effectiveClosedNotchHeight,
-                            onTap: {
-                                AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                            onAction: {
+                                if let pending { agentHooks.focusIDE(for: pending) } else { openAgentsTab() }
                             }
                         )
-                    } else {
-                        Button {
-                            AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
-                        } label: {
-                            Image(systemName: "terminal.fill")
-                                .font(.system(size: 11, weight: .semibold))
-                                .foregroundStyle(agentAccent)
-                                .frame(width: wingSpan, height: earHeight, alignment: .center)
-                        }
-                        .buttonStyle(.plain)
+                        .frame(width: symWidth, height: earHeight, alignment: .trailing)
                     }
+                    .frame(height: earHeight, alignment: .center)
 
-                    Rectangle()
-                        .fill(.clear)
-                        .frame(width: closedCenterSpacerWidth)
+                    if let pending {
+                        HStack(spacing: 8) {
+                            Text(pending.request.toolName ?? pending.request.summary ?? agentName)
+                                .font(.system(size: 11, weight: .medium))
+                                .foregroundStyle(.white.opacity(0.84))
+                                .lineLimit(1)
+                                .truncationMode(.middle)
 
-                    NotchInterruptPillWingView(
-                        kind: .agentApproval(
-                            agentName: agentName,
-                            accentColor: agentAccent
-                        ),
-                        closedHeight: vm.effectiveClosedNotchHeight,
-                        onAction: {
-                            AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                            Spacer(minLength: 4)
+
+                            Button {
+                                agentHooks.deny(id: pending.id)
+                            } label: {
+                                Text(String(localized: "Deny"))
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(.white.opacity(0.85))
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 3.5)
+                                    .background(Capsule().fill(Color.white.opacity(0.12)))
+                            }
+                            .buttonStyle(.plain)
+
+                            Button {
+                                agentHooks.approve(id: pending.id)
+                            } label: {
+                                Text(String(localized: "Allow"))
+                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 10)
+                                    .padding(.vertical, 3.5)
+                                    .background(Capsule().fill(agentAccent.opacity(0.92)))
+                            }
+                            .buttonStyle(.plain)
                         }
-                    )
+                        .padding(.horizontal, 10)
+                        .padding(.bottom, 7)
+                    }
                 }
-                .frame(height: earHeight, alignment: .center)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             } else {
                 let accent = NotchTimerManager.accent
@@ -909,14 +922,17 @@ struct ContentView: View {
             }
 
         case .t2DuoGlance where !coordinator.isScreenLocked:
+            let symWidth = symmetricWingWidth(for: decision)
             HStack(spacing: 0) {
                 duoGlanceWingView(for: decision.leftWing)
+                    .frame(width: symWidth, height: earHeight, alignment: .leading)
 
                 Rectangle()
                     .fill(.clear)
                     .frame(width: closedCenterSpacerWidth)
 
                 duoGlanceWingView(for: decision.rightWing)
+                    .frame(width: symWidth, height: earHeight, alignment: .trailing)
             }
             .frame(height: earHeight, alignment: .center)
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
@@ -927,22 +943,19 @@ struct ContentView: View {
                     ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
                     : Color(white: 0.78)
 
-                HStack(spacing: 0) {
-                    compactAlbumArtWing
-
-                    Rectangle()
-                        .fill(.clear)
-                        .frame(width: closedCenterSpacerWidth)
+                VStack(spacing: 0) {
+                    MusicLiveActivity()
+                        .frame(alignment: .center)
 
                     ClosedNotchLyricsView(
                         maxWidth: closedLyricsMaxWidth,
-                        closedHeight: vm.effectiveClosedNotchHeight,
+                        closedHeight: 22,
                         isFullscreen: isActiveScreenFullscreen,
                         accentColor: spectrumColor
                     )
-                    .frame(width: closedLyricsMaxWidth, height: earHeight, alignment: .leading)
+                    .frame(maxWidth: closedLyricsMaxWidth, alignment: .center)
+                    .padding(.bottom, 5)
                 }
-                .frame(height: earHeight, alignment: .center)
                 .transition(.opacity)
             } else if decision.leftWing == .albumArt && decision.rightWing == .musicSpectrum {
                 MusicLiveActivity()
@@ -1344,7 +1357,6 @@ struct ContentView: View {
                 && Date().timeIntervalSince(coordinator.sneakPeekShownAt) < 0.4
             guard vm.notchState == .closed,
                   !hoverCausedBySneakPeek,
-                  !isShowingCompactBanner,
                   !blocksHoverToOpen,
                   Defaults[.openNotchOnHover] else { return }
             
@@ -1355,12 +1367,11 @@ struct ContentView: View {
                 await MainActor.run {
                     guard self.vm.notchState == .closed,
                           self.isHovering,
-                          !self.shouldShowBluetoothLiveActivity,
-                          !self.shouldShowListeningModeLiveActivity,
-                          !self.shouldShowSystemNotificationLiveActivity,
-                          !self.shouldShowBatteryNotification,
                           !self.blocksHoverToOpen else { return }
                     
+                    if self.coordinator.expandingView.show {
+                        self.coordinator.toggleExpandingView(status: false, type: self.coordinator.expandingView.type)
+                    }
                     self.openForUser()
                 }
             }

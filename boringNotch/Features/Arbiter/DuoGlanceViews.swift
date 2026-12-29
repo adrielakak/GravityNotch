@@ -54,7 +54,7 @@ enum DuoGlanceWingMetrics {
         case .albumArt, .musicSpectrum, .agentMascot:
             return iconSpan
         case .agentStatus:
-            return isHovered ? agentHoverWingWidth : iconSpan
+            return iconSpan
         case .timerCountdown:
             return timerWingWidth
         case .agentApproval, .timerFinished:
@@ -336,37 +336,16 @@ struct DuoGlanceAgentWingView: View {
                 .frame(width: wingSpan, height: earHeight, alignment: .center)
 
             case .status:
-                HStack(spacing: 5) {
-                    if isHovered {
-                        Text(phase.shortBadge)
-                            .font(.system(size: 9.5, weight: .semibold, design: .rounded))
-                            .tracking(0.2)
-                            .foregroundStyle(.white.opacity(0.86))
-                            .lineLimit(1)
-                            .transition(
-                                reduceMotion
-                                    ? .opacity
-                                    : .opacity.combined(with: .offset(x: 4))
-                            )
-                    }
-
-                    DuoGlanceAgentRing(
-                        fraction: ringFraction,
-                        primaryColor: kind.accentColor,
-                        secondaryColor: kind.secondaryAccentColor,
-                        isWorking: isWorking,
-                        isCompleted: isCompletedPulse && !isWorking,
-                        isLowPowerMode: isLowPowerMode,
-                        size: ringSize
-                    )
-                }
-                .padding(.trailing, isHovered ? 4 : 0)
-                .frame(
-                    width: isHovered ? DuoGlanceWingMetrics.agentHoverWingWidth : wingSpan,
-                    height: earHeight,
-                    alignment: isHovered ? .trailing : .center
+                DuoGlanceAgentRing(
+                    fraction: ringFraction,
+                    primaryColor: kind.accentColor,
+                    secondaryColor: kind.secondaryAccentColor,
+                    isWorking: isWorking,
+                    isCompleted: isCompletedPulse && !isWorking,
+                    isLowPowerMode: isLowPowerMode,
+                    size: ringSize
                 )
-                .clipped()
+                .frame(width: wingSpan, height: earHeight, alignment: .center)
             }
         }
         .opacity(appeared ? 1.0 : 0.0)

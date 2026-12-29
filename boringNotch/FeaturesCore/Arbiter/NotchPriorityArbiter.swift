@@ -261,7 +261,25 @@ public enum NotchPriorityArbiter {
             )
         }
 
-        // MARK: T2 — Duo Glance Mode
+        // MARK: T2 — Duo Glance Mode (synced closed-notch lyrics take precedence over passive background Agent,
+        // while still yielding to an actively running Timer so the countdown stays visible)
+        let canShowClosedLyrics = input.isMusicActive
+            && input.closedLyricsEligible
+            && !input.isLowPowerMode
+            && !input.isFullscreen
+            && !input.isTimerRunning
+            && !input.prioritizeAgentsOverMusic
+
+        if canShowClosedLyrics {
+            return NotchClosedDecision(
+                tier: .t3AmbientSingle,
+                leftWing: .albumArt,
+                rightWing: .closedLyrics,
+                showsClosedLyricsTicker: true,
+                isDuoGlance: false
+            )
+        }
+
         if input.duoGlanceEnabled {
             if input.isMusicActive && input.isAgentActive && input.isTimerRunning {
                 return NotchClosedDecision(

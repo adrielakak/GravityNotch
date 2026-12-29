@@ -292,7 +292,7 @@ final class NotchPriorityArbiterTests: XCTestCase {
     func testDuoGlanceMusicAndAgentDefaultPriority() {
         let input = NotchClosedInput(
             isMusicActive: true,
-            closedLyricsEligible: true,
+            closedLyricsEligible: false,
             isAgentActive: true,
             duoGlanceEnabled: true,
             prioritizeAgentsOverMusic: false
@@ -303,6 +303,22 @@ final class NotchPriorityArbiterTests: XCTestCase {
         XCTAssertEqual(decision.rightWing, .agentStatus)
         XCTAssertTrue(decision.isDuoGlance)
         XCTAssertFalse(decision.showsClosedLyricsTicker)
+    }
+
+    func testClosedLyricsTakePrecedenceOverPassiveAgentWhenMusicPlaying() {
+        let input = NotchClosedInput(
+            isMusicActive: true,
+            closedLyricsEligible: true,
+            isAgentActive: true,
+            duoGlanceEnabled: true,
+            prioritizeAgentsOverMusic: false
+        )
+        let decision = NotchPriorityArbiter.resolve(input)
+        XCTAssertEqual(decision.tier, .t3AmbientSingle)
+        XCTAssertEqual(decision.leftWing, .albumArt)
+        XCTAssertEqual(decision.rightWing, .closedLyrics)
+        XCTAssertTrue(decision.showsClosedLyricsTicker)
+        XCTAssertFalse(decision.isDuoGlance)
     }
 
     func testDuoGlanceMusicAndAgentPrioritizingAgentsOverMusic() {

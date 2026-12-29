@@ -11,7 +11,8 @@ import Defaults
 import SwiftUI
 
 public extension Defaults.Keys {
-    static let enableClosedNotchLyrics = Key<Bool>("enableClosedNotchLyrics", default: true)
+    /// Displays a single-line synced lyric strip integrated cleanly inside the closed notch (opt-in).
+    static let enableClosedNotchLyrics = Key<Bool>("enableClosedNotchLyrics", default: false)
 }
 
 /// Live closed-notch synced lyrics wing with Apple Music word-by-word progressive illumination,
@@ -173,8 +174,7 @@ public struct ClosedNotchLyricsView: View {
                             reduceMotion: reduceMotion
                         )
                     } else {
-                        Color.clear
-                            .frame(width: 0, height: closedHeight)
+                        EmptyView()
                     }
                 }
             }
@@ -339,8 +339,13 @@ private struct ClosedNotchLyricContentView: View {
                     .tracking(isPersianOrArabic ? 0 : -0.12)
                     .lineLimit(1)
                     .hidden()
-                    .frame(maxWidth: maxWidth, minHeight: closedHeight, maxHeight: closedHeight, alignment: .leading)
-                    .overlay(alignment: .leading) {
+                    .frame(
+                        maxWidth: maxWidth,
+                        minHeight: closedHeight,
+                        maxHeight: closedHeight,
+                        alignment: shouldFadeTrailing ? .leading : .center
+                    )
+                    .overlay(alignment: shouldFadeTrailing ? .leading : .center) {
                         lyricLineBody
                             .fixedSize(horizontal: true, vertical: false)
                             .background(

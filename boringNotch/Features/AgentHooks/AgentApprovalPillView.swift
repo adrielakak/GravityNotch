@@ -96,14 +96,10 @@ final class AgentApprovalPanelController: ObservableObject {
         }
     }
 
-    /// Synchronizes panel visibility and screen placement with `AgentHooksManager`.
+    /// All approval UI now lives directly inside the obsidian notch (`ContentView`);
+    /// keep any detached floating panel permanently hidden.
     func syncPresentation(with manager: AgentHooksManager) {
-        let coordinator = BoringViewCoordinator.shared
-        guard !coordinator.shouldSuspendBackgroundMonitors, manager.hasPendingApproval else {
-            dismiss()
-            return
-        }
-        present(manager: manager)
+        hideImmediately()
     }
 
     func hideImmediately() {

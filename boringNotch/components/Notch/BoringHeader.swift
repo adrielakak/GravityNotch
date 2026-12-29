@@ -29,6 +29,23 @@ struct BoringHeader: View {
     @Default(.settingsIconInNotch) private var settingsIconInNotch
     @Default(.showBatteryIndicator) private var showBatteryIndicator
     @Default(.notchHeaderRightOrder) private var headerRightOrder
+    @Default(.headerButtonColorMode) private var headerButtonColorMode
+    @Default(.headerToolCustomColors) private var headerToolCustomColors
+    @Default(.useCustomAccentColor) private var useCustomAccentColor
+    @Default(.customAccentColorData) private var customAccentColorData
+
+    private func toolColor(_ tool: NotchHeaderTool, isActive: Bool = false) -> Color {
+        NotchButtonColorResolver.color(
+            for: tool,
+            isActive: isActive,
+            mode: headerButtonColorMode,
+            customColors: headerToolCustomColors,
+            accentColor: NotchButtonColorResolver.resolvedAccentColor(
+                useCustomAccent: useCustomAccentColor,
+                customAccentData: customAccentColorData
+            )
+        )
+    }
 
     private var hasExtraTabs: Bool {
         boringShelf || showClipboardTab || showAgentsTab
@@ -110,7 +127,7 @@ struct BoringHeader: View {
                 Button(action: {
                     vm.toggleCameraPreview()
                 }) {
-                    headerIconSlot("web.camera", color: .white)
+                    headerIconSlot("web.camera", color: toolColor(.camera, isActive: vm.isCameraExpanded))
                 }
                 .buttonStyle(PlainButtonStyle())
             }
@@ -120,7 +137,7 @@ struct BoringHeader: View {
                     vm.close()
                     ScreenCaptureOCRService.shared.capture(mode: .ocrText)
                 }) {
-                    headerIconSlot("text.viewfinder", color: .white)
+                    headerIconSlot("text.viewfinder", color: toolColor(.ocr))
                 }
                 .buttonStyle(PlainButtonStyle())
                 .help("Text Capture (OCR) - Right-click for Element / Area Capture & Audio Output")
@@ -153,7 +170,7 @@ struct BoringHeader: View {
                 }) {
                     headerIconSlot(
                         caffeine.isActive ? "cup.and.saucer.fill" : "cup.and.saucer",
-                        color: caffeine.isActive || coordinator.currentView == .caffeine ? CaffeinePickerView.accent : .white
+                        color: toolColor(.caffeine, isActive: caffeine.isActive || coordinator.currentView == .caffeine)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -166,7 +183,7 @@ struct BoringHeader: View {
                 }) {
                     headerIconSlot(
                         notchTimer.isActive ? "timer.circle.fill" : "timer",
-                        color: notchTimer.isActive || coordinator.currentView == .timer ? NotchTimerManager.accent : .white
+                        color: toolColor(.timer, isActive: notchTimer.isActive || coordinator.currentView == .timer)
                     )
                 }
                 .buttonStyle(PlainButtonStyle())
@@ -188,7 +205,7 @@ struct BoringHeader: View {
                         SettingsWindowController.shared.showWindow()
                     }
                 }) {
-                    headerIconSlot("gear", color: .white)
+                    headerIconSlot("gear", color: toolColor(.settings))
                 }
                 .buttonStyle(PlainButtonStyle())
             }

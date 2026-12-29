@@ -77,6 +77,8 @@ struct NotchLiveStudioView: View {
     @Default(.showTimerButton) private var showTimerButton
     @Default(.settingsIconInNotch) private var settingsIconInNotch
     @Default(.showBatteryIndicator) private var showBatteryIndicator
+    @Default(.headerButtonColorMode) private var headerButtonColorMode
+    @Default(.headerToolCustomColors) private var headerToolCustomColors
 
     // Closed / HUD preview toggles
     @Default(.enableSneakPeek) private var enableSneakPeek
@@ -1084,21 +1086,60 @@ struct NotchLiveStudioView: View {
             Group {
                 switch tool {
                 case .camera:
-                    headerIconReplica("web.camera", color: .white)
+                    headerIconReplica(
+                        "web.camera",
+                        color: NotchButtonColorResolver.color(
+                            for: .camera,
+                            isActive: false,
+                            mode: headerButtonColorMode,
+                            customColors: headerToolCustomColors,
+                            accentColor: reactiveAccent
+                        )
+                    )
                 case .ocr:
-                    headerIconReplica("text.viewfinder", color: .white)
+                    headerIconReplica(
+                        "text.viewfinder",
+                        color: NotchButtonColorResolver.color(
+                            for: .ocr,
+                            isActive: false,
+                            mode: headerButtonColorMode,
+                            customColors: headerToolCustomColors,
+                            accentColor: reactiveAccent
+                        )
+                    )
                 case .caffeine:
                     headerIconReplica(
                         caffeine.isActive ? "cup.and.saucer.fill" : "cup.and.saucer",
-                        color: caffeine.isActive ? CaffeinePickerView.accent : .white
+                        color: NotchButtonColorResolver.color(
+                            for: .caffeine,
+                            isActive: caffeine.isActive,
+                            mode: headerButtonColorMode,
+                            customColors: headerToolCustomColors,
+                            accentColor: reactiveAccent
+                        )
                     )
                 case .timer:
                     headerIconReplica(
                         notchTimer.isActive ? "timer.circle.fill" : "timer",
-                        color: notchTimer.isActive ? NotchTimerManager.accent : .white
+                        color: NotchButtonColorResolver.color(
+                            for: .timer,
+                            isActive: notchTimer.isActive,
+                            mode: headerButtonColorMode,
+                            customColors: headerToolCustomColors,
+                            accentColor: reactiveAccent
+                        )
                     )
                 case .settings:
-                    headerIconReplica("gear", color: .white)
+                    headerIconReplica(
+                        "gear",
+                        color: NotchButtonColorResolver.color(
+                            for: .settings,
+                            isActive: false,
+                            mode: headerButtonColorMode,
+                            customColors: headerToolCustomColors,
+                            accentColor: reactiveAccent
+                        )
+                    )
                 case .battery:
                     Group {
                         if showBatteryPercentage {
@@ -1300,8 +1341,6 @@ struct NotchLiveStudioView: View {
         let showsDuoTimerPreview = !showInlinePeek && previewDecision.tier == .t2DuoGlance && previewDecision.rightWing == .timerCountdown
         let previewWidth: CGFloat = {
             if showInlinePeek { return 376 }
-            if showsLyricsPreview { return 366 }
-            if showsDuoAgentPreview { return 278 }
             if showsDuoTimerPreview { return 266 }
             return 226
         }()
@@ -1341,14 +1380,7 @@ struct NotchLiveStudioView: View {
                         .frame(maxWidth: 74, alignment: .trailing)
                 }
 
-                if showsLyricsPreview {
-                    ClosedNotchLyricsPreviewView(
-                        maxWidth: 176,
-                        closedHeight: 32,
-                        accentColor: albumAccent
-                    )
-                    .frame(width: 176, height: 32, alignment: .leading)
-                } else if showsDuoAgentPreview {
+                if showsDuoAgentPreview {
                     DuoGlanceAgentWingView(
                         role: .status,
                         kind: .claudeCode,
@@ -1357,7 +1389,7 @@ struct NotchLiveStudioView: View {
                         isActive: true,
                         contextPercentage: 62,
                         isLowPowerMode: true,
-                        isHovered: true,
+                        isHovered: false,
                         closedHeight: 32
                     )
                 } else if showsDuoTimerPreview {
@@ -1385,6 +1417,18 @@ struct NotchLiveStudioView: View {
             }
             .padding(.horizontal, 12)
             .frame(height: 32)
+
+            if showsLyricsPreview {
+                ClosedNotchLyricsPreviewView(
+                    maxWidth: 210,
+                    closedHeight: 22,
+                    accentColor: albumAccent
+                )
+                .frame(maxWidth: 210, alignment: .center)
+                .padding(.horizontal, 8)
+                .padding(.bottom, 5)
+                .transition(.opacity)
+            }
 
             if showStandardPeek {
                 HStack(spacing: 5) {

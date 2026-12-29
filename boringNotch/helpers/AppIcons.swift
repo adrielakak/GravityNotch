@@ -2527,6 +2527,23 @@ final class SystemNotificationMonitor: ObservableObject {
         )
     }
 
+    func presentAgentUpdate(title: String, detail: String, accent: Color, symbol: String) {
+        guard !BoringViewCoordinator.shared.shouldSuspendBackgroundMonitors else { return }
+        present(
+            NotificationItem(
+                leadingSymbol: symbol,
+                leadingTitle: title,
+                leadingTint: accent,
+                trailingTitle: detail,
+                trailingSymbol: nil,
+                compactTrailingBadge: nil,
+                compactDotTint: accent,
+                batteryPercentage: nil,
+                trailingTint: .white.opacity(0.86)
+            )
+        )
+    }
+
     private func present(_ item: NotificationItem) {
         currentItem = item
         animationNonce = UUID()
@@ -11833,7 +11850,6 @@ struct LockScreenPanelRootView: View {
             if manager.isLyricsLayout {
                 LockScreenLyricsLayoutView(
                     trackKey: trackKey,
-                    screenKey: screenKey,
                     onClosePreview: onClosePreview
                 )
             } else {
@@ -14968,6 +14984,21 @@ final class AgentSpeechBubbleController: ObservableObject {
         case .approval:
             message = String(localized: "I need your approval")
         }
+
+        // Render agent status directly inside the notch (zero detached floating popup windows).
+        let symbol: String
+        switch reason {
+        case .finished: symbol = "checkmark.circle.fill"
+        case .question: symbol = "questionmark.circle.fill"
+        case .approval: symbol = "hand.raised.fill"
+        }
+        SystemNotificationMonitor.shared.presentAgentUpdate(
+            title: kind.shortLabel,
+            detail: message,
+            accent: kind.accentColor,
+            symbol: symbol
+        )
+        return
 
         guard let screen = NSScreen.screen(withUUID: BoringViewCoordinator.shared.selectedScreenUUID)
             ?? NSScreen.main ?? NSScreen.screens.first else { return }
