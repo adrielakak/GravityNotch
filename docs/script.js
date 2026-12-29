@@ -746,8 +746,13 @@
     });
   });
 
-  /* ---------- Zero-latency prefetch + delayed Dynamic Island nav hairline ---------- */
+  /* ---------- Zero-latency prefetch + rAF Notch Curtain inter-page transition ---------- */
   const prefetched = new Set();
+  const curtain = document.getElementById("page-curtain");
+  const curtainBrand = curtain?.querySelector(".page-curtain-brand");
+  const curtainLabel = document.getElementById("page-curtain-label");
+  const mainEl = document.querySelector("main");
+
   const isInternalPageLink = (a) => {
     if (!a || a.target || a.hasAttribute("download")) return false;
     const raw = a.getAttribute("href");
@@ -787,19 +792,147 @@
     if (a) prefetchHref(a);
   }, { passive: true });
 
-  let navLoadTimer = 0;
-  const clearNavLoad = () => {
-    clearTimeout(navLoadTimer);
-    navLoadTimer = 0;
-    nav?.classList.remove("is-navigating");
+  const easeOutQuart = (t) => 1 - Math.pow(1 - t, 4);
+  const easeInOutCubic = (t) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+
+  let ptRaf = 0;
+  let ptNavigating = false;
+
+  const resetCurtain = () => {
+    cancelAnimationFrame(ptRaf);
+    ptNavigating = false;
+    document.documentElement.classList.remove("pt-entering");
+    if (curtain) {
+      curtain.classList.remove("is-active");
+      curtain.style.transform = "";
+      curtain.style.borderRadius = "";
+      curtain.style.pointerEvents = "";
+    }
+    if (curtainBrand) {
+      curtainBrand.style.opacity = "";
+      curtainBrand.style.transform = "";
+    }
+    if (mainEl) {
+      mainEl.style.transform = "";
+      mainEl.style.opacity = "";
+    }
   };
+
+  // Enter animation: seamlessly lift the obsidian curtain back up into the notch
+  if (document.documentElement.classList.contains("pt-entering") && curtain && !reduceMotion) {
+    try { sessionStorage.removeItem("gn-pt"); } catch {}
+    const savedLabel = document.documentElement.dataset.ptLabel;
+    if (savedLabel && curtainLabel) curtainLabel.textContent = savedLabel;
+
+    curtain.classList.add("is-active");
+    curtain.style.pointerEvents = "none";
+    curtain.style.transform = "translate3d(0, 0, 0)";
+    curtain.style.borderRadius = "0 0 0 0";
+    if (curtainBrand) {
+      curtainBrand.style.opacity = "1";
+      curtainBrand.style.transform = "translate3d(0, 0, 0) scale(1)";
+    }
+    if (mainEl) {
+      mainEl.style.opacity = "0.25";
+      mainEl.style.transform = "translate3d(0, 16px, 0)";
+    }
+
+    const ENTER_DUR = 360;
+    const HOLD_MS = 45;
+    let t0 = 0;
+    const stepEnter = (now) => {
+      if (!t0) t0 = now;
+      const elapsed = now - t0;
+      if (elapsed < HOLD_MS) {
+        ptRaf = requestAnimationFrame(stepEnter);
+        return;
+      }
+      const p = Math.min(1, (elapsed - HOLD_MS) / ENTER_DUR);
+      const e = easeInOutCubic(p);
+      const yPct = -104 * e;
+      const rad = Math.round(42 * Math.sin(Math.min(1, p * 1.15) * Math.PI * 0.5));
+      curtain.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0)`;
+      curtain.style.borderRadius = `0 0 ${rad}px ${rad}px`;
+      if (curtainBrand) {
+        const bo = Math.max(0, 1 - p * 2.4);
+        curtainBrand.style.opacity = bo.toFixed(3);
+        curtainBrand.style.transform = `translate3d(0, ${(-14 * e).toFixed(1)}px, 0) scale(${(1 - 0.04 * e).toFixed(3)})`;
+      }
+      if (mainEl) {
+        const me = easeOutQuart(p);
+        mainEl.style.opacity = (0.25 + 0.75 * me).toFixed(3);
+        mainEl.style.transform = `translate3d(0, ${(16 * (1 - me)).toFixed(2)}px, 0)`;
+      }
+      if (p < 1) {
+        ptRaf = requestAnimationFrame(stepEnter);
+      } else {
+        resetCurtain();
+      }
+    };
+    ptRaf = requestAnimationFrame(() => { ptRaf = requestAnimationFrame(stepEnter); });
+  } else {
+    try { sessionStorage.removeItem("gn-pt"); } catch {}
+    document.documentElement.classList.remove("pt-entering");
+  }
+
+  // Exit animation: curtain drops cleanly from the notch (220ms) then navigates immediately
   document.addEventListener("click", (e) => {
+    if (reduceMotion || !curtain || ptNavigating) return;
     if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
     const a = e.target?.closest?.("a[href]");
     if (!isInternalPageLink(a)) return;
-    clearNavLoad();
-    navLoadTimer = setTimeout(() => nav?.classList.add("is-navigating"), 120);
+
+    e.preventDefault();
+    cancelAnimationFrame(ptRaf);
+    document.documentElement.classList.remove("pt-entering");
+    ptNavigating = true;
+
+    const targetUrl = new URL(a.href, location.href);
+    const goingToDocs = /docs\.html$/i.test(targetUrl.pathname);
+    const label = goingToDocs ? "Documentation" : "GravityNotch";
+    if (curtainLabel) curtainLabel.textContent = label;
+
+    try { sessionStorage.setItem("gn-pt", JSON.stringify({ ts: Date.now(), label })); } catch {}
+
+    curtain.classList.add("is-active");
+    curtain.style.pointerEvents = "auto";
+    curtain.style.transform = "translate3d(0, -104%, 0)";
+    curtain.style.borderRadius = "0 0 42px 42px";
+    if (curtainBrand) {
+      curtainBrand.style.opacity = "0";
+      curtainBrand.style.transform = "translate3d(0, 10px, 0) scale(0.96)";
+    }
+
+    const EXIT_DUR = 220;
+    let t0 = 0;
+    const stepExit = (now) => {
+      if (!t0) t0 = now;
+      const p = Math.min(1, (now - t0) / EXIT_DUR);
+      const e = easeOutQuart(p);
+      const yPct = -104 * (1 - e);
+      const rad = Math.round(42 * (1 - e));
+      curtain.style.transform = `translate3d(0, ${yPct.toFixed(2)}%, 0)`;
+      curtain.style.borderRadius = `0 0 ${rad}px ${rad}px`;
+      if (curtainBrand) {
+        const bp = Math.max(0, (p - 0.18) / 0.82);
+        const be = easeOutQuart(bp);
+        curtainBrand.style.opacity = be.toFixed(3);
+        curtainBrand.style.transform = `translate3d(0, ${(10 * (1 - be)).toFixed(2)}px, 0) scale(${(0.96 + 0.04 * be).toFixed(3)})`;
+      }
+      if (mainEl) {
+        mainEl.style.opacity = (1 - 0.22 * e).toFixed(3);
+        mainEl.style.transform = `scale(${(1 - 0.014 * e).toFixed(4)})`;
+      }
+      if (p < 1) {
+        ptRaf = requestAnimationFrame(stepExit);
+      } else {
+        location.href = targetUrl.href;
+      }
+    };
+    ptRaf = requestAnimationFrame(stepExit);
   });
-  window.addEventListener("pageshow", clearNavLoad);
-  window.addEventListener("pagehide", clearNavLoad);
+
+  window.addEventListener("pageshow", (e) => {
+    if (e.persisted) resetCurtain();
+  });
 })();
