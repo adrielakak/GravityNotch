@@ -745,4 +745,61 @@
       };
     });
   });
+
+  /* ---------- Zero-latency prefetch + delayed Dynamic Island nav hairline ---------- */
+  const prefetched = new Set();
+  const isInternalPageLink = (a) => {
+    if (!a || a.target || a.hasAttribute("download")) return false;
+    const raw = a.getAttribute("href");
+    if (!raw || raw.startsWith("#") || raw.startsWith("mailto:")) return false;
+    try {
+      const url = new URL(a.href, location.href);
+      if (url.origin !== location.origin) return false;
+      if (url.pathname === location.pathname && url.search === location.search) return false;
+      return /\.html?$/i.test(url.pathname) || url.pathname.endsWith("/");
+    } catch { return false; }
+  };
+
+  const prefetchHref = (a) => {
+    if (!isInternalPageLink(a)) return;
+    if (navigator.connection?.saveData) return;
+    const url = new URL(a.href, location.href);
+    const key = url.origin + url.pathname;
+    if (prefetched.has(key)) return;
+    prefetched.add(key);
+    const link = document.createElement("link");
+    link.rel = "prefetch";
+    link.as = "document";
+    link.href = key;
+    document.head.appendChild(link);
+  };
+
+  document.addEventListener("pointerenter", (e) => {
+    const a = e.target?.closest?.("a[href]");
+    if (a) prefetchHref(a);
+  }, true);
+  document.addEventListener("focusin", (e) => {
+    const a = e.target?.closest?.("a[href]");
+    if (a) prefetchHref(a);
+  });
+  document.addEventListener("touchstart", (e) => {
+    const a = e.target?.closest?.("a[href]");
+    if (a) prefetchHref(a);
+  }, { passive: true });
+
+  let navLoadTimer = 0;
+  const clearNavLoad = () => {
+    clearTimeout(navLoadTimer);
+    navLoadTimer = 0;
+    nav?.classList.remove("is-navigating");
+  };
+  document.addEventListener("click", (e) => {
+    if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+    const a = e.target?.closest?.("a[href]");
+    if (!isInternalPageLink(a)) return;
+    clearNavLoad();
+    navLoadTimer = setTimeout(() => nav?.classList.add("is-navigating"), 120);
+  });
+  window.addEventListener("pageshow", clearNavLoad);
+  window.addEventListener("pagehide", clearNavLoad);
 })();

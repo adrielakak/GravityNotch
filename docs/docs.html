@@ -13,8 +13,9 @@
   <meta property="og:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=31">
-  <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");})(document.documentElement,navigator);</script>
+  <link rel="stylesheet" href="styles.css?v=32">
+  <link rel="expect" href="#intro" blocking="render">
+  <script>(function(d,n,w){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");var dir=function(a,b){var isD=function(p){return /docs\.html$/i.test(p||"");};return isD(b)&&!isD(a)?"to-docs":!isD(b)&&isD(a)?"to-home":"cross";};w.addEventListener("pageswap",function(e){if(!e.viewTransition)return;var to=e.activation&&e.activation.entry&&e.activation.entry.url;if(to)e.viewTransition.types.add(dir(location.pathname,new URL(to).pathname));});w.addEventListener("pagereveal",function(e){if(!e.viewTransition)return;var from=w.navigation&&w.navigation.activation&&w.navigation.activation.from&&w.navigation.activation.from.url||document.referrer;if(from)try{e.viewTransition.types.add(dir(new URL(from).pathname,location.pathname));}catch(_){}});})(document.documentElement,navigator,window);</script>
 </head>
 <body class="docs-page">
 
@@ -730,8 +731,8 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=26"></script>
-  <script src="script.js?v=26"></script>
+  <script src="i18n.js?v=27"></script>
+  <script src="script.js?v=27"></script>
   <script>
     (() => {
       const links = [...document.querySelectorAll("#toc a")];
