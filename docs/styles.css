@@ -1074,13 +1074,18 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 }
 .cinema-panel-contain {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   justify-content: center;
-  background: #090d1b;
+  background: linear-gradient(180deg, #0a0f1c 0%, #090d17 68%, #070a12 100%);
 }
 .cinema-panel-contain video {
-  object-fit: cover;
+  width: 100%;
+  height: auto;
+  max-height: 100%;
+  object-fit: contain;
   object-position: center top;
+  -webkit-mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
+  mask-image: linear-gradient(to bottom, #000 82%, transparent 100%);
 }
 .cinema-specs {
   max-width: 960px;
