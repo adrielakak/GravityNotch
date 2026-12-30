@@ -86,7 +86,6 @@ struct NotchLiveStudioView: View {
     @Default(.enableAgentLiveActivity) private var enableAgentLiveActivity
     @Default(.enableDuoGlanceMode) private var enableDuoGlanceMode
     @Default(.enableClosedNotchLyrics) private var enableClosedNotchLyrics
-    @Default(.showAudioChainBadge) private var showAudioChainBadge
     @Default(.showFocusLiveActivity) private var showFocusLiveActivity
     @Default(.inlineHUD) private var inlineHUD
     @Default(.enableGradient) private var enableGradient
@@ -233,7 +232,6 @@ struct NotchLiveStudioView: View {
                 .animation(.spring(response: 0.34, dampingFraction: 0.94), value: simulateDuoGlance)
                 .animation(.spring(response: 0.34, dampingFraction: 0.94), value: enableDuoGlanceMode)
                 .animation(.spring(response: 0.34, dampingFraction: 0.94), value: enableClosedNotchLyrics)
-                .animation(.spring(response: 0.34, dampingFraction: 0.94), value: showAudioChainBadge)
             }
             .frame(maxWidth: .infinity)
             .frame(height: stageHeight)
@@ -635,19 +633,6 @@ struct NotchLiveStudioView: View {
                                 .monospacedDigit()
                                 .lineLimit(1)
                                 .fixedSize()
-                            Spacer(minLength: 4)
-                            if showAudioChainBadge {
-                                AudioChainBadgeView(
-                                    style: .compact,
-                                    accentColor: playerColorTinting ? albumAccent : nil,
-                                    previewSnapshot: AudioChainSnapshot(
-                                        deviceName: "USB DAC",
-                                        sampleRateHz: 96_000,
-                                        bitDepth: 24,
-                                        transportKind: .usb
-                                    )
-                                )
-                            }
                             Spacer(minLength: 4)
                             Text(formatTime(previewDuration))
                                 .monospacedDigit()
