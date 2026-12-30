@@ -136,11 +136,7 @@ public struct ClosedNotchLyricsView: View {
     }
 
     private var timelineInterval: Double {
-        let wordTimed = hasWordTimedSource || musicManager.timedLyrics.contains(where: { !$0.words.isEmpty })
-        if wordTimed {
-            return reduceMotion ? (1.0 / 6.0) : (1.0 / 30.0)
-        }
-        return 0.25
+        reduceMotion ? (1.0 / 6.0) : (1.0 / 30.0)
     }
 
     public var body: some View {
@@ -318,22 +314,45 @@ private struct ClosedNotchLyricContentView: View {
             return .opacity
         }
         return .asymmetric(
-            insertion: .opacity.combined(with: .offset(y: 3)),
-            removal: .opacity.combined(with: .offset(y: -3))
+            insertion: .opacity
+                .combined(with: .offset(y: 6))
+                .combined(with: .scale(scale: 0.97)),
+            removal: .opacity
+                .combined(with: .offset(y: -6))
+                .combined(with: .scale(scale: 0.97))
         )
     }
 
     private var lineAnimation: Animation {
         reduceMotion
             ? .easeInOut(duration: 0.16)
-            : .spring(response: 0.32, dampingFraction: 0.96)
+            : .spring(response: 0.36, dampingFraction: 0.94)
     }
 
-    private var shouldFadeTrailing: Bool {
-        state.hasTrailingEllipsis || measuredTextWidth > (maxWidth - 10)
+    private var innerVisibleWidth: CGFloat {
+        max(60, maxWidth - 12)
+    }
+
+    private var horizontalOverflow: CGFloat {
+        max(0, measuredTextWidth - innerVisibleWidth)
+    }
+
+    private var currentScrollOffset: CGFloat {
+        guard horizontalOverflow > 0.5 else { return 0 }
+        let ratio = ClosedLyricsTickerEngine.horizontalScrollRatio(
+            focalProgress: state.focalProgress,
+            visibleWidth: Double(innerVisibleWidth),
+            contentWidth: Double(measuredTextWidth),
+            isWordTimed: !state.fullWords.isEmpty
+        )
+        return horizontalOverflow * CGFloat(ratio)
     }
 
     var body: some View {
+        let overflow = horizontalOverflow
+        let scrollOffset = currentScrollOffset
+        let isOverflowing = overflow > 0.5
+
         Group {
             switch state.kind {
             case .instrumentalBreak:
@@ -342,27 +361,18 @@ private struct ClosedNotchLyricContentView: View {
                     .id("instrumental-\(state.lineIndex)")
                     .transition(.opacity)
             case .line:
-                // Hidden single-line base strictly caps layout width to `<= maxWidth` on frame 0
-                // while the overlay renders untruncated word-illuminated text clipped with a soft edge fade.
-                Text(verbatim: state.displayText)
-                    .font(lyricFont)
-                    .tracking(isPersianOrArabic ? 0 : -0.12)
-                    .lineLimit(1)
-                    .hidden()
-                    .frame(
-                        maxWidth: maxWidth,
-                        minHeight: closedHeight,
-                        maxHeight: closedHeight,
-                        alignment: shouldFadeTrailing ? .leading : .center
-                    )
-                    .overlay(alignment: shouldFadeTrailing ? .leading : .center) {
+                Color.clear
+                    .frame(width: maxWidth, height: closedHeight)
+                    .overlay(alignment: isOverflowing ? .leading : .center) {
                         lyricLineBody
                             .fixedSize(horizontal: true, vertical: false)
                             .background(
                                 GeometryReader { proxy in
                                     Color.clear
                                         .onAppear {
-                                            measuredTextWidth = proxy.size.width
+                                            if abs(proxy.size.width - measuredTextWidth) > 0.5 {
+                                                measuredTextWidth = proxy.size.width
+                                            }
                                         }
                                         .onChange(of: proxy.size.width) { _, width in
                                             if abs(width - measuredTextWidth) > 0.5 {
@@ -371,10 +381,15 @@ private struct ClosedNotchLyricContentView: View {
                                         }
                                 }
                             )
+                            .padding(.horizontal, 6)
+                            .offset(x: isOverflowing ? -scrollOffset : 0)
+                            .animation(
+                                reduceMotion ? nil : .linear(duration: 0.08),
+                                value: scrollOffset
+                            )
                     }
-                    .padding(.horizontal, 4)
                     .clipped()
-                    .mask(horizontalEdgeFadeMask)
+                    .mask(horizontalEdgeFadeMask(overflow: overflow, scrollOffset: scrollOffset))
             }
         }
         .animation(lineAnimation, value: state.lineIndex)
@@ -386,20 +401,20 @@ private struct ClosedNotchLyricContentView: View {
 
     @ViewBuilder
     private var lyricLineBody: some View {
-        if state.hasWordTiming {
-            wordIlluminatedText(state.words)
+        if !state.fullWords.isEmpty {
+            wordIlluminatedText(state.fullWords)
                 .font(lyricFont)
                 .tracking(isPersianOrArabic ? 0 : -0.12)
                 .lineLimit(1)
-                .id("word-line-\(state.lineIndex)")
+                .id("line-\(state.lineIndex)")
                 .transition(lineTransition)
         } else {
-            Text(verbatim: state.displayText)
+            Text(verbatim: state.fullText)
                 .font(lyricFont)
                 .tracking(isPersianOrArabic ? 0 : -0.12)
-                .foregroundStyle(Color.white.opacity(0.90))
+                .foregroundStyle(Color.white.opacity(0.92))
                 .lineLimit(1)
-                .id("plain-line-\(state.lineIndex)")
+                .id("line-\(state.lineIndex)")
                 .transition(lineTransition)
         }
     }
@@ -409,16 +424,16 @@ private struct ClosedNotchLyricContentView: View {
         for (offset, word) in words.enumerated() {
             let opacity: Double
             if reduceMotion {
-                opacity = word.progress >= 0.15 ? 0.96 : 0.42
+                opacity = word.progress >= 0.15 ? 0.96 : 0.44
             } else if word.progress <= 0.0 {
-                opacity = 0.38
+                opacity = 0.40
             } else if word.progress >= 1.0 {
-                opacity = 0.92
+                opacity = 0.94
             } else {
                 // Smoothstep illumination sweep: active syllable blooms gently to full white.
                 let t = word.progress
                 let smooth = t * t * (3.0 - 2.0 * t)
-                opacity = 0.38 + 0.62 * smooth
+                opacity = 0.40 + 0.60 * smooth
             }
 
             let trailingSpace = (word.followedBySpace && offset < words.count - 1) ? " " : ""
@@ -452,11 +467,11 @@ private struct ClosedNotchLyricContentView: View {
         return 0.30 + 0.62 * clamped
     }
 
-    private var horizontalEdgeFadeMask: some View {
-        let fadeLeading = state.hasLeadingEllipsis
-        let fadeTrailing = shouldFadeTrailing
-        let leadingStop: CGFloat = fadeLeading ? 0.11 : 0.0
-        let trailingStop: CGFloat = fadeTrailing ? 0.86 : 1.0
+    private func horizontalEdgeFadeMask(overflow: CGFloat, scrollOffset: CGFloat) -> some View {
+        let fadeLeading = overflow > 0.5 && scrollOffset > 2
+        let fadeTrailing = overflow > 0.5 && (overflow - scrollOffset) > 2
+        let leadingStop: CGFloat = fadeLeading ? 0.10 : 0.0
+        let trailingStop: CGFloat = fadeTrailing ? 0.88 : 1.0
 
         return LinearGradient(
             stops: [

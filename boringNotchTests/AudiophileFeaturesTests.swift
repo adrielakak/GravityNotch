@@ -458,4 +458,108 @@ final class AudiophileFeaturesTests: XCTestCase {
         XCTAssertEqual(cjkState?.hasLeadingEllipsis, true)
         XCTAssertEqual(cjkState?.hasTrailingEllipsis, true)
     }
+
+    func testWordFocalProgressAdvancesMonotonicallyAcrossFullLine() {
+        let texts = ["One", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten", "eleven", "twelve"]
+        let words = texts.enumerated().map { idx, text in
+            ClosedLyricWordInput(begin: Double(idx) * 0.5, end: Double(idx + 1) * 0.5, text: text)
+        }
+        let lines = [ClosedLyricLineInput(begin: 0.0, end: 6.0, text: texts.joined(separator: " "), words: words)]
+
+        var previous = -1.0
+        for step in 0...24 {
+            let t = Double(step) * 0.25
+            let state = ClosedLyricsTickerEngine.evaluate(ClosedLyricsEvaluationInput(
+                isEnabled: true, isPlaying: true, elapsed: t, lines: lines, maxCharacters: 22
+            ))
+            XCTAssertNotNil(state)
+            XCTAssertEqual(state?.fullWords.count, texts.count)
+            let focal = state?.focalProgress ?? -1.0
+            XCTAssertGreaterThanOrEqual(focal, previous)
+            XCTAssertGreaterThanOrEqual(focal, 0.0)
+            XCTAssertLessThanOrEqual(focal, 1.0)
+            previous = focal
+        }
+        XCTAssertEqual(previous, 1.0, accuracy: 0.001)
+    }
+
+    func testHorizontalScrollRatioWordTimedAnchorsStartAndGlidesSmoothly() {
+        // Short line never scrolls.
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 0.5, visibleWidth: 220, contentWidth: 180, isWordTimed: true
+            ),
+            0.0,
+            accuracy: 0.0001
+        )
+        // Early syllable stays anchored at leading edge.
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 0.10, visibleWidth: 220, contentWidth: 500, isWordTimed: true
+            ),
+            0.0,
+            accuracy: 0.0001
+        )
+        // Mid-line glides smoothly between 0 and 1.
+        let mid = ClosedLyricsTickerEngine.horizontalScrollRatio(
+            focalProgress: 0.55, visibleWidth: 220, contentWidth: 500, isWordTimed: true
+        )
+        XCTAssertGreaterThan(mid, 0.0)
+        XCTAssertLessThan(mid, 1.0)
+        // Late syllable settles cleanly at trailing edge.
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 0.96, visibleWidth: 220, contentWidth: 500, isWordTimed: true
+            ),
+            1.0,
+            accuracy: 0.0001
+        )
+    }
+
+    func testHorizontalScrollRatioLineOnlyLRCLIBHoldsStartAndEnd() {
+        // Start hold
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 0.0, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+            ),
+            0.0,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 0.12, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+            ),
+            0.0,
+            accuracy: 0.0001
+        )
+        // Monotonic glide through middle
+        let a = ClosedLyricsTickerEngine.horizontalScrollRatio(
+            focalProgress: 0.30, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+        )
+        let b = ClosedLyricsTickerEngine.horizontalScrollRatio(
+            focalProgress: 0.50, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+        )
+        let c = ClosedLyricsTickerEngine.horizontalScrollRatio(
+            focalProgress: 0.70, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+        )
+        XCTAssertGreaterThan(a, 0.0)
+        XCTAssertGreaterThan(b, a)
+        XCTAssertGreaterThan(c, b)
+        XCTAssertLessThan(c, 1.0)
+        // End hold
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 0.88, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+            ),
+            1.0,
+            accuracy: 0.0001
+        )
+        XCTAssertEqual(
+            ClosedLyricsTickerEngine.horizontalScrollRatio(
+                focalProgress: 1.0, visibleWidth: 220, contentWidth: 600, isWordTimed: false
+            ),
+            1.0,
+            accuracy: 0.0001
+        )
+    }
 }

@@ -103,8 +103,12 @@ public struct ClosedNotchLyricState: Equatable, Hashable, Sendable {
     public let displayText: String
     /// Visible word/syllable states with progressive illumination; empty for line-only LRCLIB or breaks.
     public let words: [ClosedLyricWordState]
+    /// Complete word/syllable states across the full active line for continuous teleprompter gliding; empty for line-only LRCLIB or breaks.
+    public let fullWords: [ClosedLyricWordState]
     /// Normalized progress across the active line or instrumental break (`0.0...1.0`).
     public let lineProgress: Double
+    /// Continuous monotonic horizontal focus progress (`0.0...1.0`) along `fullText`.
+    public let focalProgress: Double
     /// True when the active line exceeded `maxCharacters` and was horizontally windowed.
     public let isWindowed: Bool
     /// True when earlier characters of the active line extend off the leading edge.
@@ -113,7 +117,7 @@ public struct ClosedNotchLyricState: Equatable, Hashable, Sendable {
     public let hasTrailingEllipsis: Bool
 
     public var hasWordTiming: Bool {
-        kind == .line && !words.isEmpty
+        kind == .line && (!fullWords.isEmpty || !words.isEmpty)
     }
 
     public init(
@@ -125,14 +129,18 @@ public struct ClosedNotchLyricState: Equatable, Hashable, Sendable {
         lineProgress: Double,
         isWindowed: Bool,
         hasLeadingEllipsis: Bool,
-        hasTrailingEllipsis: Bool
+        hasTrailingEllipsis: Bool,
+        fullWords: [ClosedLyricWordState]? = nil,
+        focalProgress: Double? = nil
     ) {
         self.lineIndex = lineIndex
         self.kind = kind
         self.fullText = fullText
         self.displayText = displayText
         self.words = words
+        self.fullWords = fullWords ?? words
         self.lineProgress = ClosedLyricsTickerEngine.clamp01(lineProgress)
+        self.focalProgress = ClosedLyricsTickerEngine.clamp01(focalProgress ?? lineProgress)
         self.isWindowed = isWindowed
         self.hasLeadingEllipsis = hasLeadingEllipsis
         self.hasTrailingEllipsis = hasTrailingEllipsis
@@ -320,6 +328,8 @@ public enum ClosedLyricsTickerEngine {
             lineProgress = 1.0
         }
 
+        let focalProgress = computeWordFocalProgress(words: allWords)
+
         if fullText.count <= maxCharacters {
             return ClosedNotchLyricState(
                 lineIndex: lineIndex,
@@ -330,7 +340,9 @@ public enum ClosedLyricsTickerEngine {
                 lineProgress: lineProgress,
                 isWindowed: false,
                 hasLeadingEllipsis: false,
-                hasTrailingEllipsis: false
+                hasTrailingEllipsis: false,
+                fullWords: allWords,
+                focalProgress: focalProgress
             )
         }
 
@@ -405,7 +417,9 @@ public enum ClosedLyricsTickerEngine {
             lineProgress: lineProgress,
             isWindowed: true,
             hasLeadingEllipsis: startIdx > 0,
-            hasTrailingEllipsis: endIdx < allWords.count - 1
+            hasTrailingEllipsis: endIdx < allWords.count - 1,
+            fullWords: allWords,
+            focalProgress: focalProgress
         )
     }
 
@@ -435,7 +449,9 @@ public enum ClosedLyricsTickerEngine {
                 lineProgress: lineProgress,
                 isWindowed: false,
                 hasLeadingEllipsis: false,
-                hasTrailingEllipsis: false
+                hasTrailingEllipsis: false,
+                fullWords: [],
+                focalProgress: lineProgress
             )
         }
 
@@ -449,8 +465,69 @@ public enum ClosedLyricsTickerEngine {
             lineProgress: lineProgress,
             isWindowed: true,
             hasLeadingEllipsis: window.hasLeading,
-            hasTrailingEllipsis: window.hasTrailing
+            hasTrailingEllipsis: window.hasTrailing,
+            fullWords: [],
+            focalProgress: lineProgress
         )
+    }
+
+    // MARK: - Continuous Teleprompter Helpers
+
+    /// Computes a monotonic normalized character position (`0.0...1.0`) across the full word-timed line.
+    public static func computeWordFocalProgress(words: [ClosedLyricWordState]) -> Double {
+        guard !words.isEmpty else { return 0.0 }
+        var totalChars = 0.0
+        var sungChars = 0.0
+
+        for (offset, word) in words.enumerated() {
+            let space = (word.followedBySpace && offset < words.count - 1) ? 1.0 : 0.0
+            let weight = Double(word.text.count) + space
+            totalChars += weight
+
+            if word.progress >= 1.0 {
+                sungChars += weight
+            } else if word.progress > 0.0 {
+                let t = clamp01(word.progress)
+                let smooth = t * t * (3.0 - 2.0 * t)
+                sungChars += weight * smooth
+            }
+        }
+
+        guard totalChars > 0 else { return 0.0 }
+        return clamp01(sungChars / totalChars)
+    }
+
+    /// Maps a continuous `focalProgress` (`0.0...1.0`) to a normalized horizontal scroll ratio (`0.0...1.0`).
+    /// - Short lines (`contentWidth <= visibleWidth`) always return `0.0`.
+    /// - Word-timed (Apple Music) glides smoothly so the active syllable sits near the ~42% reading sweet spot.
+    /// - Line-only (LRCLIB) holds gently at the start (`0...0.12`), glides monotonically (`0.12...0.88`),
+    ///   and rests gently at the end (`0.88...1.0`).
+    public static func horizontalScrollRatio(
+        focalProgress: Double,
+        visibleWidth: Double,
+        contentWidth: Double,
+        isWordTimed: Bool
+    ) -> Double {
+        guard contentWidth.isFinite, visibleWidth.isFinite,
+              visibleWidth > 0, contentWidth > visibleWidth else {
+            return 0.0
+        }
+
+        let p = clamp01(focalProgress)
+        let overflow = contentWidth - visibleWidth
+
+        if isWordTimed {
+            let targetX = p * contentWidth - visibleWidth * 0.42
+            let clamped = min(overflow, max(0.0, targetX))
+            return clamp01(clamped / overflow)
+        } else {
+            let hold = 0.12
+            if p <= hold { return 0.0 }
+            if p >= 1.0 - hold { return 1.0 }
+            let u = clamp01((p - hold) / (1.0 - 2.0 * hold))
+            // Gentle smoothstep ease-in-out for natural reading cadence.
+            return clamp01(u * u * (3.0 - 2.0 * u))
+        }
     }
 
     // MARK: - Windowing & Helpers
