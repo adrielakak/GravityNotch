@@ -767,6 +767,447 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 .bento-visual-notch img {
   object-fit: contain;
 }
+.bento-visual-studio {
+  padding: 12px;
+  background: #090d1b;
+}
+.bento-visual-studio img {
+  object-fit: contain;
+  border-radius: 10px;
+}
+
+/* ---------- Reactive Dynamic Island Try Bar & Live State ---------- */
+.island-try {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 22px;
+}
+.island-try-label {
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.56);
+  margin-right: 2px;
+}
+.island-try-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 30px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.06);
+  color: rgb(255 255 255 / 0.86);
+  font-size: 12.5px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 140ms var(--ease-out);
+}
+.island-try-btn:hover {
+  background: rgb(255 255 255 / 0.14);
+  border-color: rgb(255 255 255 / 0.28);
+  color: #fff;
+}
+.island-try-btn:active {
+  transform: scale(0.96);
+}
+.island-try-btn.is-active {
+  background: #fff;
+  border-color: #fff;
+  color: #11131d;
+}
+
+.island-live-stage {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0 6px;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transform: scale(0.96);
+  transition: opacity 160ms ease, transform 240ms var(--ease-out), visibility 0s linear 160ms;
+}
+.nav.island-live,
+.nav.light.island-live,
+.nav.island-compact.island-live {
+  width: min(440px, calc(100% - var(--gutter) * 2)) !important;
+  padding: 7px 16px !important;
+  border-radius: 999px !important;
+  background: #04060c !important;
+  border-color: rgb(255 255 255 / 0.16) !important;
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.12), 0 18px 46px rgb(0 0 0 / 0.54) !important;
+  color: #fff !important;
+}
+.safari-mac .nav.island-live {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  background: #05070e !important;
+}
+.nav.island-live .brand,
+.nav.island-live .nav-links,
+.nav.island-live .nav-lang,
+.nav.island-live .nav-cta,
+.nav.island-live .island-status,
+.nav.island-live .island-progress-track {
+  opacity: 0 !important;
+  visibility: hidden !important;
+  pointer-events: none !important;
+}
+.nav.island-live .island-live-stage {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transform: scale(1);
+  transition: opacity 200ms ease 60ms, transform 260ms var(--ease-out) 40ms, visibility 0s linear 0s;
+}
+.island-live-row {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 36px;
+  cursor: pointer;
+}
+.island-live-row .island-live-icon {
+  color: #fff;
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+}
+.island-vol-track {
+  flex: 1;
+  height: 5px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.18);
+  overflow: hidden;
+}
+.island-vol-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: 999px;
+  background: #fff;
+  transform-origin: left;
+  transform: scaleX(0.18);
+  transition: transform 640ms var(--ease-out);
+}
+.island-live-pct {
+  font-size: 12px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: rgb(255 255 255 / 0.78);
+  min-width: 34px;
+  text-align: right;
+}
+.island-live-cover {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  object-fit: cover;
+  flex-shrink: 0;
+}
+.island-live-lyric {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.island-live-lyric .w {
+  color: rgb(255 255 255 / 0.36);
+  transition: color 240ms ease;
+}
+.island-live-lyric .w.on {
+  color: #fff;
+}
+.island-live-bars {
+  display: inline-flex;
+  align-items: center;
+  gap: 2.5px;
+  height: 14px;
+  flex-shrink: 0;
+}
+.island-live-bars i {
+  display: block;
+  width: 2.5px;
+  height: 12px;
+  border-radius: 99px;
+  background: #fb7185;
+  transform-origin: center;
+  animation: island-eq 820ms ease-in-out infinite alternate;
+}
+.island-live-bars i:nth-child(2) { animation-delay: -260ms; }
+.island-live-bars i:nth-child(3) { animation-delay: -520ms; }
+.island-live-bars i:nth-child(4) { animation-delay: -180ms; }
+@keyframes island-eq {
+  0% { transform: scaleY(0.28); }
+  100% { transform: scaleY(1); }
+}
+.island-agent-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #60a5fa;
+  flex-shrink: 0;
+  transition: background-color 220ms ease;
+}
+.island-agent-label {
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: rgb(255 255 255 / 0.92);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.island-agent-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: rgb(255 255 255 / 0.68);
+  flex-shrink: 0;
+  transition: color 220ms ease;
+}
+.island-agent-status.is-done {
+  color: #34d399;
+}
+
+/* ---------- Chapter #1: Dark Cinema Music & Lock Screen ---------- */
+.cinema {
+  background:
+    radial-gradient(ellipse 68% 42% at 50% 24%, rgb(37 99 235 / 0.16), transparent 68%),
+    #070910;
+  color: #fff;
+  padding: clamp(88px, 11vw, 132px) 0;
+}
+.cinema-eyebrow {
+  margin: 0 0 14px;
+  text-align: center;
+  font-size: 14px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: #93c5fd;
+}
+.cinema-headline { color: #fff; }
+.cinema-headline .soft { color: rgb(255 255 255 / 0.6); }
+.cinema-sub { color: rgb(255 255 255 / 0.72); }
+.cinema-tabs-wrap {
+  display: flex;
+  justify-content: center;
+  margin-top: 32px;
+}
+.cinema-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgb(255 255 255 / 0.08);
+  border: 1px solid rgb(255 255 255 / 0.12);
+}
+.cinema-tab {
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgb(255 255 255 / 0.72);
+  font-size: 13.5px;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 180ms ease, color 180ms ease, transform 140ms var(--ease-out);
+}
+.cinema-tab:hover { color: #fff; }
+.cinema-tab:active { transform: scale(0.97); }
+.cinema-tab.is-active {
+  background: #fff;
+  color: #11131d;
+  font-weight: 600;
+}
+.cinema-frame {
+  max-width: 960px;
+  margin: 32px auto 0;
+  border-radius: 24px;
+  border: 1px solid rgb(255 255 255 / 0.12);
+  background: #090d1b;
+  box-shadow: 0 32px 84px rgb(0 0 0 / 0.55);
+  overflow: hidden;
+}
+.cinema-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  background: #090d1b;
+}
+.cinema-panel {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 280ms var(--ease-out), visibility 0s linear 280ms;
+}
+.cinema-panel.is-active {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition: opacity 320ms var(--ease-out), visibility 0s linear 0s;
+}
+.cinema-panel video,
+.cinema-panel img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.cinema-panel-contain {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #090d1b;
+}
+.cinema-panel-contain video {
+  object-fit: cover;
+  object-position: center top;
+}
+.cinema-specs {
+  max-width: 960px;
+  margin: 40px auto 0;
+  padding-top: 28px;
+  border-top: 1px solid rgb(255 255 255 / 0.12);
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 28px;
+}
+.cinema-specs h3 {
+  margin: 0 0 6px;
+  font-family: var(--font-display);
+  font-size: 16.5px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: #fff;
+}
+.cinema-specs p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: rgb(255 255 255 / 0.66);
+}
+
+/* ---------- Chapter #2: Dedicated AI Agents Spotlight ---------- */
+.agents-spotlight {
+  background: var(--page);
+  padding: clamp(80px, 10vw, 120px) 0 0;
+}
+.agents-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.18fr);
+  gap: clamp(32px, 4.5vw, 64px);
+  align-items: center;
+}
+.agents-copy {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+}
+.headline-left {
+  text-align: left;
+  font-size: clamp(32px, 4vw, 50px);
+}
+.agents-lede {
+  margin: 0;
+  color: var(--ink-2);
+  font-size: 17px;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.agent-points {
+  list-style: none;
+  margin: 10px 0 8px;
+  padding: 0;
+  width: 100%;
+}
+.agent-points li {
+  padding: 15px 0;
+  border-top: 1px solid rgb(17 19 29 / 0.09);
+}
+.agent-points li:last-child {
+  border-bottom: 1px solid rgb(17 19 29 / 0.09);
+}
+.agent-points h3 {
+  margin: 0 0 4px;
+  font-family: var(--font-display);
+  font-size: 16px;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  color: var(--ink);
+}
+.agent-points p {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.48;
+  color: var(--ink-2);
+}
+.agents-stage {
+  border-radius: 24px;
+  background: #090d1b;
+  border: 1px solid rgb(17 19 29 / 0.12);
+  box-shadow: 0 28px 68px rgb(17 19 29 / 0.16);
+  overflow: hidden;
+}
+.agents-screen {
+  width: 100%;
+  aspect-ratio: 1280 / 538;
+  background: #090d1b;
+}
+.agents-screen video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.agents-meta {
+  padding: 13px 20px;
+  border-top: 1px solid rgb(255 255 255 / 0.08);
+  font-size: 13px;
+  font-weight: 500;
+  color: rgb(255 255 255 / 0.64);
+  text-align: center;
+}
+
+@media (max-width: 920px) {
+  .agents-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 760px) {
+  .cinema-specs {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+  .cinema-tab {
+    height: 34px;
+    padding: 0 13px;
+    font-size: 12.5px;
+  }
+  .island-try-label {
+    width: 100%;
+    text-align: center;
+    margin: 0 0 2px;
+  }
+}
 
 .trust-strip {
   margin-top: 24px;

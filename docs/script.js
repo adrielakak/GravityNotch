@@ -27,15 +27,30 @@
       }
     };
 
-    const applyHeroSurface = (atHero) => {
-      nav?.classList.toggle("light", !atHero);
-      root.classList.toggle("at-hero", atHero);
-      if (themeMeta) themeMeta.content = atHero ? "#070910" : "#f5f5f7";
+    const cinemaEl = document.getElementById("cinema");
+    const syncNavSurface = () => {
+      const overHero = window.scrollY < hero.offsetHeight - 60;
+      let overDark = overHero;
+      if (!overDark && cinemaEl) {
+        const r = cinemaEl.getBoundingClientRect();
+        if (r.top <= 48 && r.bottom > 48) overDark = true;
+      }
+      nav?.classList.toggle("light", !overDark);
+      root.classList.toggle("at-hero", overHero);
+      if (themeMeta) themeMeta.content = overDark ? "#070910" : "#f5f5f7";
     };
-    applyHeroSurface(window.scrollY < hero.offsetHeight - 60);
+    syncNavSurface();
+    let surfaceRaf = 0;
+    const scheduleSurface = () => {
+      if (!surfaceRaf) {
+        surfaceRaf = requestAnimationFrame(() => { surfaceRaf = 0; syncNavSurface(); });
+      }
+    };
+    window.addEventListener("scroll", scheduleSurface, { passive: true });
+    window.addEventListener("resize", scheduleSurface, { passive: true });
 
     new IntersectionObserver(([entry]) => {
-      applyHeroSurface(entry.isIntersecting);
+      syncNavSurface();
       if (!heroVideo || reduceMotion) return;
       if (entry.isIntersecting) tryPlayHero();
       else heroVideo.pause();
@@ -935,4 +950,172 @@
   window.addEventListener("pageshow", (e) => {
     if (e.persisted) resetCurtain();
   });
+
+  /* ---------- Chapter #1: Dark Cinema 3-mode switcher ---------- */
+  const cinemaSection = document.getElementById("cinema");
+  if (cinemaSection) {
+    const tabBtns = [...cinemaSection.querySelectorAll("[data-cinema-mode]")];
+    const panels = [...cinemaSection.querySelectorAll("[data-cinema-panel]")];
+    let cinemaMode = "fullscreen";
+    let cinemaInView = false;
+    let cinemaPlayTimer = 0;
+
+    const syncCinemaVideos = () => {
+      panels.forEach((panel) => {
+        const video = panel.querySelector("video");
+        if (!video) return;
+        const active = panel.dataset.cinemaPanel === cinemaMode && cinemaInView && !document.hidden && !reduceMotion;
+        if (active) {
+          if (video.preload === "none") video.preload = "auto";
+          video.play().catch(() => {});
+        } else {
+          video.pause();
+        }
+      });
+    };
+
+    const setCinemaMode = (mode) => {
+      cinemaMode = mode;
+      tabBtns.forEach((btn) => {
+        const on = btn.dataset.cinemaMode === mode;
+        btn.classList.toggle("is-active", on);
+        btn.setAttribute("aria-selected", String(on));
+      });
+      panels.forEach((panel) => {
+        panel.classList.toggle("is-active", panel.dataset.cinemaPanel === mode);
+      });
+      syncCinemaVideos();
+    };
+
+    tabBtns.forEach((btn) => {
+      btn.addEventListener("click", () => setCinemaMode(btn.dataset.cinemaMode));
+    });
+
+    new IntersectionObserver(([entry]) => {
+      clearTimeout(cinemaPlayTimer);
+      cinemaInView = entry.isIntersecting;
+      if (cinemaInView) {
+        cinemaPlayTimer = setTimeout(syncCinemaVideos, 180);
+      } else {
+        syncCinemaVideos();
+      }
+    }, { threshold: 0 }).observe(cinemaSection);
+
+    document.addEventListener("visibilitychange", syncCinemaVideos);
+  }
+
+  /* ---------- Chapter #2: Dedicated AI Agents stage video ---------- */
+  const agentsVideo = document.getElementById("agents-video");
+  if (agentsVideo && !reduceMotion) {
+    let agentsInView = false;
+    let agentsTimer = 0;
+    const syncAgentsVideo = () => {
+      if (agentsInView && !document.hidden) {
+        if (agentsVideo.preload === "none") agentsVideo.preload = "auto";
+        agentsVideo.play().catch(() => {});
+      } else {
+        agentsVideo.pause();
+      }
+    };
+    new IntersectionObserver(([entry]) => {
+      clearTimeout(agentsTimer);
+      agentsInView = entry.isIntersecting;
+      if (agentsInView) agentsTimer = setTimeout(syncAgentsVideo, 180);
+      else syncAgentsVideo();
+    }, { threshold: 0 }).observe(agentsVideo);
+    document.addEventListener("visibilitychange", syncAgentsVideo);
+  }
+
+  /* ---------- Feature #3: Reactive Dynamic Island Demo ---------- */
+  const liveStage = document.getElementById("island-live-stage");
+  const tryBtns = [...document.querySelectorAll("[data-island-demo]")];
+  if (nav && liveStage && tryBtns.length) {
+    let demoTimer = 0;
+    let stepTimers = [];
+
+    const clearDemoTimers = () => {
+      clearTimeout(demoTimer);
+      stepTimers.forEach((id) => clearTimeout(id));
+      stepTimers = [];
+    };
+
+    const stopLiveDemo = () => {
+      clearDemoTimers();
+      nav.classList.remove("island-live");
+      liveStage.setAttribute("aria-hidden", "true");
+      tryBtns.forEach((b) => b.classList.remove("is-active"));
+    };
+
+    const startLiveDemo = (kind) => {
+      clearDemoTimers();
+      tryBtns.forEach((b) => b.classList.toggle("is-active", b.dataset.islandDemo === kind));
+      nav.classList.remove("island-open");
+      nav.classList.add("island-live");
+      liveStage.setAttribute("aria-hidden", "false");
+
+      if (kind === "volume") {
+        liveStage.innerHTML =
+          '<div class="island-live-row">' +
+            '<span class="island-live-icon"><svg viewBox="0 0 24 24" width="16" height="16"><path d="M4 9.5h4l5-4v13l-5-4H4z" fill="currentColor"/><path d="M16 9a4.5 4.5 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></span>' +
+            '<div class="island-vol-track"><div class="island-vol-fill" id="ivf"></div></div>' +
+            '<span class="island-live-pct" id="ivp">18%</span>' +
+          '</div>';
+        const fill = document.getElementById("ivf");
+        const pct = document.getElementById("ivp");
+        const applyTarget = () => {
+          if (fill) fill.style.transform = "scaleX(0.72)";
+          if (pct) pct.textContent = "72%";
+        };
+        if (reduceMotion) applyTarget();
+        else requestAnimationFrame(() => requestAnimationFrame(applyTarget));
+      } else if (kind === "lyrics") {
+        const words = ["Even", "though", "we're", "goin'", "through", "it"];
+        liveStage.innerHTML =
+          '<div class="island-live-row">' +
+            '<img class="island-live-cover" src="assets/docs/starboy-thumb.jpg" alt="" width="24" height="24">' +
+            '<div class="island-live-lyric">' +
+              words.map((w, i) => `<span class="w${i === 0 ? " on" : ""}">${w}</span>`).join(" ") +
+            '</div>' +
+            '<span class="island-live-bars" aria-hidden="true"><i></i><i></i><i></i><i></i></span>' +
+          '</div>';
+        const spans = [...liveStage.querySelectorAll(".island-live-lyric .w")];
+        if (reduceMotion) {
+          spans.forEach((s) => s.classList.add("on"));
+        } else {
+          spans.forEach((s, i) => {
+            if (i === 0) return;
+            stepTimers.push(setTimeout(() => s.classList.add("on"), i * 380));
+          });
+        }
+      } else if (kind === "agent") {
+        liveStage.innerHTML =
+          '<div class="island-live-row">' +
+            '<span class="island-agent-dot" id="iad"></span>' +
+            `<span class="island-agent-label">${t("island.agentWorking")}</span>` +
+            '<span class="island-agent-status" id="ias">...</span>' +
+          '</div>';
+        const setDone = () => {
+          const dot = document.getElementById("iad");
+          const status = document.getElementById("ias");
+          if (dot) dot.style.background = "#34d399";
+          if (status) {
+            status.classList.add("is-done");
+            status.innerHTML = `<svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><circle cx="12" cy="12" r="10" fill="#34d399"/><path d="M8 12.2l2.6 2.6L16.2 9.2" fill="none" stroke="#042f1f" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg><span>${t("island.agentDone")}</span>`;
+          }
+        };
+        if (reduceMotion) setDone();
+        else stepTimers.push(setTimeout(setDone, 1250));
+      }
+
+      demoTimer = setTimeout(stopLiveDemo, 3400);
+    };
+
+    tryBtns.forEach((btn) => {
+      btn.addEventListener("click", () => startLiveDemo(btn.dataset.islandDemo));
+    });
+    liveStage.addEventListener("click", stopLiveDemo);
+    nav.addEventListener("pointerenter", () => {
+      if (nav.classList.contains("island-live")) stopLiveDemo();
+    });
+  }
 })();
