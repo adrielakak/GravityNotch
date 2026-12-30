@@ -14985,6 +14985,11 @@ final class AgentSpeechBubbleController: ObservableObject {
             message = String(localized: "I need your approval")
         }
 
+        // When music is playing, completion is indicated inline via the green checkmark replacing the spectrogram.
+        if reason == .finished && MusicManager.shared.isPlaying && Defaults[.enableAgentLiveActivity] {
+            return
+        }
+
         // Render agent status directly inside the notch (zero detached floating popup windows).
         let symbol: String
         switch reason {

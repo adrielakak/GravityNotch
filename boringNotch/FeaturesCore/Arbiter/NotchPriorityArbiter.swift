@@ -176,12 +176,12 @@ public struct NotchClosedDecision: Equatable, Hashable, Sendable {
 ///   system notification, timer, closed-lyrics, and Duo Glance states are suppressed; only lock-safe
 ///   hardware (T0), basic media playback (T3 `.albumArt` + `.musicSpectrum`), or `.idle` may render.
 /// - **T1 (Actionable Interrupt):** Agent awaiting approval/input > Timer finished ringing.
-/// - **T2 (Duo Glance Mode):** When `duoGlanceEnabled == true` and `!isScreenLocked` and two or more
-///   ambient sources coexist:
+/// - **T2 (Duo Glance Mode):** When `duoGlanceEnabled == true` and `!isScreenLocked` and a running Timer coexists with Music or an Agent:
 ///   - Music + Agent + Timer: Left = Album Art (or Agent Mascot if `prioritizeAgentsOverMusic`), Right = Timer Countdown.
-///   - Music + Agent: Left = Album Art, Right = Agent Status (or Left = Agent Mascot, Right = Music Spectrum if `prioritizeAgentsOverMusic`).
 ///   - Music + Timer: Left = Album Art, Right = Timer Countdown.
 ///   - Agent + Timer: Left = Agent Mascot, Right = Timer Countdown.
+///   Note: When Music plays alongside an active Agent (no Timer), the notch stays in T3 Music (`[Album Art] + [Spectrogram + AI dot]`),
+///   and when Music stops/pauses (`prioritizeAgentsOverMusic == true`), it yields to T3 Agent (`AgentClosedNotchView`).
 /// - **T3 (Ambient Single):** Single active source (or prioritized single source when Duo Glance is disabled):
 ///   - Active Agent when `prioritizeAgentsOverMusic == true`.
 ///   - Music + Closed-Notch Synced Lyrics ticker when `closedLyricsEligible && !isLowPowerMode && !isFullscreen`,
@@ -286,16 +286,6 @@ public enum NotchPriorityArbiter {
                     tier: .t2DuoGlance,
                     leftWing: input.prioritizeAgentsOverMusic ? .agentMascot : .albumArt,
                     rightWing: .timerCountdown,
-                    showsClosedLyricsTicker: false,
-                    isDuoGlance: true
-                )
-            }
-
-            if input.isMusicActive && input.isAgentActive {
-                return NotchClosedDecision(
-                    tier: .t2DuoGlance,
-                    leftWing: input.prioritizeAgentsOverMusic ? .agentMascot : .albumArt,
-                    rightWing: input.prioritizeAgentsOverMusic ? .musicSpectrum : .agentStatus,
                     showsClosedLyricsTicker: false,
                     isDuoGlance: true
                 )

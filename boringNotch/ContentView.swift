@@ -1234,8 +1234,22 @@ struct ContentView: View {
                 )
                 .clipped()
 
+            let showAgentCompletedCheckmark = enableAgentLiveActivity
+                && agentMonitor.completedPulseSessionID != nil
+                && !coordinator.isScreenLocked
+
             HStack {
-                if isAutoMixing {
+                if showAgentCompletedCheckmark {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(Color(red: 0.24, green: 0.88, blue: 0.50))
+                        .shadow(color: Color(red: 0.24, green: 0.88, blue: 0.50).opacity(0.55), radius: 4)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.65).combined(with: .opacity)
+                        )
+                } else if isAutoMixing {
                     AutoMixAlchemyRingsView(diameter: 11.5, accent: ringColor)
                         .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.85)))
                 } else if useMusicVisualizer {
@@ -1252,6 +1266,7 @@ struct ContentView: View {
                         .transition(.opacity)
                 }
             }
+            .animation(liveActivitySpring, value: showAgentCompletedCheckmark)
             .animation(liveActivitySpring, value: isAutoMixing)
             .frame(
                 width: max(
@@ -1266,12 +1281,13 @@ struct ContentView: View {
                 alignment: .center
             )
             .overlay(alignment: .bottomTrailing) {
-                if enableAgentLiveActivity && agentMonitor.isActive && !coordinator.isScreenLocked {
+                if enableAgentLiveActivity && agentMonitor.isActive && !coordinator.isScreenLocked && !showAgentCompletedCheckmark {
                     Circle()
                         .fill(agentMonitor.activeBrandColor)
                         .frame(width: 5.5, height: 5.5)
                         .shadow(color: agentMonitor.activeBrandColor.opacity(0.9), radius: 3)
                         .offset(x: -0.5, y: -0.5)
+                        .transition(.opacity)
                 }
             }
         }

@@ -298,10 +298,10 @@ final class NotchPriorityArbiterTests: XCTestCase {
             prioritizeAgentsOverMusic: false
         )
         let decision = NotchPriorityArbiter.resolve(input)
-        XCTAssertEqual(decision.tier, .t2DuoGlance)
+        XCTAssertEqual(decision.tier, .t3AmbientSingle)
         XCTAssertEqual(decision.leftWing, .albumArt)
-        XCTAssertEqual(decision.rightWing, .agentStatus)
-        XCTAssertTrue(decision.isDuoGlance)
+        XCTAssertEqual(decision.rightWing, .musicSpectrum)
+        XCTAssertFalse(decision.isDuoGlance)
         XCTAssertFalse(decision.showsClosedLyricsTicker)
     }
 
@@ -330,10 +330,10 @@ final class NotchPriorityArbiterTests: XCTestCase {
             prioritizeAgentsOverMusic: true
         )
         let decision = NotchPriorityArbiter.resolve(input)
-        XCTAssertEqual(decision.tier, .t2DuoGlance)
+        XCTAssertEqual(decision.tier, .t3AmbientSingle)
         XCTAssertEqual(decision.leftWing, .agentMascot)
-        XCTAssertEqual(decision.rightWing, .musicSpectrum)
-        XCTAssertTrue(decision.isDuoGlance)
+        XCTAssertEqual(decision.rightWing, .agentStatus)
+        XCTAssertFalse(decision.isDuoGlance)
         XCTAssertFalse(decision.showsClosedLyricsTicker)
     }
 

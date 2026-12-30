@@ -1332,7 +1332,7 @@ struct NotchLiveStudioView: View {
                 isMusicActive: true,
                 closedLyricsEligible: enableLyrics && enableClosedNotchLyrics && !showInlinePeek && !showStandardPeek,
                 isAgentActive: simulateDuoGlance && enableAgentLiveActivity,
-                isTimerRunning: simulateDuoGlance && !enableAgentLiveActivity,
+                isTimerRunning: simulateDuoGlance,
                 duoGlanceEnabled: enableDuoGlanceMode
             )
         )
