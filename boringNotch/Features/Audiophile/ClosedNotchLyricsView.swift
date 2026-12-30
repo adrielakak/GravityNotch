@@ -20,7 +20,7 @@ public extension Defaults.Keys {
 /// automatic Low Power Mode / Display Sleep / Fullscreen pause hygiene.
 public struct ClosedNotchLyricsView: View {
     public static let minAdaptiveWidth: CGFloat = 170
-    public static let maxAdaptiveWidth: CGFloat = 210
+    public static let maxAdaptiveWidth: CGFloat = 256
     public static let defaultMaxWidth: CGFloat = 190
 
     public var maxWidth: CGFloat
@@ -125,7 +125,7 @@ public struct ClosedNotchLyricsView: View {
     private var isPlaybackEligible: Bool {
         enableClosedNotchLyrics
             && enableLyrics
-            && !cachedLines.isEmpty
+            && Self.hasSyncedLyrics(in: musicManager)
             && ClosedLyricsTickerEngine.isEligible(
                 isEnabled: true,
                 isPlaying: musicManager.isPlaying,
@@ -136,14 +136,15 @@ public struct ClosedNotchLyricsView: View {
     }
 
     private var timelineInterval: Double {
-        if hasWordTimedSource {
+        let wordTimed = hasWordTimedSource || musicManager.timedLyrics.contains(where: { !$0.words.isEmpty })
+        if wordTimed {
             return reduceMotion ? (1.0 / 6.0) : (1.0 / 30.0)
         }
         return 0.25
     }
 
     public var body: some View {
-        Group {
+        ZStack(alignment: .center) {
             if isPlaybackEligible {
                 TimelineView(
                     .animation(
@@ -151,6 +152,9 @@ public struct ClosedNotchLyricsView: View {
                         paused: !isPlaybackEligible
                     )
                 ) { context in
+                    let activeLines = cachedLines.isEmpty
+                        ? Self.buildLines(from: musicManager).lines
+                        : cachedLines
                     let elapsed = musicManager.smoothedPlaybackPosition(at: context.date)
                     let state = ClosedLyricsTickerEngine.evaluate(
                         ClosedLyricsEvaluationInput(
@@ -160,7 +164,7 @@ public struct ClosedNotchLyricsView: View {
                             isFullscreen: isFullscreen,
                             isDisplayAsleep: coordinator.isDisplayAsleep,
                             elapsed: elapsed,
-                            lines: cachedLines,
+                            lines: activeLines,
                             maxCharacters: characterBudget
                         )
                     )
@@ -173,6 +177,7 @@ public struct ClosedNotchLyricsView: View {
                             accentColor: accentColor,
                             reduceMotion: reduceMotion
                         )
+                        .padding(.bottom, 5)
                     } else {
                         EmptyView()
                     }
@@ -188,9 +193,16 @@ public struct ClosedNotchLyricsView: View {
     }
 
     private func rebuildCachedLines() {
+        let built = Self.buildLines(from: musicManager)
+        cachedLines = built.lines
+        hasWordTimedSource = built.hasWords
+    }
+
+    @MainActor
+    private static func buildLines(from musicManager: MusicManager) -> (lines: [ClosedLyricLineInput], hasWords: Bool) {
         if !musicManager.timedLyrics.isEmpty {
             var anyWords = false
-            cachedLines = musicManager.timedLyrics.map { line in
+            let lines = musicManager.timedLyrics.map { line in
                 if !line.words.isEmpty {
                     anyWords = true
                 }
@@ -208,9 +220,9 @@ public struct ClosedNotchLyricsView: View {
                     }
                 )
             }
-            hasWordTimedSource = anyWords
+            return (lines, anyWords)
         } else if !musicManager.syncedLyrics.isEmpty {
-            cachedLines = musicManager.syncedLyrics.map { entry in
+            let lines = musicManager.syncedLyrics.map { entry in
                 ClosedLyricLineInput(
                     begin: entry.time,
                     end: nil,
@@ -218,11 +230,9 @@ public struct ClosedNotchLyricsView: View {
                     words: []
                 )
             }
-            hasWordTimedSource = false
-        } else {
-            cachedLines = []
-            hasWordTimedSource = false
+            return (lines, false)
         }
+        return ([], false)
     }
 }
 

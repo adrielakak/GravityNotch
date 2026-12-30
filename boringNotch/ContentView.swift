@@ -954,7 +954,6 @@ struct ContentView: View {
                         accentColor: spectrumColor
                     )
                     .frame(maxWidth: closedLyricsMaxWidth, alignment: .center)
-                    .padding(.bottom, 5)
                 }
                 .transition(.opacity)
             } else if decision.leftWing == .albumArt && decision.rightWing == .musicSpectrum {
