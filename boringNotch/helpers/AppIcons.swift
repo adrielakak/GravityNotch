@@ -14985,8 +14985,9 @@ final class AgentSpeechBubbleController: ObservableObject {
             message = String(localized: "I need your approval")
         }
 
-        // When music is playing, completion is indicated inline via the green checkmark replacing the spectrogram.
-        if reason == .finished && MusicManager.shared.isPlaying && Defaults[.enableAgentLiveActivity] {
+        // When closed-notch agent activity is enabled, completion is already shown inline
+        // via the animated green checkmark on the right wing (Music, AgentClosedNotchView, and Duo Glance).
+        if reason == .finished && Defaults[.enableAgentLiveActivity] {
             return
         }
 
