@@ -27,6 +27,7 @@ struct ContentView: View {
     @ObservedObject var agentHooks = AgentHooksManager.shared
     @ObservedObject var notchTimer = NotchTimerManager.shared
     @ObservedObject var fullscreenDetector = FullscreenMediaDetector.shared
+    @ObservedObject var lockScreenMediaManager = LockScreenMediaPanelManager.shared
     @State private var hoverTask: Task<Void, Never>?
     @State private var isHovering: Bool = false
     @State private var anyDropDebounceTask: Task<Void, Never>?
@@ -97,6 +98,10 @@ struct ContentView: View {
             : .spring(response: 0.36, dampingFraction: 0.96, blendDuration: 0)
     }
 
+    private var isLockScreenSurfaceActive: Bool {
+        coordinator.isScreenLocked || lockScreenMediaManager.isPreviewVisible
+    }
+
     private var isClosedLyricsAllowed: Bool {
         vm.notchState == .closed
             && !coordinator.helloAnimationRunning
@@ -107,7 +112,7 @@ struct ContentView: View {
             && !shouldShowListeningModeLiveActivity
             && !shouldShowSystemNotificationLiveActivity
             && closedDecision.showsClosedLyricsTicker
-            && !coordinator.isScreenLocked
+            && !isLockScreenSurfaceActive
     }
 
     private var isClosedLyricsDrawerExpanded: Bool {
@@ -242,6 +247,7 @@ struct ContentView: View {
         let isAutoMixing = autoMixMonitor.isMixing && Defaults[.showAutoMixIndicator]
         let lyricsEligible = enableClosedNotchLyrics
             && enableLyrics
+            && !isLockScreenSurfaceActive
             && !isAutoMixing
             && !isShowingInlineMusicSneakPeek
             && !isShowingStandardMusicSneakPeek
@@ -254,7 +260,7 @@ struct ContentView: View {
         let input = NotchClosedInput(
             isNotchOpen: vm.notchState == .open,
             hideOnClosed: vm.hideOnClosed,
-            isScreenLocked: coordinator.isScreenLocked,
+            isScreenLocked: isLockScreenSurfaceActive,
             isDisplayAsleep: coordinator.isDisplayAsleep,
             isLowPowerMode: coordinator.isLowPowerMode,
             isFullscreen: isActiveScreenFullscreen,
@@ -1312,7 +1318,7 @@ struct ContentView: View {
 
             let showAgentCompletedCheckmark = enableAgentLiveActivity
                 && agentMonitor.completedPulseSessionID != nil
-                && !coordinator.isScreenLocked
+                && !isLockScreenSurfaceActive
 
             HStack {
                 if showAgentCompletedCheckmark {
@@ -1357,7 +1363,7 @@ struct ContentView: View {
                 alignment: .center
             )
             .overlay(alignment: .bottomTrailing) {
-                if enableAgentLiveActivity && agentMonitor.isActive && !coordinator.isScreenLocked && !showAgentCompletedCheckmark {
+                if enableAgentLiveActivity && agentMonitor.isActive && !isLockScreenSurfaceActive && !showAgentCompletedCheckmark && !isAutoMixing {
                     Circle()
                         .fill(agentMonitor.activeBrandColor)
                         .frame(width: 5.5, height: 5.5)
