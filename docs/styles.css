@@ -481,30 +481,6 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   align-items: flex-start;
   padding-bottom: 0;
 }
-.mac-menubar {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 22px;
-  padding: 0 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  background: transparent;
-  color: rgb(255 255 255 / 0.68);
-  font-size: 11px;
-  font-weight: 500;
-  letter-spacing: -0.01em;
-  pointer-events: none;
-  user-select: none;
-  z-index: 3;
-}
-.mac-menu-left,
-.mac-menu-right {
-  display: flex;
-  align-items: center;
-  gap: 11px;
-}
-.mac-menu-left span:first-of-type { font-weight: 600; color: rgb(255 255 255 / 0.86); }
 .screen-stage {
   position: relative;
   width: 100%;
@@ -568,7 +544,6 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 .hero-copy > :nth-child(5) { animation-delay: 280ms; }
 @keyframes rise { from { opacity: 0; transform: translate3d(0, 12px, 0); } to { opacity: 1; transform: none; } }
 .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 18px; font-size: 17px; font-weight: 500; }
-.eyebrow .dot { width: 8px; height: 8px; border-radius: 50%; background: #9dffcf; box-shadow: 0 0 12px #9dffcf; }
 .lede { max-width: 600px; margin: 22px auto 0; font-size: clamp(17px, 1.6vw, 20px); line-height: 1.42; color: rgb(255 255 255 / 0.9); text-wrap: pretty; }
 .cta-row { margin-top: 32px; display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; }
 .fineprint { margin: 22px 0 0; font-size: 14px; font-weight: 500; color: rgb(255 255 255 / 0.78); }

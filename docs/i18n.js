@@ -13,7 +13,7 @@
     "sec.features": "Features",
     "sec.install": "Install",
     "hero.video": "Demo: music, volume, brightness and AI agent activity appear in the notch",
-    "hero.eyebrow": '<span class="dot"></span> Free and open source',
+    "hero.eyebrow": "Free and open source",
     "hero.title": '<span class="soft">The Dynamic Island</span> your Mac was missing',
     "hero.lede": "Music, live lyrics, system HUD, text capture, AI agent tracking and a customizable Notch Live Studio. Everything lives in the notch, nothing clutters the Dock.",
     "hero.fine": "macOS 14 Sonoma or later · Apple Silicon and Intel",
