@@ -472,17 +472,14 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   position: relative;
   isolation: isolate;
   width: 100%;
-  background:
-    radial-gradient(19% 85% at 4% 72%, rgb(37 99 235 / 0.45), transparent 72%),
-    radial-gradient(19% 85% at 96% 68%, rgb(99 102 241 / 0.36), transparent 72%),
-    linear-gradient(180deg, #040711 0%, #010205 32%, #000 100%);
+  background: #090d1b;
   border-radius: 17px 17px 0 0;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.06);
   overflow: hidden;
   display: flex;
   justify-content: center;
   align-items: flex-start;
-  padding-bottom: 16px;
+  padding-bottom: 0;
 }
 .mac-menubar {
   position: absolute;
@@ -492,13 +489,14 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(180deg, rgb(28 38 74 / 0.55), rgb(16 23 48 / 0.35));
-  color: rgb(255 255 255 / 0.62);
+  background: transparent;
+  color: rgb(255 255 255 / 0.68);
   font-size: 11px;
   font-weight: 500;
   letter-spacing: -0.01em;
   pointer-events: none;
   user-select: none;
+  z-index: 3;
 }
 .mac-menu-left,
 .mac-menu-right {
@@ -506,13 +504,13 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   align-items: center;
   gap: 11px;
 }
-.mac-menu-left span:first-of-type { font-weight: 600; color: rgb(255 255 255 / 0.82); }
+.mac-menu-left span:first-of-type { font-weight: 600; color: rgb(255 255 255 / 0.86); }
 .screen-stage {
   position: relative;
-  width: min(496px, 100%);
-  aspect-ratio: 976 / 338;
+  width: 100%;
+  height: clamp(190px, 26vw, 264px);
   overflow: hidden;
-  background: #000;
+  background: #090d1b;
 }
 .mac-notch {
   position: absolute;
@@ -555,10 +553,9 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 .screen-video {
   display: block;
   width: 100%;
-  height: auto;
-  aspect-ratio: 976 / 410;
-  margin-top: -7.4%;
+  height: 100%;
   object-fit: cover;
+  object-position: center top;
 }
 @keyframes screen-in { from { opacity: 0; transform: translate3d(0, -16px, 0) scale(0.985); } to { opacity: 1; transform: none; } }
 
@@ -790,6 +787,7 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
 }
 .bento-visual-notch {
   padding: 18px 20px;
+  background: #090d1b;
 }
 .bento-visual-notch img {
   object-fit: contain;
@@ -1210,7 +1208,10 @@ kbd {
 }
 .doc-shot { margin: 0 0 16px; padding: 28px 24px 20px; border-radius: var(--radius-tile); background: #000; display: flex; flex-direction: column; align-items: center; }
 .doc-shot img { width: 100%; height: auto; }
-.doc-shot-notch img { max-width: 485px; }
+.doc-shot-notch { background: #090d1b; }
+.doc-shot-notch img { max-width: 600px; border-radius: 10px; }
+.doc-shot-studio { padding: 18px 18px 16px; background: #090d1b; }
+.doc-shot-studio img { max-width: 680px; border-radius: 12px; }
 .doc-shot-huds img { max-width: 380px; }
 .doc-shot figcaption { margin-top: 14px; color: rgb(255 255 255 / 0.68); font-size: 14.5px; line-height: 1.4; text-align: center; text-wrap: pretty; }
 .doc-shots { margin-bottom: 16px; }

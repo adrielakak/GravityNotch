@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=33">
+  <link rel="stylesheet" href="styles.css?v=34">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");try{var raw=sessionStorage.getItem("gn-pt");if(raw){var pt=JSON.parse(raw);if(pt&&Date.now()-pt.ts<4000){d.classList.add("pt-entering");d.dataset.ptLabel=pt.label||"";}}}catch(_){}})(document.documentElement,navigator);</script>
 </head>
 <body>
@@ -123,25 +123,29 @@
       </div>
 
       <div class="rail" id="rail" data-i18n-attr="aria-roledescription:demo.carousel" aria-roledescription="carrousel">
-        <article class="slide" aria-roledescription="diapositive" aria-label="1 sur 5">
+        <article class="slide" aria-roledescription="diapositive" aria-label="1 sur 6">
           <div class="media media-full media-lock"><video src="assets/video/lock_screen.mp4" poster="assets/video/lock_screen.jpg" muted playsinline preload="none"></video></div>
           <p class="slide-cap" data-i18n="slide.1"><b>Écran verrouillé.</b> Pochette (animée avec Apple Music uniquement), commandes et paroles synchronisées, même Mac verrouillé, en carte ou en plein écran.</p>
         </article>
-        <article class="slide" aria-roledescription="diapositive" aria-label="2 sur 5">
+        <article class="slide" aria-roledescription="diapositive" aria-label="2 sur 6">
+          <div class="media media-wide"><video src="assets/video/closed_lyrics.mp4" poster="assets/video/closed_lyrics.jpg" muted playsinline preload="none"></video></div>
+          <p class="slide-cap" data-i18n="slide.2"><b>Paroles dans l'encoche fermée.</b> Glissement fluide mot par mot sous la caméra, puis rétractation douce de bas en haut dès que le morceau s'arrête.</p>
+        </article>
+        <article class="slide" aria-roledescription="diapositive" aria-label="3 sur 6">
           <div class="media media-wide"><video src="assets/video/musique.mp4" poster="assets/video/musique.jpg" muted playsinline preload="none"></video></div>
-          <p class="slide-cap" data-i18n="slide.2"><b>Musique et Playing Next.</b> Survolez l'encoche : lecteur, paroles et file d'attente.</p>
+          <p class="slide-cap" data-i18n="slide.3"><b>Musique, paroles et Calendrier.</b> Survolez l'encoche : lecteur, paroles en direct, boutons personnalisés et événements du jour.</p>
         </article>
-        <article class="slide" aria-roledescription="diapositive" aria-label="3 sur 5">
+        <article class="slide" aria-roledescription="diapositive" aria-label="4 sur 6">
           <div class="media media-wide"><video src="assets/video/musique_and_brightness.mp4" poster="assets/video/musique_and_brightness.jpg" muted playsinline preload="none"></video></div>
-          <p class="slide-cap" data-i18n="slide.3"><b>HUD système.</b> Volume et luminosité s'affichent dans l'encoche, sans les bulles de macOS.</p>
+          <p class="slide-cap" data-i18n="slide.4"><b>HUD système.</b> Volume et luminosité s'affichent dans l'encoche, sans les bulles de macOS.</p>
         </article>
-        <article class="slide" aria-roledescription="diapositive" aria-label="4 sur 5">
+        <article class="slide" aria-roledescription="diapositive" aria-label="5 sur 6">
           <div class="media media-full"><video src="assets/video/ocr.mp4" poster="assets/video/ocr.jpg" muted playsinline preload="none"></video></div>
-          <p class="slide-cap" data-i18n="slide.4"><b>Capture de texte.</b> Sélectionnez une zone de l'écran, le texte est déjà dans le presse-papiers.</p>
+          <p class="slide-cap" data-i18n="slide.5"><b>Capture de texte.</b> Sélectionnez une zone de l'écran, le texte est déjà dans le presse-papiers.</p>
         </article>
-        <article class="slide" aria-roledescription="diapositive" aria-label="5 sur 5">
+        <article class="slide" aria-roledescription="diapositive" aria-label="6 sur 6">
           <div class="media media-wide"><video src="assets/video/ai_activity.mp4" poster="assets/video/ai_activity.jpg" muted playsinline preload="none"></video></div>
-          <p class="slide-cap" data-i18n="slide.5"><b>Agents IA.</b> Claude Code et Antigravity suivis en direct : étape, contexte, outils et fichier modifié.</p>
+          <p class="slide-cap" data-i18n="slide.6"><b>Agents IA.</b> Claude Code et Antigravity suivis en direct : étape, contexte, outils, fichier modifié et approbation dans l'encoche.</p>
         </article>
       </div>
 
@@ -175,7 +179,7 @@
             <p data-i18n="bento.1.d">Votre lecteur Apple Music, Spotify ou YouTube Music directement dans l'encoche et sur l'écran verrouillé.</p>
             <ul class="bento-points">
               <li data-i18n="bento.1.p1">Plein écran ou carte sur l'écran verrouillé avec pochettes animées</li>
-              <li data-i18n="bento.1.p2">Paroles synchronisées mot par mot (LRCLIB ou Apple Music)</li>
+              <li data-i18n="bento.1.p2">Paroles synchronisées mot par mot dans l'encoche fermée et ouverte (LRCLIB ou Apple Music)</li>
               <li data-i18n="bento.1.p3">Spectre 6 barres temps réel, AutoMix et file À suivre</li>
             </ul>
             <figure class="bento-visual bento-visual-photo">
@@ -191,12 +195,12 @@
             <h3 data-i18n="bento.2.t">Claude Code, Codex &amp; Antigravity en direct</h3>
             <p data-i18n="bento.2.d">Gardez un œil sur vos agents de code locaux sans quitter votre fenêtre active.</p>
             <ul class="bento-points">
-              <li data-i18n="bento.2.p1">Étape active avec chrono en direct et durées figées par action</li>
-              <li data-i18n="bento.2.p2">Fenêtre de contexte, outils utilisés et barre de diff par fichier</li>
-              <li data-i18n="bento.2.p3">Clic pour ouvrir le fichier dans l'IDE (⌥-clic pour le Finder)</li>
+              <li data-i18n="bento.2.p1">Étape active avec chrono en direct, durées figées et approbation Allow/Deny dans l'encoche</li>
+              <li data-i18n="bento.2.p2">Point discret sur le spectrogramme pendant la musique et coche verte à la fin</li>
+              <li data-i18n="bento.2.p3">Fenêtre de contexte, diff par fichier et clic pour ouvrir dans l'IDE</li>
             </ul>
             <figure class="bento-visual bento-visual-notch">
-              <img src="assets/video/ai_activity.jpg" width="976" height="410" loading="lazy" decoding="async" data-i18n-attr="alt:bento.2.alt" alt="Suivi en direct des agents IA dans l'encoche GravityNotch">
+              <img src="assets/video/ai_activity.jpg" width="1280" height="538" loading="lazy" decoding="async" data-i18n-attr="alt:bento.2.alt" alt="Suivi en direct des agents IA dans l'encoche GravityNotch">
             </figure>
           </article>
 
@@ -226,7 +230,7 @@
             <p data-i18n="bento.4.d">Un espace temporaire et des outils rapides au-dessus de toutes vos fenêtres.</p>
             <ul class="bento-points">
               <li data-i18n="bento.4.p1">Glissez vos fichiers dans le Shelf : ZIP, conversion PNG, détourage</li>
-              <li data-i18n="bento.4.p2">Capture de texte partout à l'écran via Apple Vision (100 % local)</li>
+              <li data-i18n="bento.4.p2">Capture de texte quasi instantanée via Apple Vision (100 % local)</li>
               <li data-i18n="bento.4.p3">Historique du presse-papiers Clips avec recherche et épinglage</li>
             </ul>
             <figure class="bento-visual bento-visual-photo">
@@ -254,8 +258,8 @@
             <div class="extra-item">
               <div class="extra-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.5" r="7" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M12 13.5V9.5M10 3h4M18.5 6.5l1.5-1.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></div>
               <div class="extra-body">
-                <h4 data-i18n="extra.2.t">Minuteur</h4>
-                <p data-i18n="extra.2.d">Réglette glissante dans l'encoche, compte à rebours visible, pause, arrêt et sonnerie.</p>
+                <h4 data-i18n="extra.2.t">Minuteur &amp; Duo Glance</h4>
+                <p data-i18n="extra.2.d">Réglette glissante dans l'encoche, compte à rebours côte à côte avec la musique ou un agent IA.</p>
               </div>
             </div>
             <div class="extra-item">
@@ -283,7 +287,7 @@
               <div class="extra-icon"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><circle cx="9" cy="7" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="12" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.8"/><circle cx="11" cy="17" r="2.2" fill="#fff" stroke="currentColor" stroke-width="1.8"/></svg></div>
               <div class="extra-body">
                 <h4 data-i18n="extra.6.t">Notch Live Studio</h4>
-                <p data-i18n="extra.6.d">Aperçu interactif 1:1 dans les Réglages : glissez-déposez onglets, outils et boutons, et choisissez thèmes, contours et couleurs.</p>
+                <p data-i18n="extra.6.d">Aperçu interactif 1:1 dans les Réglages : glissez-déposez onglets, outils et boutons, personnalisez thèmes, contours et couleurs d'en-tête.</p>
               </div>
             </div>
           </div>
@@ -418,7 +422,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=28"></script>
-  <script src="script.js?v=28"></script>
+  <script src="i18n.js?v=29"></script>
+  <script src="script.js?v=29"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@
   <meta property="og:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=33">
+  <link rel="stylesheet" href="styles.css?v=34">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");try{var raw=sessionStorage.getItem("gn-pt");if(raw){var pt=JSON.parse(raw);if(pt&&Date.now()-pt.ts<4000){d.classList.add("pt-entering");d.dataset.ptLabel=pt.label||"";}}}catch(_){}})(document.documentElement,navigator);</script>
 </head>
 <body class="docs-page">
@@ -183,19 +183,27 @@
 
           <div data-lang="fr">
             <p class="doc-lede">Fermée, l'encoche montre ce qui se passe : la musique en cours, un HUD, un agent qui travaille. Ouverte, elle devient un petit centre de contrôle.</p>
+            <figure class="doc-shot doc-shot-studio">
+              <img src="assets/docs/notch-studio.jpg" width="1600" height="1296" loading="lazy" decoding="async" alt="Notch Live Studio : aperçu 1:1 de l'encoche ouverte, thèmes rapides, couleurs et surface">
+              <figcaption>Notch Live Studio dans Réglages › Studio : thèmes rapides, couleurs des boutons d'en-tête et réorganisation par glisser-déposer.</figcaption>
+            </figure>
             <div class="doc-grid">
               <div class="doc-card">
                 <h3>Ouvrir et fermer</h3>
                 <ul>
                   <li>Survolez l'encoche (<span class="path">Réglages › Général › Ouvrir l'encoche au survol</span>) ou cliquez dessus.</li>
                   <li>Au trackpad, glissez deux doigts vers le bas sur l'encoche pour l'ouvrir, vers le haut pour la fermer. Faire défiler une liste interne (À suivre, Clips, Agents, Shelf) ne ferme jamais l'encoche par erreur.</li>
-                  <li>Au clavier : <kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd>. L'aperçu rapide (sneak peek) : <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd>. Les deux se changent dans <span class="path">Réglages › Général › Raccourcis</span>.</li>
+                  <li>Au clavier : <kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd> (encoche), <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd> (aperçu rapide), <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> (Clips), ainsi que des raccourcis configurables pour l'OCR et les Agents dans <span class="path">Réglages › Général › Raccourcis</span>.</li>
                 </ul>
               </div>
               <div class="doc-card">
                 <h3>Notch Live Studio &amp; personnalisation</h3>
                 <p>Les réglages sont regroupés en 5 onglets clairs (<b>Studio</b>, <b>Média</b>, <b>Modules</b>, <b>Général</b>, <b>Avancé</b>). Dans <span class="path">Réglages › Studio</span>, un aperçu interactif à l'échelle 1:1 (<b>Ouverte</b>, <b>Fermée</b>, <b>HUD</b>) montre chaque changement en temps réel.</p>
-                <p>Glissez-déposez directement sur l'aperçu pour réordonner les onglets, les outils d'en-tête et les 6 boutons du lecteur, cliquez sur <b>×</b> pour masquer un élément, ou choisissez un thème rapide (<b>OLED Pur</b>, <b>Liquid Rim</b>, <b>Lueur d'accent</b>, <b>Synchro Musique</b>), une couleur d'accent, un contour ou une teinte personnalisée.</p>
+                <p>Glissez-déposez directement sur l'aperçu pour réordonner les onglets, les outils d'en-tête et les 6 boutons du lecteur, cliquez sur <b>×</b> pour masquer un élément, choisissez un thème rapide (<b>OLED Pur</b>, <b>Liquid Rim</b>, <b>Lueur d'accent</b>, <b>Synchro Musique</b>) et personnalisez les couleurs des boutons d'en-tête (<b>Classique</b>, <b>Monochrome</b>, <b>Accent</b> ou <b>Personnalisée</b>).</p>
+              </div>
+              <div class="doc-card">
+                <h3>Duo Glance &amp; priorité</h3>
+                <p>Quand un minuteur tourne en même temps que la musique ou un agent IA, l'encoche fermée passe en mode <b>Duo Glance</b> pour afficher les deux informations côte à côte sans collision. Les alertes système et approbations d'agents gardent toujours la priorité.</p>
               </div>
               <div class="doc-card">
                 <h3>Les onglets et l'en-tête</h3>
@@ -216,19 +224,27 @@
 
           <div data-lang="en" lang="en">
             <p class="doc-lede">Closed, the notch shows what is going on: what's playing, a HUD, an agent at work. Open, it becomes a small control center.</p>
+            <figure class="doc-shot doc-shot-studio">
+              <img src="assets/docs/notch-studio.jpg" width="1600" height="1296" loading="lazy" decoding="async" alt="Notch Live Studio: 1:1 open notch preview, quick themes, colors and surface settings">
+              <figcaption>Notch Live Studio in Settings › Studio: quick themes, header button colors and drag-and-drop customization.</figcaption>
+            </figure>
             <div class="doc-grid">
               <div class="doc-card">
                 <h3>Open and close</h3>
                 <ul>
                   <li>Hover the notch (<span class="path">Settings › General › Open notch on hover</span>) or click it.</li>
                   <li>On a trackpad, swipe down with two fingers on the notch to open it, up to close it. Scrolling inside a list (Playing Next, Clips, Agents, Shelf) never closes the notch by mistake.</li>
-                  <li>From the keyboard: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd>. The sneak peek: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd>. Change both in <span class="path">Settings › General › Shortcuts</span>.</li>
+                  <li>From the keyboard: <kbd>⇧</kbd><kbd>⌘</kbd><kbd>I</kbd> (notch), <kbd>⇧</kbd><kbd>⌘</kbd><kbd>H</kbd> (sneak peek), <kbd>⇧</kbd><kbd>⌘</kbd><kbd>C</kbd> (Clips), plus customizable shortcuts for OCR and Agents in <span class="path">Settings › General › Shortcuts</span>.</li>
                 </ul>
               </div>
               <div class="doc-card">
                 <h3>Notch Live Studio &amp; customization</h3>
                 <p>Settings are organized into 5 clear tabs (<b>Studio</b>, <b>Media</b>, <b>Modules</b>, <b>General</b>, <b>Advanced</b>). In <span class="path">Settings › Studio</span>, a 1:1 interactive live preview (<b>Open</b>, <b>Closed</b>, <b>HUD</b>) shows every change instantly.</p>
-                <p>Drag and drop directly on the preview to reorder tabs, header tools and the 6 music player buttons, click <b>×</b> to hide any item, or pick a 1-click theme (<b>Pure OLED</b>, <b>Liquid Rim</b>, <b>Accent Glow</b>, <b>Music Sync</b>), custom accent color, rim outline or tinted surface.</p>
+                <p>Drag and drop directly on the preview to reorder tabs, header tools and the 6 music player buttons, click <b>×</b> to hide any item, pick a 1-click theme (<b>Pure OLED</b>, <b>Liquid Rim</b>, <b>Accent Glow</b>, <b>Music Sync</b>), and style header button colors (<b>Classic</b>, <b>Monochrome</b>, <b>Accent</b> or <b>Custom</b>).</p>
+              </div>
+              <div class="doc-card">
+                <h3>Duo Glance &amp; priority</h3>
+                <p>When a timer runs alongside music or an AI agent, the closed notch switches to <b>Duo Glance</b> to display both side by side without clutter. Hardware HUDs and agent approvals always take priority.</p>
               </div>
               <div class="doc-card">
                 <h3>Tabs and header</h3>
@@ -255,8 +271,8 @@
           <div data-lang="fr">
             <p class="doc-lede">Le lecteur suit ce que vous écoutez, avec la pochette, la progression et vos commandes préférées. Fermée, l'encoche garde la pochette et un petit visualiseur.</p>
             <figure class="doc-shot doc-shot-notch">
-            <img src="assets/docs/notch-music.jpg" width="970" height="335" loading="lazy" decoding="async" alt="L'encoche ouverte : pochette, titre, paroles, commandes et file À suivre">
-            <figcaption>L'encoche ouverte sur l'onglet Home : le lecteur, la ligne de paroles en cours et la file À suivre.</figcaption>
+            <img src="assets/docs/notch-music.jpg" width="1400" height="588" loading="lazy" decoding="async" alt="L'encoche ouverte : pochette, titre, paroles synchronisées, commandes et calendrier du jour">
+            <figcaption>L'encoche ouverte sur l'onglet Home : le lecteur, la ligne de paroles en cours, les boutons d'en-tête personnalisés et le calendrier du jour.</figcaption>
           </figure>
             <div class="doc-card">
               <h3>Choisir la source</h3>
@@ -301,8 +317,8 @@
           <div data-lang="en" lang="en">
             <p class="doc-lede">The player follows what you listen to, with the cover, the progress and your favorite controls. Closed, the notch keeps the cover and a small visualizer.</p>
             <figure class="doc-shot doc-shot-notch">
-            <img src="assets/docs/notch-music.jpg" width="970" height="335" loading="lazy" decoding="async" alt="The open notch: cover, title, lyrics, controls and the Playing Next queue">
-            <figcaption>The open notch on the Home tab: the player, the current lyrics line and the Playing Next queue.</figcaption>
+            <img src="assets/docs/notch-music.jpg" width="1400" height="588" loading="lazy" decoding="async" alt="The open notch: cover, title, synced lyrics, controls and today's calendar">
+            <figcaption>The open notch on the Home tab: the player, the current lyrics line, custom header buttons and today's calendar.</figcaption>
           </figure>
             <div class="doc-card">
               <h3>Pick the source</h3>
@@ -364,6 +380,11 @@
                 <p>Cette source passe par le lecteur web d'Apple Music, pas par une API officielle : si Apple la modifie, LRCLIB prend le relais automatiquement.</p>
               </div>
             </div>
+            <div class="doc-card">
+              <h3>Paroles dans l'encoche fermée</h3>
+              <p>Activez l'option dans <span class="path">Réglages › Média › Paroles</span> pour afficher une ligne de paroles synchronisées directement sous la caméra pendant la lecture. Les longues phrases défilent en glissement continu (Apple Music mot par mot ou LRCLIB), puis le tiroir se rétracte en douceur de bas en haut vers l'encoche dès que la musique se met en pause ou se termine.</p>
+              <p>Pour préserver la batterie et la concentration, les paroles fermées se mettent en pause automatiquement en mode Économie d'énergie, en plein écran ou quand l'écran est verrouillé.</p>
+            </div>
             <p class="doc-note">Pendant une pause instrumentale de plus de 5 secondes, trois points patientent à la place des paroles.</p>
           </div>
 
@@ -381,6 +402,11 @@
                 <p>GravityNotch finds the exact version playing (edit, remix, album) and lists its songwriters after the last line, like Music.</p>
                 <p>This source goes through the Apple Music web player, not an official API: if Apple changes it, LRCLIB takes over on its own.</p>
               </div>
+            </div>
+            <div class="doc-card">
+              <h3>Closed-notch synced lyrics</h3>
+              <p>Enable the option in <span class="path">Settings › Media › Lyrics</span> to show a synced lyric line centered right under the camera while playing. Long lines glide continuously like a teleprompter (Apple Music word-by-word or LRCLIB), and the drawer retracts smoothly from bottom to top back into the notch as soon as playback pauses or ends.</p>
+              <p>To save battery and stay out of the way, closed-notch lyrics pause automatically in Low Power Mode, fullscreen apps, and on the lock screen.</p>
             </div>
             <p class="doc-note">During an instrumental break longer than 5 seconds, three dots wait in place of the lyrics.</p>
           </div>
@@ -585,7 +611,7 @@
               <div class="doc-card">
                 <h3>Ce que vous voyez</h3>
                 <ul>
-                  <li>Dans l'encoche fermée : un anneau aux couleurs de l'agent tant qu'il travaille, puis une coche verte quand il a fini.</li>
+                  <li>Dans l'encoche fermée : tant que la musique joue, l'encoche garde la pochette et le spectrogramme 6 barres accompagné d'un petit point à la couleur de l'IA, puis affiche une coche verte animée pendant 4 secondes quand l'agent a fini. Quand la musique est en pause, elle laisse place à l'animation complète de l'agent.</li>
                   <li>Dans l'onglet Agents : le projet, l'étape en cours avec son chrono en direct (<code>0s, 1s, 2s…</code>), les durées d'exécution figées pour chaque étape terminée (<code>&lt;1s</code>, <code>35s</code>…), les appels identiques regroupés (<code>×N</code>), le contexte utilisé et les outils appelés.</li>
                   <li><b>Fichiers cliquables</b> : cliquez sur un fichier dans la timeline ou sur le nom du fichier à droite pour l'ouvrir directement dans votre IDE (Antigravity IDE, VS Code, Cursor, Windsurf, Xcode) ou son lecteur macOS par défaut (ex. Aperçu pour un PDF) ; faites <kbd>⌥</kbd>-clic pour le révéler dans le Finder.</li>
                   <li>Le fichier en train d'être modifié, avec sa barre verte et rouge de lignes ajoutées et supprimées. Les modifications faites par un script ou par un sous-agent de Claude Code comptent aussi, et avec Antigravity le total repart de zéro à chaque nouvelle demande.</li>
@@ -593,8 +619,9 @@
                 </ul>
               </div>
               <div class="doc-card">
-                <h3>Quand il a besoin de vous</h3>
-                <p>Une bulle apparaît quand un agent termine ou attend une réponse ; un clic ramène l'app où il tourne, sur la fenêtre déjà ouverte du projet (jamais une nouvelle fenêtre sur un sous-dossier comme <code>backend/</code>). Si vous arrêtez un agent (bouton Stop d'Antigravity, Échap dans Claude Code, interruption dans Codex) ou s'il s'arrête sur une erreur (plus de crédits, quota atteint), l'anneau s'arrête aussitôt, sans coche verte.</p>
+                <h3>Approbations dans l'encoche (Hooks locaux)</h3>
+                <p>Tout reste intégré à l'encoche, sans fenêtre flottante séparée. En activant les <b>hooks locaux</b> (installation en un clic pour Claude Code dans <span class="path">Réglages › Modules › Agents</span>), une barre compacte <b>Allow / Deny</b> s'affiche directement dans l'encoche dès qu'un outil attend votre validation.</p>
+                <p>Un clic sur le nom de l'agent ramène la fenêtre déjà ouverte du projet. Si vous arrêtez un agent (bouton Stop d'Antigravity, Échap dans Claude Code, interruption dans Codex) ou s'il s'arrête sur une erreur, l'indicateur s'arrête aussitôt, sans coche verte.</p>
               </div>
             </div>
             <div class="doc-card">
@@ -610,7 +637,7 @@
               <div class="doc-card">
                 <h3>What you see</h3>
                 <ul>
-                  <li>In the closed notch: a ring in the agent's colors while it works, then a green check when it's done.</li>
+                  <li>In the closed notch: while music plays, it keeps the album art and 6-bar spectrogram with a subtle dot in the agent's color, then flashes an animated green checkmark for 4 seconds when the agent finishes. When music pauses, it restores the full agent mascot and progress ring.</li>
                   <li>In the Agents tab: the project, the active step with a live timer (<code>0s, 1s, 2s…</code>), frozen execution durations for completed steps (<code>&lt;1s</code>, <code>35s</code>…), grouped identical calls (<code>×N</code>), context usage and tools called.</li>
                   <li><b>Clickable files</b>: click any file in the timeline or the focus card header on the right to open it straight in your IDE (Antigravity IDE, VS Code, Cursor, Windsurf, Xcode) or its default macOS app (e.g. Preview for PDFs); <kbd>⌥</kbd>-click to reveal it in Finder.</li>
                   <li>The file being edited, with its green and red bar of added and removed lines. Edits made by a script or by a Claude Code subagent count too, and with Antigravity the total starts over with each new request.</li>
@@ -618,8 +645,9 @@
                 </ul>
               </div>
               <div class="doc-card">
-                <h3>When it needs you</h3>
-                <p>A bubble shows up when an agent finishes or waits for an answer; one click brings back the app it runs in, on the project window already open (never a new window on a subfolder like <code>backend/</code>). If you stop an agent (Antigravity's Stop button, Esc in Claude Code, an interrupt in Codex) or it stops on an error (no credits left, quota reached), the ring stops at once, without the green check.</p>
+                <h3>In-notch approvals (Local hooks)</h3>
+                <p>Everything stays inside the notch, with no detached floating popup. When you enable optional <b>local hooks</b> (one-click Claude Code setup in <span class="path">Settings › Modules › Agents</span>), a compact <b>Allow / Deny</b> bar appears right inside the notch whenever a tool waits for confirmation.</p>
+                <p>Clicking the agent brings back the existing project window. If you stop an agent (Antigravity's Stop button, Esc in Claude Code, an interrupt in Codex) or it hits an error, the indicator stops at once, without the green checkmark.</p>
               </div>
             </div>
             <div class="doc-card">
@@ -736,8 +764,8 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=28"></script>
-  <script src="script.js?v=28"></script>
+  <script src="i18n.js?v=29"></script>
+  <script src="script.js?v=29"></script>
   <script>
     (() => {
       const links = [...document.querySelectorAll("#toc a")];
