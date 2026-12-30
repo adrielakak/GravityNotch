@@ -27,6 +27,12 @@ public struct ClosedNotchLyricsView: View {
     public var closedHeight: CGFloat
     public var isFullscreen: Bool
     public var accentColor: Color?
+    public var isPresented: Bool
+    public var onActiveContentChange: ((Bool) -> Void)?
+
+    private final class LastLyricStateBox {
+        var value: ClosedNotchLyricState?
+    }
 
     @ObservedObject private var musicManager = MusicManager.shared
     @ObservedObject private var coordinator = BoringViewCoordinator.shared
@@ -36,17 +42,23 @@ public struct ClosedNotchLyricsView: View {
 
     @State private var cachedLines: [ClosedLyricLineInput] = []
     @State private var hasWordTimedSource: Bool = false
+    @State private var lastStateBox = LastLyricStateBox()
+    @State private var clearLastStateTask: Task<Void, Never>?
 
     public init(
         maxWidth: CGFloat = ClosedNotchLyricsView.defaultMaxWidth,
         closedHeight: CGFloat = 32,
         isFullscreen: Bool = false,
-        accentColor: Color? = nil
+        accentColor: Color? = nil,
+        isPresented: Bool = true,
+        onActiveContentChange: ((Bool) -> Void)? = nil
     ) {
         self.maxWidth = maxWidth
         self.closedHeight = closedHeight
         self.isFullscreen = isFullscreen
         self.accentColor = accentColor
+        self.isPresented = isPresented
+        self.onActiveContentChange = onActiveContentChange
     }
 
     /// Computes a safe closed-notch lyrics width (`170...210pt`) so the wing never collides with menu bar items.
@@ -135,24 +147,28 @@ public struct ClosedNotchLyricsView: View {
             )
     }
 
+    private var shouldRunTimeline: Bool {
+        isPresented && isPlaybackEligible
+    }
+
     private var timelineInterval: Double {
         reduceMotion ? (1.0 / 6.0) : (1.0 / 30.0)
     }
 
     public var body: some View {
         ZStack(alignment: .center) {
-            if isPlaybackEligible {
+            if shouldRunTimeline {
                 TimelineView(
                     .animation(
                         minimumInterval: timelineInterval,
-                        paused: !isPlaybackEligible
+                        paused: !shouldRunTimeline
                     )
                 ) { context in
                     let activeLines = cachedLines.isEmpty
                         ? Self.buildLines(from: musicManager).lines
                         : cachedLines
                     let elapsed = musicManager.smoothedPlaybackPosition(at: context.date)
-                    let state = ClosedLyricsTickerEngine.evaluate(
+                    let liveState = ClosedLyricsTickerEngine.evaluate(
                         ClosedLyricsEvaluationInput(
                             isEnabled: enableClosedNotchLyrics && enableLyrics,
                             isPlaying: musicManager.isPlaying,
@@ -164,20 +180,15 @@ public struct ClosedNotchLyricsView: View {
                             maxCharacters: characterBudget
                         )
                     )
+                    let displayedState = resolveDisplayedState(liveState: liveState)
 
-                    if let state {
-                        ClosedNotchLyricContentView(
-                            state: state,
-                            maxWidth: clampedMaxWidth,
-                            closedHeight: closedHeight,
-                            accentColor: accentColor,
-                            reduceMotion: reduceMotion
-                        )
-                        .padding(.bottom, 5)
-                    } else {
-                        EmptyView()
-                    }
+                    lyricStage(for: displayedState)
+                        .onChange(of: liveState != nil, initial: true) { _, hasLive in
+                            handleActiveContentChange(hasLive)
+                        }
                 }
+            } else {
+                lyricStage(for: lastStateBox.value)
             }
         }
         .onAppear {
@@ -185,6 +196,54 @@ public struct ClosedNotchLyricsView: View {
         }
         .onChange(of: lyricsFingerprint) { _, _ in
             rebuildCachedLines()
+        }
+        .onChange(of: shouldRunTimeline) { _, running in
+            if !running {
+                handleActiveContentChange(false)
+            }
+        }
+        .onDisappear {
+            clearLastStateTask?.cancel()
+            clearLastStateTask = nil
+        }
+    }
+
+    private func resolveDisplayedState(liveState: ClosedNotchLyricState?) -> ClosedNotchLyricState? {
+        if let liveState {
+            lastStateBox.value = liveState
+            return liveState
+        }
+        return lastStateBox.value
+    }
+
+    @ViewBuilder
+    private func lyricStage(for displayedState: ClosedNotchLyricState?) -> some View {
+        if let displayedState {
+            ClosedNotchLyricContentView(
+                state: displayedState,
+                maxWidth: clampedMaxWidth,
+                closedHeight: closedHeight,
+                accentColor: accentColor,
+                reduceMotion: reduceMotion
+            )
+            .padding(.bottom, 5)
+        } else {
+            Color.clear
+                .frame(width: clampedMaxWidth, height: closedHeight + 5)
+        }
+    }
+
+    private func handleActiveContentChange(_ hasActive: Bool) {
+        onActiveContentChange?(hasActive)
+        clearLastStateTask?.cancel()
+        if !hasActive {
+            clearLastStateTask = Task { @MainActor in
+                try? await Task.sleep(for: .milliseconds(450))
+                guard !Task.isCancelled else { return }
+                lastStateBox.value = nil
+            }
+        } else {
+            clearLastStateTask = nil
         }
     }
 

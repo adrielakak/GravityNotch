@@ -33,7 +33,12 @@ struct ContentView: View {
     @State private var headerDropTargeting: Bool = false
     @State private var nonShelfDropTargeting: Bool = false
 
+    private static let closedLyricsDrawerHeight: CGFloat = 27
+
     @State private var gestureProgress: CGFloat = .zero
+    @State private var hasClosedLyricContent: Bool = false
+    @State private var keepClosedLyricsMountedForRetract: Bool = false
+    @State private var closedLyricsRetractCleanupTask: Task<Void, Never>?
 
     @State private var haptics: Bool = false
 
@@ -84,6 +89,33 @@ struct ContentView: View {
         reduceMotion
             ? .easeInOut(duration: 0.16)
             : .spring(response: 0.36, dampingFraction: 0.94, blendDuration: 0)
+    }
+
+    private var closedLyricsDrawerSpring: Animation {
+        reduceMotion
+            ? .easeInOut(duration: 0.16)
+            : .spring(response: 0.36, dampingFraction: 0.96, blendDuration: 0)
+    }
+
+    private var isClosedLyricsAllowed: Bool {
+        vm.notchState == .closed
+            && !coordinator.helloAnimationRunning
+            && !shouldShowBatteryNotification
+            && !shouldShowUpdateReady
+            && !shouldShowInlineHUD
+            && !shouldShowBluetoothLiveActivity
+            && !shouldShowListeningModeLiveActivity
+            && !shouldShowSystemNotificationLiveActivity
+            && closedDecision.showsClosedLyricsTicker
+            && !coordinator.isScreenLocked
+    }
+
+    private var isClosedLyricsDrawerExpanded: Bool {
+        isClosedLyricsAllowed && hasClosedLyricContent
+    }
+
+    private var shouldMountClosedLyricsView: Bool {
+        isClosedLyricsAllowed || keepClosedLyricsMountedForRetract
     }
 
     private var gestureReleaseSpring: Animation {
@@ -375,6 +407,7 @@ struct ContentView: View {
                             .animation(liveActivitySpring, value: shouldShowSystemNotificationLiveActivity)
                             .animation(liveActivitySpring, value: shouldShowBatteryNotification)
                             .animation(liveActivitySpring, value: closedDecision)
+                            .animation(closedLyricsDrawerSpring, value: isClosedLyricsDrawerExpanded)
                             .animation(liveActivitySpring, value: isHovering)
                             .animation(reduceMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.96), value: gestureProgress)
                     }
@@ -481,8 +514,29 @@ struct ContentView: View {
                                 isHovering = false
                             }
                         }
+                        if newState == .open {
+                            closedLyricsRetractCleanupTask?.cancel()
+                            closedLyricsRetractCleanupTask = nil
+                            hasClosedLyricContent = false
+                            keepClosedLyricsMountedForRetract = false
+                        }
                         if agentHooks.hasPendingApproval {
                             AgentApprovalPanelController.shared.syncPresentation(with: agentHooks)
+                        }
+                    }
+                    .onChange(of: isClosedLyricsDrawerExpanded) { _, expanded in
+                        closedLyricsRetractCleanupTask?.cancel()
+                        if expanded {
+                            closedLyricsRetractCleanupTask = nil
+                            keepClosedLyricsMountedForRetract = true
+                        } else {
+                            closedLyricsRetractCleanupTask = Task { @MainActor in
+                                try? await Task.sleep(for: .milliseconds(440))
+                                guard !Task.isCancelled, !isClosedLyricsDrawerExpanded else { return }
+                                withAnimation(liveActivitySpring) {
+                                    keepClosedLyricsMountedForRetract = false
+                                }
+                            }
                         }
                     }
                     .onChange(of: vm.isBatteryPopoverActive) {
@@ -664,7 +718,10 @@ struct ContentView: View {
                               .frame(height: max(24, vm.effectiveClosedNotchHeight))
                               .opacity((!reduceMotion && gestureProgress != 0) ? 1.0 - min(abs(gestureProgress) * 0.035, 0.22) : 1.0)
                       } else {
-                          closedNotchArbiterView(for: closedDecision)
+                          VStack(alignment: .center, spacing: 0) {
+                              closedNotchArbiterView(for: closedDecision)
+                              closedNotchLyricsDrawer()
+                          }
                       }
 
                       if coordinator.sneakPeek.show {
@@ -938,25 +995,7 @@ struct ContentView: View {
             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
 
         case .t3AmbientSingle:
-            if decision.showsClosedLyricsTicker && !coordinator.isScreenLocked {
-                let spectrumColor = coloredSpectrogram
-                    ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
-                    : Color(white: 0.78)
-
-                VStack(spacing: 0) {
-                    MusicLiveActivity()
-                        .frame(alignment: .center)
-
-                    ClosedNotchLyricsView(
-                        maxWidth: closedLyricsMaxWidth,
-                        closedHeight: 22,
-                        isFullscreen: isActiveScreenFullscreen,
-                        accentColor: spectrumColor
-                    )
-                    .frame(maxWidth: closedLyricsMaxWidth, alignment: .center)
-                }
-                .transition(.opacity)
-            } else if decision.leftWing == .albumArt && decision.rightWing == .musicSpectrum {
+            if decision.leftWing == .albumArt && (decision.showsClosedLyricsTicker || decision.rightWing == .musicSpectrum) {
                 MusicLiveActivity()
                     .frame(alignment: .center)
             } else if decision.leftWing == .agentMascot && !coordinator.isScreenLocked {
@@ -988,6 +1027,43 @@ struct ContentView: View {
 
         default:
             Rectangle().fill(.clear).frame(width: vm.closedNotchSize.width - 20, height: vm.effectiveClosedNotchHeight)
+        }
+    }
+
+    @ViewBuilder
+    private func closedNotchLyricsDrawer() -> some View {
+        if shouldMountClosedLyricsView {
+            let spectrumColor = coloredSpectrogram
+                ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
+                : Color(white: 0.78)
+
+            ClosedNotchLyricsView(
+                maxWidth: closedLyricsMaxWidth,
+                closedHeight: 22,
+                isFullscreen: isActiveScreenFullscreen,
+                accentColor: spectrumColor,
+                isPresented: isClosedLyricsAllowed,
+                onActiveContentChange: handleClosedLyricsActiveContentChange
+            )
+            .frame(width: closedLyricsMaxWidth, height: Self.closedLyricsDrawerHeight, alignment: .bottom)
+            .opacity(isClosedLyricsDrawerExpanded ? 1 : 0)
+            .scaleEffect(isClosedLyricsDrawerExpanded ? 1 : (reduceMotion ? 1 : 0.96), anchor: .top)
+            .frame(height: isClosedLyricsDrawerExpanded ? Self.closedLyricsDrawerHeight : 0, alignment: .bottom)
+            .clipped()
+            .allowsHitTesting(false)
+        }
+    }
+
+    private func handleClosedLyricsActiveContentChange(_ hasContent: Bool) {
+        if hasContent {
+            closedLyricsRetractCleanupTask?.cancel()
+            closedLyricsRetractCleanupTask = nil
+            keepClosedLyricsMountedForRetract = true
+        }
+        if hasClosedLyricContent != hasContent {
+            withAnimation(closedLyricsDrawerSpring) {
+                hasClosedLyricContent = hasContent
+            }
         }
     }
 

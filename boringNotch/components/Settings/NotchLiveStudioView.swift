@@ -1418,17 +1418,20 @@ struct NotchLiveStudioView: View {
             .padding(.horizontal, 12)
             .frame(height: 32)
 
-            if showsLyricsPreview {
-                ClosedNotchLyricsPreviewView(
-                    maxWidth: 210,
-                    closedHeight: 22,
-                    accentColor: albumAccent
-                )
-                .frame(maxWidth: 210, alignment: .center)
-                .padding(.horizontal, 8)
-                .padding(.bottom, 5)
-                .transition(.opacity)
-            }
+            ClosedNotchLyricsPreviewView(
+                maxWidth: 210,
+                closedHeight: 22,
+                accentColor: albumAccent
+            )
+            .frame(maxWidth: 210, alignment: .center)
+            .padding(.horizontal, 8)
+            .padding(.bottom, 5)
+            .frame(height: 27, alignment: .bottom)
+            .opacity(showsLyricsPreview ? 1 : 0)
+            .scaleEffect(showsLyricsPreview ? 1 : 0.96, anchor: .top)
+            .frame(height: showsLyricsPreview ? 27 : 0, alignment: .bottom)
+            .clipped()
+            .allowsHitTesting(false)
 
             if showStandardPeek {
                 HStack(spacing: 5) {
@@ -1445,6 +1448,7 @@ struct NotchLiveStudioView: View {
             }
         }
         .frame(width: previewWidth)
+        .animation(.spring(response: 0.36, dampingFraction: 0.96), value: showsLyricsPreview)
         .background {
             NotchSurfaceBackground(
                 surfaceStyle: notchSurfaceStyle,
