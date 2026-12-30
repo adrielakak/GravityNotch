@@ -84,9 +84,9 @@ DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
   DEVELOPMENT_TEAM="" \
   build
 
-BUILT_APP="$DERIVED_DATA/Build/Products/Release/Boring Notch.app"
+BUILT_APP="$DERIVED_DATA/Build/Products/Release/GravityNotch.app"
 if [ ! -d "$BUILT_APP" ]; then
-  BUILT_APP="$DERIVED_DATA/Build/Products/Release/GravityNotch.app"
+  BUILT_APP="$DERIVED_DATA/Build/Products/Release/Boring Notch.app"
 fi
 [ -d "$BUILT_APP" ] || die "Built Release app not found at $BUILT_APP"
 

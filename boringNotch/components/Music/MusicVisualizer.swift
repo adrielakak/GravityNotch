@@ -71,6 +71,7 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
     /// Owned strictly by `processingQueue` (never guarded by `consumersLock`).
     private var isLowPowerMode: Bool = ProcessInfo.processInfo.isLowPowerModeEnabled
     private var powerStateObserver: NSObjectProtocol?
+    private var settingCancellable: AnyCancellable?
 
     // 6 logarithmic music bands (Hz) ordered left -> right with crisp separation
     private let bandRanges: [(low: Float, high: Float)] = [
@@ -108,9 +109,28 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
                 self?.isLowPowerMode = enabled
             }
         }
+        settingCancellable = Defaults.publisher(.realAudioSpectrogram, options: [])
+            .sink { [weak self] change in
+                guard let self else { return }
+                if change.newValue && !change.oldValue {
+                    // Explicit user retry after toggling OFF -> ON
+                    self.controlQueue.async { [weak self] in
+                        self?.isUnavailable = false
+                    }
+                } else if !change.newValue {
+                    self.controlQueue.async { [weak self] in
+                        guard let self else { return }
+                        self.pendingStopWorkItem?.cancel()
+                        self.pendingStopWorkItem = nil
+                        self.stopCaptureOnControlQueue()
+                    }
+                }
+            }
     }
 
     deinit {
+        settingCancellable?.cancel()
+        settingCancellable = nil
         if let powerStateObserver {
             NotificationCenter.default.removeObserver(powerStateObserver)
         }
@@ -176,6 +196,17 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
         }
     }
 
+    func stopImmediatelyIfIdle() {
+        guard !hasAnyConsumers() else { return }
+        controlQueue.async { [weak self] in
+            guard let self else { return }
+            self.pendingStopWorkItem?.cancel()
+            self.pendingStopWorkItem = nil
+            guard !self.hasAnyConsumers() else { return }
+            self.stopCaptureOnControlQueue()
+        }
+    }
+
     private func scheduleStopIfIdleOnControlQueue() {
         pendingStopWorkItem?.cancel()
         let workItem = DispatchWorkItem { [weak self] in
@@ -183,12 +214,10 @@ private final class SystemAudioSpectrumAnalyzer: @unchecked Sendable {
             self.pendingStopWorkItem = nil
             guard !self.hasAnyConsumers() else { return }
             self.stopCaptureOnControlQueue()
-            // Allow retrying cleanly if the user toggles the setting off and back on
-            self.isUnavailable = false
         }
         pendingStopWorkItem = workItem
-        // Debounce teardown by 1.0s so closed <-> open notch transitions keep the tap seamless
-        controlQueue.asyncAfter(deadline: .now() + 1.0, execute: workItem)
+        // Debounce teardown by 5.0s so brief notch transitions and track skips reuse the existing tap
+        controlQueue.asyncAfter(deadline: .now() + 5.0, execute: workItem)
     }
 
     private func ensureStartedOnControlQueue() {
@@ -608,6 +637,9 @@ private final class SpectrumController: ObservableObject {
                 if asleep {
                     if self.needsAnimationFrames { self.needsAnimationFrames = false }
                     self.lastFrameDate = nil
+                    if #available(macOS 14.2, *) {
+                        SystemAudioSpectrumAnalyzer.shared.stopImmediatelyIfIdle()
+                    }
                 } else if self.isPlaying && self.isVisible {
                     if !self.needsAnimationFrames { self.needsAnimationFrames = true }
                 }

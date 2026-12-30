@@ -16,7 +16,7 @@
             <BuildableReference
                BuildableIdentifier = "primary"
                BlueprintIdentifier = "14CEF4112C5CAED300855D72"
-               BuildableName = "Boring Notch.app"
+               BuildableName = "GravityNotch.app"
                BlueprintName = "boringNotch"
                ReferencedContainer = "container:boringNotch.xcodeproj">
             </BuildableReference>
@@ -71,7 +71,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "14CEF4112C5CAED300855D72"
-            BuildableName = "Boring Notch.app"
+            BuildableName = "GravityNotch.app"
             BlueprintName = "boringNotch"
             ReferencedContainer = "container:boringNotch.xcodeproj">
          </BuildableReference>
@@ -88,7 +88,7 @@
          <BuildableReference
             BuildableIdentifier = "primary"
             BlueprintIdentifier = "14CEF4112C5CAED300855D72"
-            BuildableName = "Boring Notch.app"
+            BuildableName = "GravityNotch.app"
             BlueprintName = "boringNotch"
             ReferencedContainer = "container:boringNotch.xcodeproj">
          </BuildableReference>
