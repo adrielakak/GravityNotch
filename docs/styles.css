@@ -35,6 +35,7 @@ body {
 }
 html.at-hero body { background: var(--deep); }
 main, .footer { background: var(--page); overflow-x: clip; }
+.section[id]:not(.cinema) { scroll-margin-top: 72px; }
 img, video { display: block; max-width: 100%; }
 a { color: inherit; }
 code { font-family: var(--font-mono); font-size: 0.9em; background: rgb(37 99 235 / 0.08); padding: 2px 6px; border-radius: 6px; }
@@ -1199,8 +1200,8 @@ button { font: inherit; -webkit-tap-highlight-color: transparent; }
   }
   .cinema-tab {
     height: 34px;
-    padding: 0 13px;
-    font-size: 12.5px;
+    padding: 0 11px;
+    font-size: 12px;
   }
   .island-try-label {
     width: 100%;

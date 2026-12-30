@@ -18,7 +18,7 @@
   <meta name="twitter:description" content="La Dynamic Island de votre Mac. Gratuite et open source.">
   <meta name="twitter:image" content="https://adrielakak.github.io/GravityNotch/assets/og-preview.jpg">
   <link rel="icon" type="image/png" href="assets/favicon.png">
-  <link rel="stylesheet" href="styles.css?v=36">
+  <link rel="stylesheet" href="styles.css?v=37">
   <script>(function(d,n){d.classList.add("js","at-hero");var u=n.userAgent;if(/Safari/.test(u)&&!/Chrome|Chromium|CriOS|FxiOS|Edg|OPR/.test(u)&&!(n.maxTouchPoints>1))d.classList.add("safari-mac");try{var raw=sessionStorage.getItem("gn-pt");if(raw){var pt=JSON.parse(raw);if(pt&&Date.now()-pt.ts<4000){d.classList.add("pt-entering");d.dataset.ptLabel=pt.label||"";}}}catch(_){}})(document.documentElement,navigator);</script>
 </head>
 <body>
@@ -127,7 +127,7 @@
 
       <div class="rail" id="rail" data-i18n-attr="aria-roledescription:demo.carousel" aria-roledescription="carrousel">
         <article class="slide" aria-roledescription="diapositive" aria-label="1 sur 6">
-          <div class="media media-full media-lock"><video src="assets/video/lock_screen.mp4" poster="assets/video/lock_screen.jpg" muted playsinline preload="none"></video></div>
+          <div class="media media-full media-lock"><video src="assets/video/lock_fullscreen.mp4" poster="assets/video/lock_fullscreen.jpg" muted playsinline preload="none"></video></div>
           <p class="slide-cap" data-i18n="slide.1"><b>Écran verrouillé.</b> Pochette (animée avec Apple Music uniquement), commandes et paroles synchronisées, même Mac verrouillé, en carte ou en plein écran.</p>
         </article>
         <article class="slide" aria-roledescription="diapositive" aria-label="2 sur 6">
@@ -175,22 +175,26 @@
 
         <div class="cinema-tabs-wrap reveal">
           <div class="cinema-tabs" role="tablist" data-i18n-attr="aria-label:cinema.aria" aria-label="Vues musicales">
-            <button class="cinema-tab is-active" type="button" role="tab" aria-selected="true" data-cinema-mode="fullscreen" data-i18n="cinema.tab.1">Écran verrouillé</button>
+            <button class="cinema-tab is-active" type="button" role="tab" aria-selected="true" data-cinema-mode="fullscreen" data-i18n="cinema.tab.1">Plein écran</button>
             <button class="cinema-tab" type="button" role="tab" aria-selected="false" data-cinema-mode="card" data-i18n="cinema.tab.2">Vue carte</button>
             <button class="cinema-tab" type="button" role="tab" aria-selected="false" data-cinema-mode="closed" data-i18n="cinema.tab.3">Encoche fermée</button>
+            <button class="cinema-tab" type="button" role="tab" aria-selected="false" data-cinema-mode="automix" data-i18n="cinema.tab.4">AutoMix</button>
           </div>
         </div>
 
         <div class="cinema-frame reveal">
           <div class="cinema-stage">
             <div class="cinema-panel is-active" data-cinema-panel="fullscreen">
-              <video src="assets/video/lock_screen.mp4" poster="assets/video/lock_screen.jpg" muted loop playsinline preload="none" data-i18n-attr="aria-label:cinema.alt.1" aria-label="Lecteur plein écran sur l'écran verrouillé avec paroles synchronisées"></video>
+              <video src="assets/video/lock_fullscreen.mp4" poster="assets/video/lock_fullscreen.jpg" muted loop playsinline preload="none" data-i18n-attr="aria-label:cinema.alt.1" aria-label="Lecteur plein écran sur l'écran verrouillé avec paroles synchronisées"></video>
             </div>
             <div class="cinema-panel" data-cinema-panel="card">
-              <img src="assets/docs/lock-card.jpg" width="1600" height="1031" loading="lazy" decoding="async" data-i18n-attr="alt:cinema.alt.2" alt="Lecteur en carte compacte sur l'écran verrouillé GravityNotch">
+              <video src="assets/video/lock_screen.mp4" poster="assets/video/lock_screen.jpg" muted loop playsinline preload="none" data-i18n-attr="aria-label:cinema.alt.2" aria-label="Lecteur en carte compacte sur l'écran verrouillé GravityNotch"></video>
             </div>
             <div class="cinema-panel cinema-panel-contain" data-cinema-panel="closed">
               <video src="assets/video/closed_lyrics.mp4" poster="assets/video/closed_lyrics.jpg" muted loop playsinline preload="none" data-i18n-attr="aria-label:cinema.alt.3" aria-label="Paroles synchronisées mot par mot dans l'encoche fermée"></video>
+            </div>
+            <div class="cinema-panel cinema-panel-contain" data-cinema-panel="automix">
+              <video src="assets/video/automix.mp4" poster="assets/video/automix.jpg" muted loop playsinline preload="none" data-i18n-attr="aria-label:cinema.alt.4" aria-label="Animation AutoMix Apple Music dans l'encoche GravityNotch"></video>
             </div>
           </div>
         </div>
@@ -505,7 +509,7 @@
     </div>
   </footer>
 
-  <script src="i18n.js?v=31"></script>
-  <script src="script.js?v=31"></script>
+  <script src="i18n.js?v=32"></script>
+  <script src="script.js?v=32"></script>
 </body>
 </html>
