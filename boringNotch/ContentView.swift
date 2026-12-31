@@ -856,9 +856,22 @@ struct ContentView: View {
                 let pending = agentHooks.currentRequest
                 let agentAccent = pending?.matchedAgentKind?.accentColor ?? Color(red: 0.38, green: 0.78, blue: 1.0)
                 let agentName = pending?.agentDisplayName ?? agentMonitor.activeKind.rawValue
+                let approvalWingWidth: CGFloat = 52
+                let approvalTotalWidth = closedCenterSpacerWidth + 2 * approvalWingWidth
+                let rightBadgeLabel = pending?.request.toolName?.isEmpty == false
+                    ? (pending?.request.toolName ?? agentName)
+                    : agentName
+                let detailLabel: String = {
+                    if let summary = pending?.request.summary, !summary.isEmpty {
+                        return summary
+                    }
+                    if let tool = pending?.request.toolName, !tool.isEmpty {
+                        return tool
+                    }
+                    return agentName
+                }()
 
-                let symWidth = symmetricWingWidth(for: decision)
-                VStack(spacing: 6) {
+                VStack(spacing: 4) {
                     HStack(spacing: 0) {
                         Group {
                             if let kind = pending?.matchedAgentKind {
@@ -887,45 +900,45 @@ struct ContentView: View {
                                 .buttonStyle(.plain)
                             }
                         }
-                        .frame(width: symWidth, height: earHeight, alignment: .leading)
+                        .frame(width: approvalWingWidth, height: earHeight, alignment: .leading)
 
                         Rectangle()
                             .fill(.clear)
                             .frame(width: closedCenterSpacerWidth)
 
-                        NotchInterruptPillWingView(
-                            kind: .agentApproval(
-                                agentName: agentName,
-                                accentColor: agentAccent
-                            ),
-                            closedHeight: vm.effectiveClosedNotchHeight,
-                            onAction: {
-                                if let pending { agentHooks.focusIDE(for: pending) } else { openAgentsTab() }
-                            }
-                        )
-                        .frame(width: symWidth, height: earHeight, alignment: .trailing)
+                        Button {
+                            if let pending { agentHooks.focusIDE(for: pending) } else { openAgentsTab() }
+                        } label: {
+                            Text(rightBadgeLabel)
+                                .font(.system(size: 10.5, weight: .semibold))
+                                .foregroundStyle(agentAccent)
+                                .lineLimit(1)
+                                .truncationMode(.tail)
+                        }
+                        .buttonStyle(.plain)
+                        .frame(width: approvalWingWidth, height: earHeight, alignment: .trailing)
                     }
-                    .frame(height: earHeight, alignment: .center)
+                    .frame(width: approvalTotalWidth, height: earHeight, alignment: .center)
 
                     if let pending {
-                        HStack(spacing: 8) {
-                            Text(pending.request.toolName ?? pending.request.summary ?? agentName)
-                                .font(.system(size: 11, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.84))
+                        HStack(spacing: 6) {
+                            Text(detailLabel)
+                                .font(.system(size: 10.5, weight: .medium, design: .monospaced))
+                                .foregroundStyle(.white.opacity(0.86))
                                 .lineLimit(1)
                                 .truncationMode(.middle)
 
-                            Spacer(minLength: 4)
+                            Spacer(minLength: 6)
 
                             Button {
                                 agentHooks.deny(id: pending.id)
                             } label: {
                                 Text(String(localized: "Deny"))
-                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .font(.system(size: 10, weight: .semibold))
                                     .foregroundStyle(.white.opacity(0.85))
-                                    .padding(.horizontal, 9)
-                                    .padding(.vertical, 3.5)
-                                    .background(Capsule().fill(Color.white.opacity(0.12)))
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 3)
+                                    .background(Capsule().fill(Color.white.opacity(0.14)))
                             }
                             .buttonStyle(.plain)
 
@@ -933,18 +946,20 @@ struct ContentView: View {
                                 agentHooks.approve(id: pending.id)
                             } label: {
                                 Text(String(localized: "Allow"))
-                                    .font(.system(size: 10.5, weight: .semibold))
+                                    .font(.system(size: 10, weight: .semibold))
                                     .foregroundStyle(.white)
-                                    .padding(.horizontal, 10)
-                                    .padding(.vertical, 3.5)
+                                    .padding(.horizontal, 9)
+                                    .padding(.vertical, 3)
                                     .background(Capsule().fill(agentAccent.opacity(0.92)))
                             }
                             .buttonStyle(.plain)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.bottom, 7)
+                        .padding(.horizontal, 6)
+                        .padding(.bottom, 6)
+                        .frame(width: approvalTotalWidth, alignment: .center)
                     }
                 }
+                .frame(width: approvalTotalWidth, alignment: .center)
                 .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
             } else {
                 let accent = NotchTimerManager.accent
