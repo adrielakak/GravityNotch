@@ -1703,6 +1703,17 @@ final class AppleMusicAutoMixMonitor: ObservableObject {
         NotificationCenter.default.publisher(for: NSApplication.willTerminateNotification)
             .sink { [weak self] _ in self?.stopAll() }
             .store(in: &cancellables)
+        NSWorkspace.shared.notificationCenter.publisher(for: NSWorkspace.didTerminateApplicationNotification)
+            .receive(on: DispatchQueue.main)
+            .sink { [weak self] notification in
+                guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                      app.bundleIdentifier == "com.apple.Music" else { return }
+                self?.clearPlanned()
+                if let mix = self?.activeMix, !mix.isPreview {
+                    self?.endActiveMix()
+                }
+            }
+            .store(in: &cancellables)
     }
 
     /// Runs a 6 s demonstration of the 4-stage `AlchemyAnimation` (outgoing ring -> pivot -> incoming ring)

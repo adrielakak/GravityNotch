@@ -413,6 +413,7 @@ struct ContentView: View {
                             .animation(liveActivitySpring, value: shouldShowSystemNotificationLiveActivity)
                             .animation(liveActivitySpring, value: shouldShowBatteryNotification)
                             .animation(liveActivitySpring, value: closedDecision)
+                            .animation(liveActivitySpring, value: keepClosedLyricsMountedForRetract)
                             .animation(closedLyricsDrawerSpring, value: isClosedLyricsDrawerExpanded)
                             .animation(liveActivitySpring, value: isHovering)
                             .animation(reduceMotion ? nil : .interactiveSpring(response: 0.22, dampingFraction: 0.96), value: gestureProgress)
@@ -536,12 +537,21 @@ struct ContentView: View {
                             closedLyricsRetractCleanupTask = nil
                             keepClosedLyricsMountedForRetract = true
                         } else {
-                            closedLyricsRetractCleanupTask = Task { @MainActor in
-                                try? await Task.sleep(for: .milliseconds(440))
-                                guard !Task.isCancelled, !isClosedLyricsDrawerExpanded else { return }
-                                withAnimation(liveActivitySpring) {
-                                    keepClosedLyricsMountedForRetract = false
-                                }
+                            scheduleClosedLyricsRetractCleanup()
+                        }
+                    }
+                    .onChange(of: isClosedLyricsAllowed) { _, allowed in
+                        if !allowed && keepClosedLyricsMountedForRetract && closedLyricsRetractCleanupTask == nil {
+                            scheduleClosedLyricsRetractCleanup()
+                        }
+                    }
+                    .onChange(of: closedDecision.tier) { _, tier in
+                        if tier == .idle && !isClosedLyricsDrawerExpanded && (keepClosedLyricsMountedForRetract || hasClosedLyricContent) {
+                            closedLyricsRetractCleanupTask?.cancel()
+                            closedLyricsRetractCleanupTask = nil
+                            withAnimation(liveActivitySpring) {
+                                hasClosedLyricContent = false
+                                keepClosedLyricsMountedForRetract = false
                             }
                         }
                     }
@@ -1042,6 +1052,9 @@ struct ContentView: View {
             let spectrumColor = coloredSpectrogram
                 ? Color(nsColor: musicManager.avgColor).ensureMinimumBrightness(factor: 0.72)
                 : Color(white: 0.78)
+            let drawerWidth: CGFloat = (isClosedLyricsDrawerExpanded || (keepClosedLyricsMountedForRetract && closedDecision.tier != .idle))
+                ? closedLyricsMaxWidth
+                : 0
 
             ClosedNotchLyricsView(
                 maxWidth: closedLyricsMaxWidth,
@@ -1054,14 +1067,41 @@ struct ContentView: View {
             .frame(width: closedLyricsMaxWidth, height: Self.closedLyricsDrawerHeight, alignment: .bottom)
             .opacity(isClosedLyricsDrawerExpanded ? 1 : 0)
             .scaleEffect(isClosedLyricsDrawerExpanded ? 1 : (reduceMotion ? 1 : 0.96), anchor: .top)
-            .frame(height: isClosedLyricsDrawerExpanded ? Self.closedLyricsDrawerHeight : 0, alignment: .bottom)
+            .frame(
+                width: drawerWidth,
+                height: isClosedLyricsDrawerExpanded ? Self.closedLyricsDrawerHeight : 0,
+                alignment: .bottom
+            )
             .clipped()
             .allowsHitTesting(false)
         }
     }
 
+    private func scheduleClosedLyricsRetractCleanup() {
+        closedLyricsRetractCleanupTask?.cancel()
+        closedLyricsRetractCleanupTask = Task { @MainActor in
+            try? await Task.sleep(for: .milliseconds(440))
+            guard !Task.isCancelled, !isClosedLyricsDrawerExpanded else { return }
+            withAnimation(liveActivitySpring) {
+                keepClosedLyricsMountedForRetract = false
+            }
+            closedLyricsRetractCleanupTask = nil
+        }
+    }
+
     private func handleClosedLyricsActiveContentChange(_ hasContent: Bool) {
         if hasContent {
+            guard isClosedLyricsAllowed else {
+                if hasClosedLyricContent {
+                    withAnimation(closedLyricsDrawerSpring) {
+                        hasClosedLyricContent = false
+                    }
+                }
+                if keepClosedLyricsMountedForRetract && closedLyricsRetractCleanupTask == nil {
+                    scheduleClosedLyricsRetractCleanup()
+                }
+                return
+            }
             closedLyricsRetractCleanupTask?.cancel()
             closedLyricsRetractCleanupTask = nil
             keepClosedLyricsMountedForRetract = true

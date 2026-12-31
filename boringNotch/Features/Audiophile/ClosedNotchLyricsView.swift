@@ -234,9 +234,10 @@ public struct ClosedNotchLyricsView: View {
     }
 
     private func handleActiveContentChange(_ hasActive: Bool) {
-        onActiveContentChange?(hasActive)
+        let effectiveActive = hasActive && shouldRunTimeline
+        onActiveContentChange?(effectiveActive)
         clearLastStateTask?.cancel()
-        if !hasActive {
+        if !effectiveActive {
             clearLastStateTask = Task { @MainActor in
                 try? await Task.sleep(for: .milliseconds(450))
                 guard !Task.isCancelled else { return }

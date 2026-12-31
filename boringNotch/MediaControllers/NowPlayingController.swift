@@ -74,6 +74,7 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
     private var streamTask: Task<Void, Never>?
     private var positionResyncTask: Task<Void, Never>?
     private var artworkRetryTask: Task<Void, Never>?
+    private var terminationObserver: NSObjectProtocol?
 
     // MARK: - Initialization
     init?() {
@@ -103,9 +104,33 @@ final class NowPlayingController: ObservableObject, MediaControllerProtocol {
             MRMediaRemoteSetRepeatModePointer, to: (@convention(c) (Int) -> Void).self)
 
         Task { await setupNowPlayingObserver() }
+        setupTerminationObserver()
+    }
+
+    private func setupTerminationObserver() {
+        terminationObserver = NSWorkspace.shared.notificationCenter.addObserver(
+            forName: NSWorkspace.didTerminateApplicationNotification,
+            object: nil,
+            queue: .main
+        ) { [weak self] notification in
+            guard let app = notification.userInfo?[NSWorkspace.applicationUserInfoKey] as? NSRunningApplication,
+                  let terminatedID = app.bundleIdentifier,
+                  !terminatedID.isEmpty else { return }
+            MainActor.assumeIsolated {
+                guard let self, self.playbackState.bundleIdentifier == terminatedID else { return }
+                self.positionResyncTask?.cancel()
+                self.positionResyncTask = nil
+                self.artworkRetryTask?.cancel()
+                self.artworkRetryTask = nil
+                self.playbackState = .idle(bundleIdentifier: terminatedID)
+            }
+        }
     }
 
     deinit {
+        if let terminationObserver {
+            NSWorkspace.shared.notificationCenter.removeObserver(terminationObserver)
+        }
         streamTask?.cancel()
         positionResyncTask?.cancel()
         artworkRetryTask?.cancel()
